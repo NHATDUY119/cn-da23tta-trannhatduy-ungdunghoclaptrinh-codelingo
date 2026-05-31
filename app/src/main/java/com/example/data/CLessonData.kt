@@ -75,6 +75,22 @@ object CLessonData {
                             options = listOf("Chỉ lỗi thiếu chấm phẩy ở printf", "Chỉ lỗi dùng nháy đơn cho chuỗi", "Cả 2 lỗi trên", "Không có lỗi"),
                             correctAnswerIdx = 2,
                             explanation = "Chương trình có 2 lỗi: thứ nhất là chuỗi văn bản trong C phải nằm trong cặp nháy kép `\"Hello\"` (nháy đơn `'H'` chỉ dành cho 1 ký tự), và thứ hai là thiếu dấu chấm phẩy `;` sau hàm printf."
+                        ),
+                        Question(
+                            id = "c_q1_1_9",
+                            questionText = "GÕ PHÍM: Hãy nhập chính xác lệnh để in ra chuỗi \"CodeLingo\" (nhớ có dấu chấm phẩy ở cuối).",
+                            codeSnippet = "int main() {\n    ...\n    return 0;\n}",
+                            options = listOf("printf(\"CodeLingo\");"),
+                            correctAnswerIdx = -1,
+                            explanation = "Lệnh printf(\"CodeLingo\"); là lệnh xuất ra chuỗi CodeLingo hợp lệ trong C."
+                        ),
+                        Question(
+                            id = "c_q1_1_10",
+                            questionText = "GÕ PHÍM: Hãy điền kiểu dữ liệu trả về chuẩn của hàm main.",
+                            codeSnippet = "... main() {\n    return 0;\n}",
+                            options = listOf("int"),
+                            correctAnswerIdx = -1,
+                            explanation = "Hàm main theo chuẩn C phải luôn có kiểu trả về là số nguyên int."
                         )
                     )
                 ),
@@ -146,6 +162,22 @@ object CLessonData {
                             options = listOf("++", "**", "+1", "=="),
                             correctAnswerIdx = 0,
                             explanation = "Toán tử `++` (tăng) sẽ cộng trực tiếp 1 vào giá trị hiện có của biến (`count++` tương đương `count = count + 1`)."
+                        ),
+                        Question(
+                            id = "c_q1_2_9",
+                            questionText = "GÕ PHÍM: Hãy điền định dạng in ra một biến số thực (float).",
+                            codeSnippet = "float pi = 3.14;\nprintf(\"...\", pi);",
+                            options = listOf("%f"),
+                            correctAnswerIdx = -1,
+                            explanation = "Định dạng thu giữ %f được dùng để in ra dữ liệu kiểu số thực float."
+                        ),
+                        Question(
+                            id = "c_q1_2_10",
+                            questionText = "GÕ PHÍM: Khai báo một biến ký tự tên là ch và gán cho nó giá trị 'A' (có chấm phẩy).",
+                            codeSnippet = "...",
+                            options = listOf("char ch = 'A';"),
+                            correctAnswerIdx = -1,
+                            explanation = "Trong C, char ch = 'A'; dùng để khai báo và khởi tạo một biến kiểu ký tự với giá trị 'A'."
                         )
                     )
                 )
@@ -224,6 +256,14 @@ object CLessonData {
                             options = listOf("max = (a > b) ? a : b;", "max = a > b if a else b;", "max = a > b ?? a : b;", "max = (a > b) : a ? b;"),
                             correctAnswerIdx = 0,
                             explanation = "Cú pháp toán tử ba ngôi (Ternary) trong C là: `biểu_thức_điều_kiện ? giá_trị_nếu_đúng : giá_trị_nếu_sai;`"
+                        ),
+                        Question(
+                            id = "c_q2_1_9",
+                            questionText = "GÕ PHÍM: Gõ lệnh if kiểm tra biến x bằng 5 (dùng đúng toán tử so sánh bằng).",
+                            codeSnippet = "...",
+                            options = listOf("if (x == 5)"),
+                            correctAnswerIdx = -1,
+                            explanation = "Trong C, toán tử so sánh bằng là == và điều kiện phải bọc trong ngoặc tròn."
                         )
                     )
                 ),
@@ -295,6 +335,14 @@ object CLessonData {
                             options = listOf("Khởi tạo giá trị", "Thay đổi giá trị biến sau mỗi vòng chạy", "Kiểm tra giới hạn", "In kết quả"),
                             correctAnswerIdx = 1,
                             explanation = "Biểu thức thứ 3 (Cập nhật) luôn được thực thi một cách tự động ở cuối mỗi lần lặp, nhằm tịnh tiến các biến chạy để chuẩn bị xét điều kiện kế tiếp."
+                        ),
+                        Question(
+                            id = "c_q2_2_9",
+                            questionText = "GÕ PHÍM: Gõ toán tử logic AND để kết nối hai điều kiện trong C.",
+                            codeSnippet = "...",
+                            options = listOf("&&"),
+                            correctAnswerIdx = -1,
+                            explanation = "Toán tử && dùng cho phép logic AND."
                         )
                     )
                 )
@@ -373,6 +421,14 @@ object CLessonData {
                             options = listOf("str_len(str)", "length(str)", "strlen(str)", "size(str)"),
                             correctAnswerIdx = 2,
                             explanation = "Hàm `strlen` (string length) sẽ đếm các ký tự trong mảng (cho đến khi chạm trán NULL terminator) và trả về số lượng ký tự."
+                        ),
+                        Question(
+                            id = "c_q3_1_9",
+                            questionText = "GÕ PHÍM: Gõ từ khóa để dừng hoàn toàn vòng lặp (nhớ có chấm phẩy).",
+                            codeSnippet = "...",
+                            options = listOf("break;"),
+                            correctAnswerIdx = -1,
+                            explanation = "Lệnh break; giúp nhảy ra khỏi vòng lặp ngay lập tức."
                         )
                     )
                 ),
@@ -444,6 +500,14 @@ object CLessonData {
                             options = listOf("p = 99", "*p = 99", "&p = 99", "x = &99"),
                             correctAnswerIdx = 1,
                             explanation = "Sử dụng lại toán tử giải tham chiếu `*`. Lệnh `*p = 99` sẽ ghi đè giá trị 99 trực tiếp lên ô nhớ của biến `x` mà `p` đang trỏ đến."
+                        ),
+                        Question(
+                            id = "c_q3_2_9",
+                            questionText = "GÕ PHÍM: Gõ lệnh vòng lặp while với điều kiện đúng mãi mãi (dùng số 1).",
+                            codeSnippet = "...",
+                            options = listOf("while(1)"),
+                            correctAnswerIdx = -1,
+                            explanation = "Trong C, while(1) tạo một vòng lặp vô hạn vì 1 tương đương với true."
                         )
                     )
                 )

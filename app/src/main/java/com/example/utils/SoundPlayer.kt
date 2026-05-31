@@ -22,10 +22,14 @@ object SoundPlayer {
     fun playCorrect() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                // High double mechanical click / chime sound
-                toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 100)
-                delay(120)
-                toneGenerator?.startTone(ToneGenerator.TONE_PROP_ACK, 120)
+                // Gamification "Success / Level-Up" (4 nốt arpeggio đi lên tăng tiến)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_3, 60)
+                delay(70)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_6, 60)
+                delay(70)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_9, 80)
+                delay(90)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_D, 200) // D là nốt cao nhất
             } catch (e: Exception) {
                 Log.e("SoundPlayer", "Error playing correct sound", e)
             }
@@ -35,8 +39,10 @@ object SoundPlayer {
     fun playIncorrect() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                // Low buzzer / critical double buzz sound
-                toneGenerator?.startTone(ToneGenerator.TONE_PROP_NACK, 250)
+                // Cyberpunk "Access Denied / System Error" (2 nốt đi xuống, âm thanh nặng)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_A, 100)
+                delay(120)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_0, 250)
             } catch (e: Exception) {
                 Log.e("SoundPlayer", "Error playing incorrect sound", e)
             }

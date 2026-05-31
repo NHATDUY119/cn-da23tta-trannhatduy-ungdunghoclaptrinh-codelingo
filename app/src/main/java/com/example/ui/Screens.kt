@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
@@ -21,6 +23,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import com.example.data.*
 import com.example.ui.theme.*
 import com.example.utils.SoundPlayer
@@ -34,6 +42,12 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
     val mistakes by viewModel.mistakesList.collectAsState()
 
     val safeProgress = progress ?: UserProgress()
+
+    // Filter mistakes based on selected language
+    val filteredMistakes = remember(mistakes, safeProgress.currentLanguage) {
+        val languageChapters = LessonData.getChapters(safeProgress.currentLanguage).map { it.id }
+        mistakes.filter { it.chapterId in languageChapters }
+    }
 
     // Manage general Dialog popups
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -62,7 +76,7 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                 BottomNavigationBar(
                     currentScreen = viewModel.currentScreen,
                     onScreenSelected = { viewModel.navigateTo(it) },
-                    hasMistakes = mistakes.isNotEmpty()
+                    hasMistakes = filteredMistakes.isNotEmpty()
                 )
             }
         },
@@ -77,8 +91,9 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
             when (viewModel.currentScreen) {
                 AppScreen.HOME -> HomeScreen(viewModel, safeProgress, completedLessons)
                 AppScreen.LESSON -> LessonScreen(viewModel, safeProgress)
-                AppScreen.MISTAKE_BOOK -> MistakeBookScreen(viewModel, mistakes)
+                AppScreen.MISTAKE_BOOK -> MistakeBookScreen(viewModel, filteredMistakes)
                 AppScreen.SHOP -> ShopScreen(viewModel, safeProgress)
+                AppScreen.QUEST -> QuestScreen(viewModel)
             }
 
             // Language Selector Dialog
@@ -144,6 +159,12 @@ fun BottomNavigationBar(
                 selected = currentScreen == AppScreen.SHOP,
                 onClick = { onScreenSelected(AppScreen.SHOP) }
             )
+            NavigationTabItem(
+                label = "Nhiệm vụ",
+                icon = Icons.Default.EmojiEvents,
+                selected = currentScreen == AppScreen.QUEST,
+                onClick = { onScreenSelected(AppScreen.QUEST) }
+            )
         }
     }
 }
@@ -166,7 +187,7 @@ fun NavigationTabItem(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.width(76.dp)
+            modifier = Modifier.widthIn(min = 70.dp)
         ) {
             Box(contentAlignment = Alignment.TopEnd) {
                 Icon(
@@ -192,7 +213,8 @@ fun NavigationTabItem(
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
                 letterSpacing = (-0.2).sp,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                maxLines = 1
             )
         }
     }
@@ -401,8 +423,25 @@ fun LessonScreen(
     val totalQuestions = activeLesson.questions.size
     val currentIdx = viewModel.currentQuestionIdx
     val currentQuestion = activeLesson.questions.getOrNull(currentIdx) ?: return
+    val focusManager = LocalFocusManager.current
     
     val totalProgress = (currentIdx.toFloat() / totalQuestions.toFloat())
+
+    val hearts = progress.hearts
+    val infiniteTransition = rememberInfiniteTransition(label = "heartbeat")
+    val heartbeatScale by if (hearts < 3) {
+        infiniteTransition.animateFloat(
+            initialValue = 0.95f,
+            targetValue = 1.15f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(400, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "pulse"
+        )
+    } else {
+        remember { mutableStateOf(1f) }
+    }
 
     if (viewModel.showLessonFinishedScreen) {
         LessonCompleteView(viewModel)
@@ -412,6 +451,11 @@ fun LessonScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = {
+                    focusManager.clearFocus()
+                })
+            }
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -437,10 +481,39 @@ fun LessonScreen(
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
                 maxLines = 1,
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
             )
-            // Empty spacer to balance header
-            Box(modifier = Modifier.width(48.dp))
+            // Heart Count Capsule
+            Box(
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Row(
+                    modifier = Modifier
+                        .scale(heartbeatScale)
+                        .clip(RoundedCornerShape(50.dp))
+                        .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
+                        .background(CyberText.copy(alpha = 0.05f))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "❤️",
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        text = if (hearts >= 10) "MAX" else "$hearts/10",
+                        color = if (hearts > 0) CyberAccent else CyberMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1
+                    )
+                }
+            }
         }
 
         // Custom IDE Loading Progress Bar
@@ -476,10 +549,34 @@ fun LessonScreen(
         }
 
         // Code Options Multi Choice Selectors mapped as tactile physical Keycaps
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        if (currentQuestion.isTextInput()) {
+            OutlinedTextField(
+                value = viewModel.inputTextAnswer,
+                onValueChange = { if (!viewModel.isAnswerChecked) viewModel.updateInputTextAnswer(it) },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                enabled = !viewModel.isAnswerChecked,
+                textStyle = LocalTextStyle.current.copy(
+                    color = CyberPrimary,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 14.sp
+                ),
+                placeholder = { Text("Nhập đoạn mã vào đây...", color = CyberMuted, fontFamily = FontFamily.Monospace, fontSize = 12.sp) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = CyberPrimary,
+                    unfocusedBorderColor = CyberSecondary,
+                    disabledBorderColor = CyberSurfaceLight,
+                    focusedContainerColor = CyberSurfaceLight.copy(alpha = 0.5f),
+                    unfocusedContainerColor = CyberSurface
+                ),
+                shape = RoundedCornerShape(4.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
             currentQuestion.options.forEachIndexed { idx, option ->
                 val isSelected = (viewModel.selectedOptionIdx == idx)
                 val isChecked = viewModel.isAnswerChecked
@@ -521,6 +618,7 @@ fun LessonScreen(
                     )
                 }
             }
+        }
         }
 
         // Check Answer & Explanations Block panel
@@ -574,12 +672,12 @@ fun LessonScreen(
                 onClick = { viewModel.checkAnswer() },
                 containerColor = CyberPrimary,
                 accentColor = CyberPrimary,
-                enabled = viewModel.selectedOptionIdx != null,
+                enabled = if (currentQuestion.isTextInput()) viewModel.inputTextAnswer.isNotBlank() else viewModel.selectedOptionIdx != null,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = "BIÊN DỊCH CODE (CHECK)",
-                    color = if (viewModel.selectedOptionIdx != null) CyberSurface else CyberMuted,
+                    color = if ((currentQuestion.isTextInput() && viewModel.inputTextAnswer.isNotBlank()) || (!currentQuestion.isTextInput() && viewModel.selectedOptionIdx != null)) CyberSurface else CyberMuted,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
@@ -620,6 +718,19 @@ fun LessonCompleteView(viewModel: AppViewModel) {
         )
         
         Spacer(modifier = Modifier.height(16.dp))
+
+        val isPerfect = viewModel.lessonCorrectCount == (viewModel.activeLesson?.questions?.size ?: -1) && (viewModel.activeLesson?.questions?.size ?: 0) > 0
+        if (isPerfect) {
+            Text(
+                text = "✨ HOÀN HẢO! ✨",
+                color = CyberYellow,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                textAlign = TextAlign.Center,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        }
 
         Text(
             text = "CHƯƠNG TRÌNH BIÊN DỊCH THÀNH CÔNG!",
@@ -771,9 +882,16 @@ fun MistakeBookScreen(
         mistake.optionsJson.split("||")
     }
 
+    val focusManager = LocalFocusManager.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = {
+                    focusManager.clearFocus()
+                })
+            }
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -804,7 +922,7 @@ fun MistakeBookScreen(
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
-                        text = "Số câu sai hiện tại: ${mistakes.size}. Làm lại đúng sẽ nhận +5 XP và lọc xóa khỏi sổ lỗi!",
+                        text = "Số câu sai hiện tại: ${mistakes.size}. Làm lại đúng sẽ nhận +2 XP và lọc xóa khỏi sổ lỗi!",
                         color = CyberText,
                         fontSize = 11.sp,
                         lineHeight = 15.sp
@@ -843,10 +961,34 @@ fun MistakeBookScreen(
         }
 
         // Options
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        if (mistake.isTextInput()) {
+            OutlinedTextField(
+                value = viewModel.inputTextAnswer,
+                onValueChange = { if (!viewModel.isMistakeAnswerChecked) viewModel.updateInputTextAnswer(it) },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                enabled = !viewModel.isMistakeAnswerChecked,
+                textStyle = LocalTextStyle.current.copy(
+                    color = CyberPrimary,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 14.sp
+                ),
+                placeholder = { Text("Sửa lại đoạn mã đúng...", color = CyberMuted, fontFamily = FontFamily.Monospace, fontSize = 12.sp) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = CyberPrimary,
+                    unfocusedBorderColor = CyberSecondary,
+                    disabledBorderColor = CyberSurfaceLight,
+                    focusedContainerColor = CyberSurfaceLight.copy(alpha = 0.5f),
+                    unfocusedContainerColor = CyberSurface
+                ),
+                shape = RoundedCornerShape(4.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
             optionsList.forEachIndexed { idx, option ->
                 val isSelected = (viewModel.selectedMistakeOptionIdx == idx)
                 val isChecked = viewModel.isMistakeAnswerChecked
@@ -881,6 +1023,7 @@ fun MistakeBookScreen(
                 }
             }
         }
+        }
 
         // Checked Explanation banner
         if (viewModel.isMistakeAnswerChecked) {
@@ -904,7 +1047,7 @@ fun MistakeBookScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = if (viewModel.isMistakeCorrect) "ĐÃ KHẮC PHỤC THÀNH CÔNG! +5 XP 🌟" else "VẪN CHƯA ĐÚNG! ❌",
+                            text = if (viewModel.isMistakeCorrect) "ĐÃ KHẮC PHỤC THÀNH CÔNG! +2 XP 🌟" else "VẪN CHƯA ĐÚNG! ❌",
                             color = if (viewModel.isMistakeCorrect) CyberPrimary else CyberAccent,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
@@ -930,12 +1073,12 @@ fun MistakeBookScreen(
                 onClick = { viewModel.checkMistakeAnswer(mistake) },
                 containerColor = CyberPrimary,
                 accentColor = CyberPrimary,
-                enabled = viewModel.selectedMistakeOptionIdx != null,
+                enabled = if (mistake.isTextInput()) viewModel.inputTextAnswer.isNotBlank() else viewModel.selectedMistakeOptionIdx != null,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = "KIỂM TRA BẢN VÁ (SUBMIT)",
-                    color = if (viewModel.selectedMistakeOptionIdx != null) CyberSurface else CyberMuted,
+                    color = if ((mistake.isTextInput() && viewModel.inputTextAnswer.isNotBlank()) || (!mistake.isTextInput() && viewModel.selectedMistakeOptionIdx != null)) CyberSurface else CyberMuted,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
@@ -1294,4 +1437,108 @@ fun LanguagePickerDialog(
         containerColor = CyberSurface,
         shape = RoundedCornerShape(12.dp)
     )
+}
+
+@Composable
+fun QuestScreen(viewModel: AppViewModel) {
+    val quests = viewModel.dailyQuests
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Header
+        Card(
+            colors = CardDefaults.cardColors(containerColor = CyberSurface),
+            border = BorderStroke(1.dp, CyberSurfaceLight),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "BẢNG NHIỆM VỤ HÀNG NGÀY",
+                    color = CyberYellow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    text = "Hoàn thành các mục tiêu trong ngày để nhận thêm Kinh nghiệm (XP) hoặc Mạng sống (Hearts). Nhiệm vụ sẽ làm mới vào ngày hôm sau! 🚀",
+                    color = CyberText,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+
+        // Quests List
+        quests.forEach { quest ->
+            val isCompleted = quest.progress >= quest.target
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isCompleted && !quest.isClaimed) CyberPrimary.copy(alpha = 0.1f) else CyberSurface
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (isCompleted && !quest.isClaimed) CyberPrimary else CyberSurfaceLight
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                        Text(
+                            text = quest.title,
+                            color = if (isCompleted && !quest.isClaimed) CyberPrimary else Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = quest.description,
+                            color = CyberMuted,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        // Progress Bar
+                        LinearProgressIndicator(
+                            progress = (quest.progress.toFloat() / quest.target.toFloat()).coerceIn(0f, 1f),
+                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)),
+                            color = if (quest.rewardType == "XP") CyberYellow else CyberAccent,
+                            trackColor = CyberBlack,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${quest.progress} / ${quest.target}",
+                            color = CyberMuted,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+
+                    KeycapButton(
+                        modifier = Modifier.width(110.dp),
+                        onClick = { viewModel.claimQuestReward(quest.id) },
+                        containerColor = if (quest.isClaimed) CyberSurfaceLight else if (isCompleted) CyberPrimary else CyberBlack,
+                        accentColor = if (quest.isClaimed) CyberSurfaceLight else if (isCompleted) CyberPrimary else CyberMuted,
+                        enabled = isCompleted && !quest.isClaimed
+                    ) {
+                        Text(
+                            text = if (quest.isClaimed) "ĐÃ NHẬN" else if (isCompleted) "NHẬN ${quest.rewardAmount} ${if(quest.rewardType == "XP") "XP" else "❤️"}" else "CHƯA XONG",
+                            color = if (quest.isClaimed) CyberMuted else if (isCompleted) CyberBlack else CyberMuted,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

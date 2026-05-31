@@ -75,6 +75,22 @@ object PythonLessonData {
                             options = listOf("print(\"Anh ấy nói \"Xin chào\"\")", "print('Anh ấy nói \"Xin chào\"')", "print(\"Anh ấy nói 'Xin chào\")", "Tất cả đều sai"),
                             correctAnswerIdx = 1,
                             explanation = "Để in ra dấu nháy kép bên trong chuỗi, cách dễ nhất là bao bọc toàn bộ chuỗi đó bằng dấu nháy đơn `'...'`."
+                        ),
+                        Question(
+                            id = "py_q1_1_9",
+                            questionText = "GÕ PHÍM: Gõ đúng lệnh để in ra chữ Hello (có ngoặc và dấu nháy kép).",
+                            codeSnippet = "...",
+                            options = listOf("print(\"Hello\")"),
+                            correctAnswerIdx = -1,
+                            explanation = "Trong Python 3, bạn dùng print(\"Hello\") để in chữ Hello ra màn hình."
+                        ),
+                        Question(
+                            id = "py_q1_1_10",
+                            questionText = "GÕ PHÍM: Xóa khoảng trắng thừa và sửa lỗi cú pháp cho đoạn lệnh bị thiếu đóng ngoặc sau (chỉ gõ lại dòng lệnh đúng).",
+                            codeSnippet = "print  (   \"Python\"   ",
+                            options = listOf("print(\"Python\")"),
+                            correctAnswerIdx = -1,
+                            explanation = "Lệnh đúng là print(\"Python\") - không có khoảng trắng thừa và phải đóng ngoặc tròn."
                         )
                     )
                 ),
@@ -146,6 +162,14 @@ object PythonLessonData {
                             options = listOf("/", "//", "%", "**"),
                             correctAnswerIdx = 2,
                             explanation = "Toán tử `%` (modulo) dùng để chia lấy phần dư. 10 chia 3 dư 1, nên `10 % 3` bằng 1."
+                        ),
+                        Question(
+                            id = "py_q1_2_9",
+                            questionText = "GÕ PHÍM: Khai báo một biến tên là age và gán cho nó giá trị 25.",
+                            codeSnippet = "...",
+                            options = listOf("age = 25"),
+                            correctAnswerIdx = -1,
+                            explanation = "Trong Python bạn chỉ cần ghi tên biến = giá trị."
                         )
                     )
                 )
@@ -224,6 +248,14 @@ object PythonLessonData {
                             options = listOf("x = 5 if a > 0 else 10", "x = if (a > 0) 5 else 10", "x = a > 0 ? 5 : 10", "x = (a > 0) ? 5 : 10"),
                             correctAnswerIdx = 0,
                             explanation = "Trong Python, toán tử ba ngôi được viết dưới dạng: `giá_trị_đúng if điều_kiện else giá_trị_sai`."
+                        ),
+                        Question(
+                            id = "py_q2_1_9",
+                            questionText = "GÕ PHÍM: Gõ lệnh if để kiểm tra xem biến x có lớn hơn 10 hay không (Nhớ có dấu hai chấm).",
+                            codeSnippet = "...",
+                            options = listOf("if x > 10:"),
+                            correctAnswerIdx = -1,
+                            explanation = "Lệnh if trong python luôn kết thúc bằng dấu hai chấm (:) ở cuối dòng."
                         )
                     )
                 ),
@@ -295,6 +327,14 @@ object PythonLessonData {
                             options = listOf("and -> or -> not", "not -> and -> or", "or -> and -> not", "Tính từ trái qua phải, ưu tiên bằng nhau"),
                             correctAnswerIdx = 1,
                             explanation = "Theo quy tắc ưu tiên toán tử trong Python, `not` được ưu tiên cao nhất, sau đó đến `and`, và cuối cùng là `or`."
+                        ),
+                        Question(
+                            id = "py_q2_2_9",
+                            questionText = "GÕ PHÍM: Gõ toán tử so sánh để kiểm tra biến a khác biến b.",
+                            codeSnippet = "...",
+                            options = listOf("a != b"),
+                            correctAnswerIdx = -1,
+                            explanation = "Toán tử != được dùng để kiểm tra sự khác nhau."
                         )
                     )
                 )
@@ -373,6 +413,14 @@ object PythonLessonData {
                             options = listOf("Không thể", "Có thể, thực thi khi vòng lặp kết thúc bình thường (không bị break)", "Chỉ thực thi nếu vòng lặp bị lỗi", "Chỉ dùng được với lệnh if"),
                             correctAnswerIdx = 1,
                             explanation = "Python cho phép dùng `else` cùng với `for` hoặc `while`. Khối `else` này sẽ chạy nếu vòng lặp chạy hết mà không bị ngắt bởi lệnh `break`."
+                        ),
+                        Question(
+                            id = "py_q3_1_9",
+                            questionText = "GÕ PHÍM: Gõ lệnh for để lặp 5 lần bằng hàm range (có dấu hai chấm).",
+                            codeSnippet = "...",
+                            options = listOf("for i in range(5):"),
+                            correctAnswerIdx = -1,
+                            explanation = "Dùng hàm range(5) sẽ sinh ra dải số từ 0 đến 4 (5 lần lặp)."
                         )
                     )
                 ),
@@ -444,6 +492,14 @@ object PythonLessonData {
                             options = listOf("Khi vòng lặp kết thúc do điều kiện sai", "Khi vòng lặp chạy quá 100 lần", "Khi vòng lặp bị ngắt bằng lệnh `break`", "Khối `else` luôn luôn chạy"),
                             correctAnswerIdx = 2,
                             explanation = "Tương tự vòng lặp `for`, khối `else` của `while` chỉ chạy nếu vòng lặp kết thúc tự nhiên (điều kiện thành False), chứ không chạy nếu bị dừng bằng `break`."
+                        ),
+                        Question(
+                            id = "py_q3_2_9",
+                            questionText = "GÕ PHÍM: Gõ lệnh vòng lặp while vô tận (nhớ viết hoa chữ T và có dấu hai chấm).",
+                            codeSnippet = "...",
+                            options = listOf("while True:"),
+                            correctAnswerIdx = -1,
+                            explanation = "while True: là cú pháp chuẩn trong Python để tạo vòng lặp vô tận."
                         )
                     )
                 )
@@ -522,6 +578,14 @@ object PythonLessonData {
                             options = listOf("Không", "Có, phải thụt lề", "Tùy IDE", "Chỉ khi hàm có return"),
                             correctAnswerIdx = 1,
                             explanation = "Thụt lề (indentation) là 문 (syntax) bắt buộc trong Python để định nghĩa khối lệnh của một hàm."
+                        ),
+                        Question(
+                            id = "py_q4_1_9",
+                            questionText = "GÕ PHÍM: Khai báo một hàm tên là hello không có tham số (nhớ có dấu hai chấm).",
+                            codeSnippet = "...",
+                            options = listOf("def hello():"),
+                            correctAnswerIdx = -1,
+                            explanation = "Từ khóa def dùng để định nghĩa hàm, theo sau là tên hàm và dấu ngoặc()."
                         )
                     )
                 ),
@@ -593,6 +657,14 @@ object PythonLessonData {
                             options = listOf("List", "Tuple", "Dictionary", "Set"),
                             correctAnswerIdx = 2,
                             explanation = "`**kwargs` thu thập tất cả các đối số có tên (Keyword Arguments) dư thừa và đóng gói chúng vào một đối tượng Từ điển (Dictionary)."
+                        ),
+                        Question(
+                            id = "py_q4_2_9",
+                            questionText = "GÕ PHÍM: Sử dụng từ khóa để trả về giá trị 100 từ trong một hàm.",
+                            codeSnippet = "...",
+                            options = listOf("return 100"),
+                            correctAnswerIdx = -1,
+                            explanation = "Từ khóa return dùng để trả về giá trị."
                         )
                     )
                 )
@@ -671,6 +743,14 @@ object PythonLessonData {
                             options = listOf("b = a", "b = a.copy()", "b == a", "b = clone(a)"),
                             correctAnswerIdx = 1,
                             explanation = "Phép gán `b = a` chỉ tạo tham chiếu (cùng trỏ chung 1 chỗ bộ nhớ). Để tạo một bản sao độc lập, ta dùng `a.copy()` hoặc `a[:]`."
+                        ),
+                        Question(
+                            id = "py_q5_1_9",
+                            questionText = "GÕ PHÍM: Gõ lệnh để thêm phần tử 99 vào cuối danh sách có tên là arr.",
+                            codeSnippet = "...",
+                            options = listOf("arr.append(99)"),
+                            correctAnswerIdx = -1,
+                            explanation = "Phương thức .append() thêm phần tử vào cuối List."
                         )
                     )
                 ),
@@ -742,6 +822,14 @@ object PythonLessonData {
                             options = listOf("remove", "delete", "del", "clear"),
                             correctAnswerIdx = 2,
                             explanation = "Từ khóa `del` dùng để xóa một mục khỏi Dictionary dựa vào Key của nó (ví dụ: `del d[\"a\"]`)."
+                        ),
+                        Question(
+                            id = "py_q5_2_9",
+                            questionText = "GÕ PHÍM: Gõ lệnh lấy số lượng phần tử (độ dài) của danh sách có tên my_list.",
+                            codeSnippet = "...",
+                            options = listOf("len(my_list)"),
+                            correctAnswerIdx = -1,
+                            explanation = "Hàm len() lấy độ dài của một List hoặc Dictionary."
                         )
                     )
                 )

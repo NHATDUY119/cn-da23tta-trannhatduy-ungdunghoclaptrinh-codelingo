@@ -22,7 +22,8 @@ enum class AppScreen {
     HOME,
     LESSON,
     MISTAKE_BOOK,
-    SHOP
+    SHOP,
+    QUEST
 }
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -45,6 +46,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var currentScreen by mutableStateOf(AppScreen.HOME)
         private set
 
+    // --- Quest State ---
+    var dailyQuests by mutableStateOf<List<DailyQuest>>(emptyList())
+        private set
+
     // --- Lesson Quiz State ---
     var activeChapter by mutableStateOf<Chapter?>(null)
         private set
@@ -54,6 +59,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var selectedOptionIdx by mutableStateOf<Int?>(null)
         private set
+    var inputTextAnswer by mutableStateOf("")
+        private set
+        
+    fun updateInputTextAnswer(text: String) {
+        inputTextAnswer = text
+    }
     var isAnswerChecked by mutableStateOf(false)
         private set
     var isCorrectAnswer by mutableStateOf(false)
@@ -125,6 +136,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         // Enable Oreo notifications channel & alarm config
         NotificationHelper.createNotificationChannel(application)
         NotificationHelper.scheduleDailyReminder(application)
+        
+        loadDailyQuests()
     }
 
     private fun getTodayDate(): String {
@@ -208,11 +221,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
+        val shuffledQuestions = lesson.questions.shuffled().map { q ->
+            if (q.isTextInput()) {
+                q
+            } else {
+                val correctOptionStr = q.options.getOrNull(q.correctAnswerIdx) ?: ""
+                val shuffledOptions = q.options.shuffled()
+                val newCorrectIdx = shuffledOptions.indexOf(correctOptionStr)
+                q.copy(
+                    options = shuffledOptions,
+                    correctAnswerIdx = if (newCorrectIdx >= 0) newCorrectIdx else q.correctAnswerIdx
+                )
+            }
+        }
+        val shuffledLesson = lesson.copy(questions = shuffledQuestions)
+
         SoundPlayer.playClick()
         activeChapter = chapter
-        activeLesson = lesson
+        activeLesson = shuffledLesson
         currentQuestionIdx = 0
         selectedOptionIdx = null
+        inputTextAnswer = ""
         isAnswerChecked = false
         isCorrectAnswer = false
         showLessonFinishedScreen = false
@@ -232,14 +261,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun checkAnswer() {
         val lesson = activeLesson ?: return
         val currentQuestion = lesson.questions.getOrNull(currentQuestionIdx) ?: return
-        val selectedIdx = selectedOptionIdx ?: return
-
+        
         isAnswerChecked = true
-        isCorrectAnswer = (selectedIdx == currentQuestion.correctAnswerIdx)
+        
+        if (currentQuestion.isTextInput()) {
+            val correctAns = currentQuestion.getCorrectTextAnswer()
+            isCorrectAnswer = (inputTextAnswer.trim().equals(correctAns.trim(), ignoreCase = true))
+        } else {
+            val selectedIdx = selectedOptionIdx ?: return
+            isCorrectAnswer = (selectedIdx == currentQuestion.correctAnswerIdx)
+        }
 
         if (isCorrectAnswer) {
             SoundPlayer.playCorrect()
             lessonCorrectCount++
+            updateQuestProgress(2, 1)
         } else {
             SoundPlayer.playIncorrect()
             // Automate mistake logging into Mistake Book
@@ -285,14 +321,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (currentQuestionIdx < lesson.questions.size - 1) {
             currentQuestionIdx++
             selectedOptionIdx = null
+            inputTextAnswer = ""
             isAnswerChecked = false
             isCorrectAnswer = false
         } else {
             // Finished last question! Calculate totals
             lessonTotalTimeSec = ((System.currentTimeMillis() - lessonStartTimeMillis) / 1000).toInt()
             
-            // Gain XP rewards (e.g., 20 XP for completion!)
-            lessonXPEarned = 20
+            // Gain XP rewards dynamically based on performance and history
+            val hasCompletedBefore = lessonProgressList.value.any { it.lessonId == lesson.id && it.completed }
+            val isPerfect = lessonCorrectCount == lesson.questions.size && lesson.questions.isNotEmpty()
+            
+            if (hasCompletedBefore) {
+                // Practice run: 2 XP per correct answer, +4 XP for perfect score
+                lessonXPEarned = lessonCorrectCount * 2 + (if (isPerfect) 4 else 0)
+            } else {
+                // First time run: 5 XP per correct answer, +10 XP for perfect score
+                lessonXPEarned = lessonCorrectCount * 5 + (if (isPerfect) 10 else 0)
+            }
             
             viewModelScope.launch {
                 val progress = userProgressDao.getUserProgressDirect() ?: UserProgress()
@@ -338,6 +384,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     unlockTime = System.currentTimeMillis()
                 ))
             }
+            updateQuestProgress(1, 1)
             showLessonFinishedScreen = true
         }
     }
@@ -351,17 +398,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun checkMistakeAnswer(mistake: MistakeEntity) {
-        val selectedIdx = selectedMistakeOptionIdx ?: return
         isMistakeAnswerChecked = true
-        isMistakeCorrect = (selectedIdx == mistake.correctAnswerIdx)
+        
+        if (mistake.isTextInput()) {
+            val correctAns = mistake.getCorrectTextAnswer()
+            isMistakeCorrect = (inputTextAnswer.trim().equals(correctAns.trim(), ignoreCase = true))
+        } else {
+            val selectedIdx = selectedMistakeOptionIdx ?: return
+            isMistakeCorrect = (selectedIdx == mistake.correctAnswerIdx)
+        }
 
         if (isMistakeCorrect) {
             SoundPlayer.playCorrect()
-            // Chỉ cộng 5 XP, CHƯA xóa khỏi DB ngay lập tức để giữ UI ổn định
+            updateQuestProgress(3, 1)
+            // Chỉ cộng 2 XP, CHƯA xóa khỏi DB ngay lập tức để giữ UI ổn định
             viewModelScope.launch {
                 val currentProgress = userProgressDao.getUserProgressDirect() ?: UserProgress()
                 userProgressDao.saveUserProgress(currentProgress.copy(
-                    xp = currentProgress.xp + 5
+                    xp = currentProgress.xp + 2
                 ))
             }
         } else {
@@ -407,6 +461,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         
         selectedMistakeOptionIdx = null
+        inputTextAnswer = ""
         isMistakeAnswerChecked = false
         isMistakeCorrect = false
     }
@@ -487,6 +542,84 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     shopMessage = "🎁 Bạn mở Rương May Mắn và nhận thêm +$bonusHearts Mạng sống! ❤️"
                 }
                 userProgressDao.saveUserProgress(updatedProgress)
+            }
+        }
+    }
+
+    // --- Daily Quests System ---
+    private fun loadDailyQuests() {
+        val today = getTodayDate()
+        val savedDate = prefs.getString("quest_date", "")
+        
+        if (savedDate != today) {
+            // New Day: Reset quests
+            val defaultQuests = listOf(
+                DailyQuest(1, "Chăm chỉ", "Hoàn thành 2 bài học", 2, 0, false, "HEART", 1),
+                DailyQuest(2, "Học giả", "Trả lời chính xác 10 câu hỏi", 10, 0, false, "XP", 10),
+                DailyQuest(3, "Thợ sửa ống nước", "Sửa thành công 2 lỗi sai", 2, 0, false, "XP", 5)
+            )
+            dailyQuests = defaultQuests
+            saveDailyQuests(defaultQuests, today)
+        } else {
+            // Load from prefs
+            val q1Prog = prefs.getInt("quest_1_prog", 0)
+            val q1Claimed = prefs.getBoolean("quest_1_claimed", false)
+            val q2Prog = prefs.getInt("quest_2_prog", 0)
+            val q2Claimed = prefs.getBoolean("quest_2_claimed", false)
+            val q3Prog = prefs.getInt("quest_3_prog", 0)
+            val q3Claimed = prefs.getBoolean("quest_3_claimed", false)
+            
+            dailyQuests = listOf(
+                DailyQuest(1, "Chăm chỉ", "Hoàn thành 2 bài học", 2, q1Prog, q1Claimed, "HEART", 1),
+                DailyQuest(2, "Học giả", "Trả lời chính xác 10 câu hỏi", 10, q2Prog, q2Claimed, "XP", 10),
+                DailyQuest(3, "Thợ sửa ống nước", "Sửa thành công 2 lỗi sai", 2, q3Prog, q3Claimed, "XP", 5)
+            )
+        }
+    }
+
+    private fun saveDailyQuests(quests: List<DailyQuest>, date: String = getTodayDate()) {
+        prefs.edit().apply {
+            putString("quest_date", date)
+            quests.forEach { q ->
+                putInt("quest_${q.id}_prog", q.progress)
+                putBoolean("quest_${q.id}_claimed", q.isClaimed)
+            }
+            apply()
+        }
+    }
+
+    private fun updateQuestProgress(questId: Int, amount: Int = 1) {
+        var changed = false
+        val newQuests = dailyQuests.map { q ->
+            if (q.id == questId && q.progress < q.target) {
+                changed = true
+                q.copy(progress = minOf(q.progress + amount, q.target))
+            } else q
+        }
+        if (changed) {
+            dailyQuests = newQuests
+            saveDailyQuests(newQuests)
+        }
+    }
+
+    fun claimQuestReward(questId: Int) {
+        val q = dailyQuests.find { it.id == questId } ?: return
+        if (q.progress >= q.target && !q.isClaimed) {
+            SoundPlayer.playCorrect()
+            val newQuests = dailyQuests.map { 
+                if (it.id == questId) it.copy(isClaimed = true) else it 
+            }
+            dailyQuests = newQuests
+            saveDailyQuests(newQuests)
+            
+            // Add Reward
+            viewModelScope.launch {
+                val progress = userProgressDao.getUserProgressDirect() ?: return@launch
+                if (q.rewardType == "XP") {
+                    userProgressDao.saveUserProgress(progress.copy(xp = progress.xp + q.rewardAmount))
+                } else if (q.rewardType == "HEART") {
+                    userProgressDao.saveUserProgress(progress.copy(hearts = minOf(10, progress.hearts + q.rewardAmount)))
+                }
             }
         }
     }

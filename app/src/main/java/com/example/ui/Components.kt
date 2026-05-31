@@ -133,6 +133,9 @@ fun LingoHeader(
     isDarkMode: Boolean = true,
     onThemeToggle: () -> Unit = {}
 ) {
+    var showStreakDialog by remember { mutableStateOf(false) }
+    var showXpDialog by remember { mutableStateOf(false) }
+
     // Pulse animation for low hearts (< 3)
     val infiniteTransition = rememberInfiniteTransition(label = "heartbeat")
     val heartbeatScale by if (hearts < 3) {
@@ -219,6 +222,7 @@ fun LingoHeader(
                         .clip(RoundedCornerShape(50.dp))
                         .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
                         .background(CyberText.copy(alpha = 0.05f))
+                        .clickable { showXpDialog = true }
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -242,6 +246,7 @@ fun LingoHeader(
                         .clip(RoundedCornerShape(50.dp))
                         .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
                         .background(CyberText.copy(alpha = 0.05f))
+                        .clickable { showStreakDialog = true }
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -277,6 +282,66 @@ fun LingoHeader(
                 }
             }
         }
+    }
+
+    if (showStreakDialog) {
+        AlertDialog(
+            onDismissRequest = { showStreakDialog = false },
+            title = {
+                Text(
+                    text = "🔥 CHUỖI HỌC TẬP (STREAK)",
+                    color = CyberYellow,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            },
+            text = {
+                Text(
+                    text = "Bạn đang có chuỗi $streak ngày liên tiếp vào học! Hãy tiếp tục duy trì mỗi ngày để không bị mất ngọn lửa nhiệt huyết này nhé.",
+                    color = CyberText,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showStreakDialog = false }) {
+                    Text("ĐÃ RÕ", color = CyberPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                }
+            },
+            containerColor = CyberSurface,
+            shape = RoundedCornerShape(12.dp)
+        )
+    }
+
+    if (showXpDialog) {
+        AlertDialog(
+            onDismissRequest = { showXpDialog = false },
+            title = {
+                Text(
+                    text = "✨ ĐIỂM KINH NGHIỆM (XP)",
+                    color = CyberPrimary,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            },
+            text = {
+                Text(
+                    text = "Bạn đang có $xp XP. Điểm kinh nghiệm nhận được khi hoàn thành xuất sắc các bài học hoặc ôn tập sửa lỗi sai. Hãy dùng XP để đổi lấy mạng sống (Hearts) trong Cửa hàng nhé!",
+                    color = CyberText,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showXpDialog = false }) {
+                    Text("TUYỆT VỜI", color = CyberPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                }
+            },
+            containerColor = CyberSurface,
+            shape = RoundedCornerShape(12.dp)
+        )
     }
 }
 

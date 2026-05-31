@@ -36,6 +36,9 @@ data class MistakeEntity(
     val timestampAdded: Long = System.currentTimeMillis()
 )
 
+fun MistakeEntity.isTextInput(): Boolean = this.correctAnswerIdx == -1
+fun MistakeEntity.getCorrectTextAnswer(): String = this.optionsJson.split("||").firstOrNull() ?: ""
+
 // Representation of static questions for Lessons (not in Room, loaded statically, and mistakes stored in Room)
 data class Question(
     val id: String,
@@ -45,6 +48,9 @@ data class Question(
     val correctAnswerIdx: Int,
     val explanation: String
 )
+
+fun Question.isTextInput(): Boolean = this.correctAnswerIdx == -1
+fun Question.getCorrectTextAnswer(): String = this.options.firstOrNull() ?: ""
 
 data class Lesson(
     val id: String,
@@ -59,4 +65,15 @@ data class Chapter(
     val title: String,
     val subtitle: String,
     val lessons: List<Lesson>
+)
+
+data class DailyQuest(
+    val id: Int,
+    val title: String,
+    val description: String,
+    val target: Int,
+    var progress: Int = 0,
+    var isClaimed: Boolean = false,
+    val rewardType: String, // "XP" or "HEART"
+    val rewardAmount: Int
 )
