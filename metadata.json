@@ -1,0 +1,6 @@
+{
+  "name": "CodeLingo",
+  "description": "An offline microlearning and gamified app for learning Python and other programming languages, featuring mistake notebooks, visual progress trees, and tactical keycap responses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
