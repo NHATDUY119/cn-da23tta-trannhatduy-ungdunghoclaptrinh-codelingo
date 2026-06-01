@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -84,7 +85,7 @@ fun KeycapButton(
                 .offset(y = (-2).dp)
                 .background(
                     if (enabled) KeycapShadow else CyberBlack.copy(alpha = 0.5f),
-                    RoundedCornerShape(8.dp)
+                    RoundedCornerShape(24.dp)
                 )
         )
         
@@ -96,7 +97,7 @@ fun KeycapButton(
                 .padding(bottom = shadowHeight)
                 .background(
                     if (enabled) containerColor else CyberSurfaceLight.copy(alpha = 0.5f),
-                    RoundedCornerShape(8.dp)
+                    RoundedCornerShape(24.dp)
                 )
                 .border(
                     BorderStroke(
@@ -105,7 +106,7 @@ fun KeycapButton(
                             if (isPressed) accentColor else containerColor.copy(alpha = 0.5f)
                         } else CyberMuted.copy(alpha = 0.2f)
                     ),
-                    RoundedCornerShape(8.dp)
+                    RoundedCornerShape(24.dp)
                 )
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
@@ -154,25 +155,25 @@ fun LingoHeader(
         remember { mutableStateOf(1f) }
     }
 
-    Surface(
-        color = CyberBlack,
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .statusBarsPadding(),
-        border = BorderStroke(width = 1.dp, color = CyberText.copy(alpha = 0.05f)) // subtle modern code outline edge
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .glassmorphism(shape = RoundedCornerShape(32.dp), borderAlpha = 0.3f, backgroundAlpha = 0.15f)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 4.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Language selector button (Stylised like the IDE file switcher tab)
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.15f)), RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(50.dp))
+                    .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.15f)), RoundedCornerShape(50.dp))
                     .background(CyberText.copy(alpha = 0.06f))
                     .clickable { onLangClick() }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -188,12 +189,7 @@ fun LingoHeader(
                 )
             }
 
-            // Stats group with beautiful capsules from the "Professional Polish" design HTML
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Heart Count Capsule
+            // Heart Count Capsule
                 Row(
                     modifier = Modifier
                         .scale(heartbeatScale)
@@ -282,7 +278,6 @@ fun LingoHeader(
                         fontSize = 11.sp
                     )
                 }
-            }
         }
     }
 
@@ -428,16 +423,16 @@ fun TerminalCodeBlock(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = CyberSurface), // Dark IDE background
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)), // Cố định nền tối Dark IDE cho Terminal
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)) // Glowing cyan border (ide-shadow concept)
+        border = BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)) 
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Mini terminal header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF1E1F23))
+                    .background(Color(0xFF1E293B))
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -670,6 +665,52 @@ fun TypewriterText(
 // ==========================================
 // CUSTOM MODIFIERS
 // ==========================================
+fun Modifier.glassmorphism(
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
+    borderAlpha: Float = 0.2f,
+    backgroundAlpha: Float = 0.15f
+): Modifier = composed {
+    val glassBgColor = com.example.ui.theme.CyberSurface
+    val glassBorderColor = com.example.ui.theme.CyberText
+
+    this
+        .clip(shape)
+        .background(
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(
+                    glassBgColor.copy(alpha = backgroundAlpha * 3),
+                    glassBgColor.copy(alpha = backgroundAlpha * 1.5f)
+                )
+            )
+        )
+        .border(
+            width = 1.dp,
+            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(
+                    glassBorderColor.copy(alpha = borderAlpha),
+                    glassBorderColor.copy(alpha = 0f)
+                )
+            ),
+            shape = shape
+        )
+}
+
+fun Modifier.neonGlow(
+    color: Color,
+    radius: androidx.compose.ui.unit.Dp = 16.dp,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp)
+): Modifier = composed {
+    if (color == Color.Transparent || color.alpha == 0f) {
+        return@composed this
+    }
+    
+    // Sử dụng nhiều lớp viền trong suốt chồng lên nhau để giả lập quầng sáng Neon (Fake shadow glow)
+    // Cách này an toàn tuyệt đối và không sinh ra hình chữ nhật bóng đổ dư thừa trên Android
+    this
+        .border(width = 6.dp, color = color.copy(alpha = 0.05f), shape = shape)
+        .border(width = 3.dp, color = color.copy(alpha = 0.15f), shape = shape)
+        .border(width = 1.dp, color = color.copy(alpha = 0.4f), shape = shape)
+}
 fun Modifier.shake(isShaking: Boolean): Modifier = composed {
     val translationX = remember { Animatable(0f) }
 

@@ -247,10 +247,8 @@ fun BottomNavigationBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .shadow(16.dp, RoundedCornerShape(30.dp), spotColor = CyberPrimary, ambientColor = CyberPrimary)
-            .clip(RoundedCornerShape(30.dp))
-            .background(CyberBlack)
-            .border(1.dp, CyberPrimary.copy(alpha = 0.3f), RoundedCornerShape(30.dp))
+            .neonGlow(color = CyberPrimary.copy(alpha = 0.2f), radius = 16.dp, shape = RoundedCornerShape(32.dp))
+            .glassmorphism(shape = RoundedCornerShape(32.dp), borderAlpha = 0.4f, backgroundAlpha = 0.2f)
     ) {
         Row(
             modifier = Modifier
@@ -486,21 +484,9 @@ fun ChapterSkillNode(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 contentAlignment = alignment
             ) {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isCompleted) CyberSurface.copy(alpha = 0.6f) 
-                                         else if (!isUnlocked) CyberBlack 
-                                         else CyberSurface
-                    ),
-                    border = BorderStroke(
-                        1.dp,
-                        if (isCompleted) CyberPrimary.copy(alpha = 0.3f) 
-                        else if (!isUnlocked) CyberMuted.copy(alpha = 0.1f) 
-                        else CyberSurfaceLight
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth(0.92f) // Leave space for zigzag offset
-                        .clickable {
+                val baseModifier = Modifier
+                    .fillMaxWidth(0.92f)
+                    .clickable {
                         if (!isUnlocked) {
                             SoundPlayer.playIncorrect()
                             android.widget.Toast.makeText(context, "Hãy hoàn thành bài học trước đó để giải mã tín hiệu này!", android.widget.Toast.LENGTH_SHORT).show()
@@ -508,7 +494,22 @@ fun ChapterSkillNode(
                             onLessonSelect(lesson)
                         }
                     }
-            ) {
+
+                val finalModifier = if (isUnlocked && !isCompleted) {
+                    baseModifier
+                        .neonGlow(color = CyberPrimary.copy(alpha = 0.3f), radius = 16.dp)
+                        .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.6f, backgroundAlpha = 0.25f)
+                } else if (isCompleted) {
+                    baseModifier
+                        .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.3f, backgroundAlpha = 0.15f)
+                } else {
+                    baseModifier
+                        .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.1f, backgroundAlpha = 0.05f)
+                }
+
+                Box(
+                    modifier = finalModifier
+                ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -719,10 +720,10 @@ fun LessonScreen(
         IDELoadingProgressBar(progress = totalProgress)
 
         // Question Details Panel
-        Card(
-            colors = CardDefaults.cardColors(containerColor = CyberSurface),
-            border = BorderStroke(1.dp, CyberSurfaceLight),
-            modifier = Modifier.fillMaxWidth()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -822,17 +823,17 @@ fun LessonScreen(
 
         // Check Answer & Explanations Block panel
         if (viewModel.isAnswerChecked) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (viewModel.isCorrectAnswer) CyberSurfaceLight else CyberAccent.copy(alpha = 0.1f)
-                ),
-                border = BorderStroke(
-                    1.dp, 
-                    if (viewModel.isCorrectAnswer) CyberPrimary.copy(alpha = 0.5f) else CyberAccent.copy(alpha = 0.5f)
-                ),
+            val glowColor = if (viewModel.isCorrectAnswer) CyberPrimary else CyberAccent
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .shake(isShaking = !viewModel.isCorrectAnswer)
+                    .neonGlow(color = glowColor.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
+                    .glassmorphism(
+                        shape = RoundedCornerShape(24.dp), 
+                        borderAlpha = 0.6f, 
+                        backgroundAlpha = 0.2f
+                    )
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -1156,10 +1157,10 @@ fun MistakeBookScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Mistake Header Banner
-        Card(
-            colors = CardDefaults.cardColors(containerColor = CyberAccent.copy(alpha = 0.1f)),
-            border = BorderStroke(1.dp, CyberAccent.copy(alpha = 0.4f)),
-            modifier = Modifier.fillMaxWidth()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
@@ -1191,10 +1192,11 @@ fun MistakeBookScreen(
         }
 
         // Active Question Card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = CyberSurface),
-            border = BorderStroke(1.dp, CyberSurfaceLight),
-            modifier = Modifier.fillMaxWidth()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .neonGlow(color = CyberSecondary.copy(alpha = 0.15f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
+                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.3f, backgroundAlpha = 0.1f)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -1286,15 +1288,16 @@ fun MistakeBookScreen(
 
         // Checked Explanation banner
         if (viewModel.isMistakeAnswerChecked) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (viewModel.isMistakeCorrect) CyberSurfaceLight else CyberAccent.copy(alpha = 0.1f)
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    if (viewModel.isMistakeCorrect) CyberPrimary.copy(alpha = 0.5f) else CyberAccent.copy(alpha = 0.5f)
-                ),
-                modifier = Modifier.fillMaxWidth()
+            val glowColor = if (viewModel.isMistakeCorrect) CyberPrimary else CyberAccent
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .neonGlow(color = glowColor.copy(alpha = 0.3f), radius = 20.dp, shape = RoundedCornerShape(24.dp))
+                    .glassmorphism(
+                        shape = RoundedCornerShape(24.dp), 
+                        borderAlpha = 0.6f, 
+                        backgroundAlpha = 0.2f
+                    )
             ) {
                 Row(modifier = Modifier.padding(16.dp)) {
                     Icon(
@@ -1391,10 +1394,10 @@ fun ShopScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Welcome Board Header
-            Card(
-                colors = CardDefaults.cardColors(containerColor = CyberSurface),
-                border = BorderStroke(1.dp, CyberSurfaceLight),
-                modifier = Modifier.fillMaxWidth()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
@@ -1446,10 +1449,10 @@ fun ShopScreen(
         )
 
         // Custom time auto recovery status notice log Card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = KeycapShadow),
-            border = BorderStroke(1.dp, CyberSurfaceLight),
-            modifier = Modifier.fillMaxWidth()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.2f, backgroundAlpha = 0.05f)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -1531,10 +1534,11 @@ fun ShopProductItem(
     iconTint: Color,
     onPurchase: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = CyberSurface),
-        border = BorderStroke(1.dp, CyberSurfaceLight),
-        modifier = Modifier.fillMaxWidth()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .neonGlow(color = iconTint.copy(alpha = 0.1f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
+            .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
     ) {
         Row(
             modifier = Modifier
@@ -1545,7 +1549,7 @@ fun ShopProductItem(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(CyberSurfaceLight, RoundedCornerShape(8.dp)),
+                    .glassmorphism(shape = RoundedCornerShape(50.dp), borderAlpha = 0.5f, backgroundAlpha = 0.2f),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -1710,10 +1714,10 @@ fun QuestScreen(viewModel: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Header
-        Card(
-            colors = CardDefaults.cardColors(containerColor = CyberSurface),
-            border = BorderStroke(1.dp, CyberSurfaceLight),
-            modifier = Modifier.fillMaxWidth()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -1736,15 +1740,16 @@ fun QuestScreen(viewModel: AppViewModel) {
         // Quests List
         quests.forEach { quest ->
             val isCompleted = quest.progress >= quest.target
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isCompleted && !quest.isClaimed) CyberPrimary.copy(alpha = 0.1f) else CyberSurface
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    if (isCompleted && !quest.isClaimed) CyberPrimary else CyberSurfaceLight
-                ),
-                modifier = Modifier.fillMaxWidth()
+            val glowColor = if (isCompleted && !quest.isClaimed) CyberPrimary else Color.Transparent
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .neonGlow(color = glowColor.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
+                    .glassmorphism(
+                        shape = RoundedCornerShape(24.dp), 
+                        borderAlpha = if (isCompleted && !quest.isClaimed) 0.6f else 0.3f, 
+                        backgroundAlpha = if (isCompleted && !quest.isClaimed) 0.2f else 0.1f
+                    )
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp).fillMaxWidth(),
@@ -1753,7 +1758,7 @@ fun QuestScreen(viewModel: AppViewModel) {
                     Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
                         Text(
                             text = quest.title,
-                            color = if (isCompleted && !quest.isClaimed) CyberPrimary else Color.White,
+                            color = if (isCompleted && !quest.isClaimed) CyberPrimary else CyberText,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )

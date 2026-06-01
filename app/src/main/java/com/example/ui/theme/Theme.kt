@@ -24,19 +24,19 @@ val DarkCyberColors = CodeLingoColors(
 )
 
 val LightCyberColors = CodeLingoColors(
-    cyberBlack = Color(0xFFF0F4F8),       // Soft light gray background
-    cyberSurface = Color(0xFFFFFFFF),       // White surface
-    cyberSurfaceLight = Color(0xFFE2E8F0),  // Slightly darker gray for surface variant
-    cyberPrimary = Color(0xFF0284C7),       // Deeper cyan/blue for better contrast on white
-    cyberSecondary = Color(0xFF16A34A),     // Deeper green for contrast
-    cyberAccent = Color(0xFFDC2626),        // Stronger red for errors
-    cyberYellow = Color(0xFFD97706),        // Darker amber
-    cyberPink = Color(0xFFC026D3),          // Deeper pink
-    cyberText = Color(0xFF0F172A),          // Very dark slate for text
-    cyberMuted = Color(0xFF64748B),         // Same slate-500 for muted
-    keycapShadow = Color(0xFFCBD5E1),       // Light shadow for keycaps
-    systemProgressStart = Color(0xFF0EA5E9),
-    systemProgressEnd = Color(0xFF2563EB)
+    cyberBlack = Color(0xFFE0E7FF),         // Màu nền Pastel (Indigo 100) để làm nổi bật lớp kính Trắng
+    cyberSurface = Color(0xFFFFFFFF),       // Thẻ nổi màu Trắng (White)
+    cyberSurfaceLight = Color(0xFFEEF2FF),  // Thẻ chìm (Indigo 50)
+    cyberPrimary = Color(0xFF4F46E5),       // Màu Tím Neon đậm (Indigo 600)
+    cyberSecondary = Color(0xFF059669),     // Xanh lá đậm (Emerald 600)
+    cyberAccent = Color(0xFFE11D48),        // Đỏ hồng đậm (Rose 600)
+    cyberYellow = Color(0xFFD97706),        // Cam đậm (Amber 600)
+    cyberPink = Color(0xFFC026D3),          // Hồng đậm (Fuchsia 600)
+    cyberText = Color(0xFF0F172A),          // Đen nhám (Slate 900)
+    cyberMuted = Color(0xFF64748B),         // Xám nhạt (Slate 500)
+    keycapShadow = Color(0xFFCBD5E1),       // Bóng đổ
+    systemProgressStart = Color(0xFF6366F1),// Tím Neon nhạt
+    systemProgressEnd = Color(0xFF3B82F6)   // Xanh Neon nhạt
 )
 
 @Composable
