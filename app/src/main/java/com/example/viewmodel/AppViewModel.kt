@@ -98,6 +98,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     
     var isDarkMode by mutableStateOf(prefs.getBoolean("is_dark_mode", true))
         private set
+        
+    var isSoundEnabled by mutableStateOf(prefs.getBoolean("is_sound_enabled", true))
+        private set
 
     fun toggleTheme() {
         val nextMode = !isDarkMode
@@ -105,8 +108,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().putBoolean("is_dark_mode", nextMode).apply()
         SoundPlayer.playClick()
     }
+    
+    fun toggleSound() {
+        val nextState = !isSoundEnabled
+        isSoundEnabled = nextState
+        prefs.edit().putBoolean("is_sound_enabled", nextState).apply()
+        SoundPlayer.isSoundEnabled = nextState
+        if (nextState) SoundPlayer.playClick()
+    }
 
     init {
+        SoundPlayer.isSoundEnabled = isSoundEnabled
+
         // Initialize User Progress if empty, check heart recoveries, and schedule notifications
         viewModelScope.launch {
             val existing = userProgressDao.getUserProgressDirect()

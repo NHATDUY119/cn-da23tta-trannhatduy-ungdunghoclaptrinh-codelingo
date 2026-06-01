@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
@@ -72,6 +73,7 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
     // Manage general Dialog popups
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showHeartDialog by remember { mutableStateOf(false) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier
@@ -86,8 +88,7 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                     currentLanguage = safeProgress.currentLanguage,
                     onLangClick = { showLanguageDialog = true },
                     onShopClick = { showHeartDialog = true },
-                    isDarkMode = viewModel.isDarkMode,
-                    onThemeToggle = { viewModel.toggleTheme() }
+                    onSettingsClick = { showSettingsDialog = true }
                 )
             }
         },
@@ -137,8 +138,103 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                     onShopClick = { viewModel.navigateTo(AppScreen.SHOP) }
                 )
             }
+
+            // Settings Dialog
+            if (showSettingsDialog) {
+                SettingsDialog(
+                    isSoundEnabled = viewModel.isSoundEnabled,
+                    onSoundToggle = { viewModel.toggleSound() },
+                    isDarkMode = viewModel.isDarkMode,
+                    onThemeToggle = { viewModel.toggleTheme() },
+                    onDismiss = { showSettingsDialog = false }
+                )
+            }
         }
     }
+}
+
+@Composable
+fun SettingsDialog(
+    isSoundEnabled: Boolean,
+    onSoundToggle: (Boolean) -> Unit,
+    isDarkMode: Boolean,
+    onThemeToggle: (Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "CÀI ĐẶT HỆ THỐNG",
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = CyberPrimary
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Sound Toggle Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "🔊 Âm thanh", 
+                        color = CyberText, 
+                        fontSize = 14.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = isSoundEnabled,
+                        onCheckedChange = onSoundToggle,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = CyberSurface,
+                            checkedTrackColor = CyberPrimary,
+                            uncheckedThumbColor = CyberMuted,
+                            uncheckedTrackColor = CyberSurfaceLight
+                        )
+                    )
+                }
+
+                // Dark Mode Toggle Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "🌙 Chế độ Tối", 
+                        color = CyberText, 
+                        fontSize = 14.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = isDarkMode,
+                        onCheckedChange = onThemeToggle,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = CyberSurface,
+                            checkedTrackColor = CyberPrimary,
+                            uncheckedThumbColor = CyberMuted,
+                            uncheckedTrackColor = CyberSurfaceLight
+                        )
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("ĐÓNG", color = CyberPrimary, fontWeight = FontWeight.Bold)
+            }
+        },
+        containerColor = CyberBlack,
+        titleContentColor = CyberPrimary,
+        textContentColor = CyberText
+    )
 }
 
 @Composable
@@ -147,16 +243,19 @@ fun BottomNavigationBar(
     onScreenSelected: (AppScreen) -> Unit,
     hasMistakes: Boolean
 ) {
-    Surface(
-        color = CyberSurface, // Dark IDE background theme from HTML
-        border = BorderStroke(1.dp, CyberText.copy(alpha = 0.05f)), // Subtle modern border-t white/5
-        modifier = Modifier.fillMaxWidth()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .shadow(16.dp, RoundedCornerShape(30.dp), spotColor = CyberPrimary, ambientColor = CyberPrimary)
+            .clip(RoundedCornerShape(30.dp))
+            .background(CyberBlack)
+            .border(1.dp, CyberPrimary.copy(alpha = 0.3f), RoundedCornerShape(30.dp))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(vertical = 10.dp),
+                .padding(vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -207,14 +306,14 @@ fun NavigationTabItem(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.widthIn(min = 70.dp)
+            modifier = Modifier.widthIn(min = 48.dp)
         ) {
             Box(contentAlignment = Alignment.TopEnd) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
                     tint = if (selected) CyberPrimary else CyberMuted,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(26.dp)
                 )
                 if (hasDot) {
                     Box(
@@ -225,17 +324,6 @@ fun NavigationTabItem(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = label.uppercase(), // UPPERCASE code tabs
-                color = if (selected) CyberPrimary else CyberMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                letterSpacing = (-0.2).sp,
-                textAlign = TextAlign.Center,
-                maxLines = 1
-            )
         }
     }
 }
@@ -383,28 +471,36 @@ fun ChapterSkillNode(
         }
 
         // List of child Lessons representing branching node links
-        chapter.lessons.forEach { lesson ->
+        chapter.lessons.forEachIndexed { idx, lesson ->
             val progressState = completedMap[lesson.id]
             val isCompleted = progressState?.completed == true
             val lastScore = progressState?.lastScorePercent ?: 0
             val isUnlocked = unlockedLessonIds.contains(lesson.id)
 
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isCompleted) CyberSurface.copy(alpha = 0.6f) 
-                                     else if (!isUnlocked) CyberBlack 
-                                     else CyberSurface
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    if (isCompleted) CyberPrimary.copy(alpha = 0.3f) 
-                    else if (!isUnlocked) CyberMuted.copy(alpha = 0.1f) 
-                    else CyberSurfaceLight
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp) // Branching branch representation
-                    .clickable {
+            val alignment = when (idx % 2) {
+                0 -> Alignment.CenterStart
+                else -> Alignment.CenterEnd
+            }
+
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                contentAlignment = alignment
+            ) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isCompleted) CyberSurface.copy(alpha = 0.6f) 
+                                         else if (!isUnlocked) CyberBlack 
+                                         else CyberSurface
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        if (isCompleted) CyberPrimary.copy(alpha = 0.3f) 
+                        else if (!isUnlocked) CyberMuted.copy(alpha = 0.1f) 
+                        else CyberSurfaceLight
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth(0.92f) // Leave space for zigzag offset
+                        .clickable {
                         if (!isUnlocked) {
                             SoundPlayer.playIncorrect()
                             android.widget.Toast.makeText(context, "Hãy hoàn thành bài học trước đó để giải mã tín hiệu này!", android.widget.Toast.LENGTH_SHORT).show()
@@ -436,14 +532,26 @@ fun ChapterSkillNode(
                             lineHeight = 16.sp
                         )
                         if (isCompleted) {
-                            Text(
-                                text = "Đã hoàn thành • Điểm cao nhất: $lastScore%",
-                                color = CyberPrimary,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 4.dp),
-                                fontFamily = FontFamily.Monospace
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(top = 6.dp)
+                            ) {
+                                CircularProgressIndicator(
+                                    progress = lastScore / 100f,
+                                    modifier = Modifier.size(16.dp),
+                                    color = CyberPrimary,
+                                    trackColor = CyberSurfaceLight,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Đã đạt: $lastScore%",
+                                    color = CyberPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
                         }
                     }
 
@@ -485,7 +593,7 @@ fun ChapterSkillNode(
                 }
             }
         }
-
+        }
     }
 }
 
@@ -625,7 +733,7 @@ fun LessonScreen(
                     fontFamily = FontFamily.Monospace
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(
+                TypewriterText(
                     text = currentQuestion.questionText,
                     color = CyberText,
                     fontSize = 14.sp,
@@ -722,7 +830,9 @@ fun LessonScreen(
                     1.dp, 
                     if (viewModel.isCorrectAnswer) CyberPrimary.copy(alpha = 0.5f) else CyberAccent.copy(alpha = 0.5f)
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shake(isShaking = !viewModel.isCorrectAnswer)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -744,7 +854,7 @@ fun LessonScreen(
                             fontFamily = FontFamily.Monospace
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
+                        TypewriterText(
                             text = currentQuestion.explanation,
                             color = CyberText,
                             fontSize = 12.sp,
@@ -830,14 +940,21 @@ fun LessonScreen(
 
 @Composable
 fun LessonCompleteView(viewModel: AppViewModel) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    val isPerfect = viewModel.lessonCorrectCount == (viewModel.activeLesson?.questions?.size ?: -1) && (viewModel.activeLesson?.questions?.size ?: 0) > 0
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (isPerfect) {
+            MatrixConfetti()
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
         Icon(
             imageVector = Icons.Default.OfflineBolt,
             contentDescription = "Complete bolt",
@@ -847,7 +964,6 @@ fun LessonCompleteView(viewModel: AppViewModel) {
         
         Spacer(modifier = Modifier.height(16.dp))
 
-        val isPerfect = viewModel.lessonCorrectCount == (viewModel.activeLesson?.questions?.size ?: -1) && (viewModel.activeLesson?.questions?.size ?: 0) > 0
         if (isPerfect) {
             Text(
                 text = "✨ HOÀN HẢO! ✨",
@@ -928,6 +1044,7 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 fontSize = 14.sp
             )
         }
+    }
     }
 }
 

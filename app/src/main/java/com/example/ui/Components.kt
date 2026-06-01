@@ -9,6 +9,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
@@ -29,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import com.example.ui.theme.*
 import com.example.utils.CodeHighlighter
 import com.example.utils.SoundPlayer
@@ -130,8 +133,7 @@ fun LingoHeader(
     onLangClick: () -> Unit,
     onShopClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isDarkMode: Boolean = true,
-    onThemeToggle: () -> Unit = {}
+    onSettingsClick: () -> Unit = {}
 ) {
     var showStreakDialog by remember { mutableStateOf(false) }
     var showXpDialog by remember { mutableStateOf(false) }
@@ -264,19 +266,19 @@ fun LingoHeader(
                     )
                 }
 
-                // Theme Toggle Capsule
+                // Settings Toggle Capsule
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50.dp))
                         .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
                         .background(CyberText.copy(alpha = 0.05f))
-                        .clickable { onThemeToggle() }
+                        .clickable { onSettingsClick() }
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = if (isDarkMode) "🌙" else "☀️",
+                        text = "⚙️",
                         fontSize = 11.sp
                     )
                 }
@@ -627,3 +629,114 @@ fun HeartStatusDialog(
           shape = RoundedCornerShape(12.dp)
       )
   }
+
+// ==========================================
+// TYPEWRITER EFFECT
+// ==========================================
+@Composable
+fun TypewriterText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = CyberText,
+    fontSize: TextUnit = 12.sp,
+    fontWeight: FontWeight? = null,
+    fontFamily: FontFamily? = null,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    textAlign: TextAlign? = null,
+    delayPerChar: Long = 15L
+) {
+    var displayedText by remember { mutableStateOf("") }
+    
+    LaunchedEffect(text) {
+        displayedText = ""
+        for (i in text.indices) {
+            displayedText += text[i]
+            delay(delayPerChar)
+        }
+    }
+    
+    Text(
+        text = displayedText,
+        modifier = modifier,
+        color = color,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        fontFamily = fontFamily,
+        lineHeight = lineHeight,
+        textAlign = textAlign
+    )
+}
+
+// ==========================================
+// CUSTOM MODIFIERS
+// ==========================================
+fun Modifier.shake(isShaking: Boolean): Modifier = composed {
+    val translationX = remember { Animatable(0f) }
+
+    LaunchedEffect(isShaking) {
+        if (isShaking) {
+            for (i in 0..5) {
+                translationX.animateTo(
+                    targetValue = if (i % 2 == 0) 15f else -15f,
+                    animationSpec = tween(durationMillis = 50, easing = LinearEasing)
+                )
+            }
+            translationX.animateTo(0f, animationSpec = tween(durationMillis = 50))
+        }
+    }
+    
+    this.graphicsLayer {
+        this.translationX = translationX.value
+    }
+}
+
+// ==========================================
+// PARTICLE EFFECTS
+// ==========================================
+@Composable
+fun MatrixConfetti(modifier: Modifier = Modifier) {
+    var ticks by remember { mutableStateOf(0f) }
+    
+    LaunchedEffect(Unit) {
+        while (true) {
+            withFrameNanos { time ->
+                ticks = time / 10000000f
+            }
+        }
+    }
+
+    val particles = remember {
+        List(50) { 
+            object {
+                val x = Math.random().toFloat()
+                val speedY = (Math.random() * 3f + 1.5f).toFloat()
+                val size = (Math.random() * 5f + 2f).toFloat()
+                val offset = (Math.random() * 2000f).toFloat()
+            }
+        }
+    }
+
+    val primaryColor = CyberPrimary
+
+    androidx.compose.foundation.Canvas(modifier = modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        
+        particles.forEach { p ->
+            val curY = ((ticks * p.speedY + p.offset) % h)
+            val curX = p.x * w
+            drawCircle(
+                color = primaryColor.copy(alpha = 0.7f),
+                radius = p.size,
+                center = androidx.compose.ui.geometry.Offset(curX, curY)
+            )
+            // Draw a trailing tail for Matrix effect
+            drawLine(
+                color = primaryColor.copy(alpha = 0.3f),
+                start = androidx.compose.ui.geometry.Offset(curX, curY),
+                end = androidx.compose.ui.geometry.Offset(curX, curY - p.size * 4),
+                strokeWidth = p.size
+            )
+        }
+    }
+}

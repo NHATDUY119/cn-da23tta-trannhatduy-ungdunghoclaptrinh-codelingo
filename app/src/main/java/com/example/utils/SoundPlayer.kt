@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 
 object SoundPlayer {
     private var toneGenerator: ToneGenerator? = null
+    var isSoundEnabled: Boolean = true
 
     init {
         try {
@@ -21,6 +22,7 @@ object SoundPlayer {
 
     fun playCorrect() {
         CoroutineScope(Dispatchers.IO).launch {
+            if (!isSoundEnabled) return@launch
             try {
                 // Gamification "Success / Level-Up" (4 nốt arpeggio đi lên tăng tiến)
                 toneGenerator?.startTone(ToneGenerator.TONE_DTMF_3, 60)
@@ -38,6 +40,7 @@ object SoundPlayer {
 
     fun playIncorrect() {
         CoroutineScope(Dispatchers.IO).launch {
+            if (!isSoundEnabled) return@launch
             try {
                 // Cyberpunk "Access Denied / System Error" (2 nốt đi xuống, âm thanh nặng)
                 toneGenerator?.startTone(ToneGenerator.TONE_DTMF_A, 100)
@@ -51,6 +54,7 @@ object SoundPlayer {
 
     fun playClick() {
         CoroutineScope(Dispatchers.IO).launch {
+            if (!isSoundEnabled) return@launch
             try {
                 // Light key switch click
                 toneGenerator?.startTone(ToneGenerator.TONE_PROP_PROMPT, 50)
