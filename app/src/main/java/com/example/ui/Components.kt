@@ -507,10 +507,10 @@ fun HeartStatusDialog(
             while (true) {
                 val now = System.currentTimeMillis()
                 val elapsed = now - lastHeartLostTimeMillis
-                val recoveryInterval = 5 * 60 * 1000L // 5 phút
+                val recoveryInterval = 10 * 60 * 1000L // 10 phút
                 
                 if (elapsed < 0) {
-                    timeLeftString = "05:00"
+                    timeLeftString = "10:00"
                 } else {
                     val remainingInCurrentInterval = elapsed % recoveryInterval
                     val timeLeftToNextHeart = recoveryInterval - remainingInCurrentInterval

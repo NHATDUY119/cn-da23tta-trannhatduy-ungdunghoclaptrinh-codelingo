@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
     requestNotificationPermission()
     setContent {
       val viewModel: AppViewModel = viewModel()
+      
       MyApplicationTheme(isDarkTheme = viewModel.isDarkMode) {
         AppNavigationContainer(viewModel)
       }

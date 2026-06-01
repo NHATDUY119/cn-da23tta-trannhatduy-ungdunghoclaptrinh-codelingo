@@ -34,6 +34,26 @@ import com.example.ui.theme.*
 import com.example.utils.SoundPlayer
 import com.example.viewmodel.AppScreen
 import com.example.viewmodel.AppViewModel
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
+
+@Composable
+fun CodeLingoSplashScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CyberBlack),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.splash_screen),
+            contentDescription = "CodeLingo Splash Screen",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+    }
+}
 
 @Composable
 fun AppNavigationContainer(viewModel: AppViewModel) {
@@ -229,6 +249,24 @@ fun HomeScreen(
     val language = progress.currentLanguage
     val chapters = remember(language) { LessonData.getChapters(language) }
 
+    val unlockedLessonIds = remember(chapters, completedLessons) {
+        val unlocked = mutableSetOf<String>()
+        var previousCompleted = true // Bài đầu tiên luôn được mở
+
+        for (chapter in chapters) {
+            for (lesson in chapter.lessons) {
+                if (previousCompleted) {
+                    unlocked.add(lesson.id)
+                }
+                
+                // Xác định trạng thái của lesson này cho bài tiếp theo
+                val isCompleted = completedLessons.any { it.lessonId == lesson.id && it.completed }
+                previousCompleted = isCompleted
+            }
+        }
+        unlocked
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -273,6 +311,7 @@ fun HomeScreen(
             ChapterSkillNode(
                 chapter = chapter,
                 completedLessons = completedLessons,
+                unlockedLessonIds = unlockedLessonIds,
                 onLessonSelect = { lesson ->
                     viewModel.startLesson(chapter, lesson)
                 }
@@ -289,8 +328,10 @@ fun HomeScreen(
 fun ChapterSkillNode(
     chapter: Chapter,
     completedLessons: List<LessonProgress>,
+    unlockedLessonIds: Set<String>,
     onLessonSelect: (Lesson) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val completedMap = remember(completedLessons) {
         completedLessons.associateBy { it.lessonId }
     }
@@ -346,18 +387,31 @@ fun ChapterSkillNode(
             val progressState = completedMap[lesson.id]
             val isCompleted = progressState?.completed == true
             val lastScore = progressState?.lastScorePercent ?: 0
+            val isUnlocked = unlockedLessonIds.contains(lesson.id)
 
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isCompleted) CyberSurface.copy(alpha = 0.6f) else CyberSurface
+                    containerColor = if (isCompleted) CyberSurface.copy(alpha = 0.6f) 
+                                     else if (!isUnlocked) CyberBlack 
+                                     else CyberSurface
                 ),
                 border = BorderStroke(
                     1.dp,
-                    if (isCompleted) CyberPrimary.copy(alpha = 0.3f) else CyberSurfaceLight
+                    if (isCompleted) CyberPrimary.copy(alpha = 0.3f) 
+                    else if (!isUnlocked) CyberMuted.copy(alpha = 0.1f) 
+                    else CyberSurfaceLight
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp) // Branching branch representation
+                    .clickable {
+                        if (!isUnlocked) {
+                            SoundPlayer.playIncorrect()
+                            android.widget.Toast.makeText(context, "Hãy hoàn thành bài học trước đó để giải mã tín hiệu này!", android.widget.Toast.LENGTH_SHORT).show()
+                        } else {
+                            onLessonSelect(lesson)
+                        }
+                    }
             ) {
                 Row(
                     modifier = Modifier
@@ -368,20 +422,22 @@ fun ChapterSkillNode(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = lesson.title,
-                            color = if (isCompleted) CyberPrimary else CyberText,
+                            color = if (isCompleted) CyberPrimary 
+                                    else if (!isUnlocked) CyberMuted 
+                                    else CyberText,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = lesson.description,
-                            color = CyberMuted,
+                            color = CyberMuted.copy(alpha = if (!isUnlocked) 0.5f else 1f),
                             fontSize = 11.sp,
                             lineHeight = 16.sp
                         )
                         if (isCompleted) {
                             Text(
-                                text = "Đã hoàn thành • Điểm chính xác: $lastScore%",
+                                text = "Đã hoàn thành • Điểm cao nhất: $lastScore%",
                                 color = CyberPrimary,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -394,18 +450,37 @@ fun ChapterSkillNode(
                     Spacer(modifier = Modifier.width(12.dp))
 
                     KeycapButton(
-                        onClick = { onLessonSelect(lesson) },
-                        containerColor = if (isCompleted) CyberSurfaceLight else CyberSurface,
-                        accentColor = if (isCompleted) CyberSecondary else CyberPrimary,
-                        modifier = Modifier.width(100.dp)
+                        onClick = { 
+                            if (!isUnlocked) {
+                                SoundPlayer.playIncorrect()
+                                android.widget.Toast.makeText(context, "Hãy hoàn thành bài học trước đó để giải mã tín hiệu này!", android.widget.Toast.LENGTH_SHORT).show()
+                            } else {
+                                onLessonSelect(lesson)
+                            }
+                        },
+                        containerColor = if (isCompleted) CyberSurfaceLight else if (!isUnlocked) CyberBlack else CyberSurface,
+                        accentColor = if (isCompleted) CyberSecondary else if (!isUnlocked) CyberMuted else CyberPrimary,
+                        enabled = true,
+                        modifier = Modifier.width(if (!isUnlocked) 110.dp else 100.dp)
                     ) {
-                        Text(
-                            text = if (isCompleted) "LUYỆN LẠI" else "HỌC NGAY",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            color = if (isCompleted) CyberSecondary else CyberPrimary
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!isUnlocked) {
+                                Icon(
+                                    imageVector = Icons.Default.Lock,
+                                    contentDescription = "Locked",
+                                    tint = CyberMuted,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                            }
+                            Text(
+                                text = if (isCompleted) "LUYỆN LẠI" else if (!isUnlocked) "BỊ KHÓA" else "HỌC NGAY",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                color = if (isCompleted) CyberSecondary else if (!isUnlocked) CyberMuted else CyberPrimary
+                            )
+                        }
                     }
                 }
             }
@@ -425,6 +500,16 @@ fun LessonScreen(
     val currentQuestion = activeLesson.questions.getOrNull(currentIdx) ?: return
     val focusManager = LocalFocusManager.current
     
+    var showExitDialog by remember { mutableStateOf(false) }
+
+    androidx.activity.compose.BackHandler {
+        if (currentIdx > 0 && !viewModel.showLessonFinishedScreen) {
+            showExitDialog = true
+        } else {
+            viewModel.navigateTo(AppScreen.HOME)
+        }
+    }
+
     val totalProgress = (currentIdx.toFloat() / totalQuestions.toFloat())
 
     val hearts = progress.hearts
@@ -467,7 +552,13 @@ fun LessonScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
-                onClick = { viewModel.navigateTo(AppScreen.HOME) }
+                onClick = { 
+                    if (currentIdx > 0 && !viewModel.showLessonFinishedScreen) {
+                        showExitDialog = true
+                    } else {
+                        viewModel.navigateTo(AppScreen.HOME) 
+                    }
+                }
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -698,6 +789,43 @@ fun LessonScreen(
             }
         }
     }
+
+    if (showExitDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = {
+                Text(
+                    text = "CẢNH BÁO THOÁT",
+                    color = CyberPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+            },
+            text = {
+                Text(
+                    text = "Bạn đang làm dở bài học. Toàn bộ tiến trình sẽ không được lưu nếu bạn thoát lúc này. Bạn có chắc chắn muốn thoát?",
+                    color = CyberText,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { 
+                    showExitDialog = false
+                    viewModel.navigateTo(AppScreen.HOME) 
+                }) {
+                    Text("Thoát", color = CyberPrimary)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showExitDialog = false }) {
+                    Text("Tiếp tục học", color = CyberMuted)
+                }
+            },
+            containerColor = CyberBlack,
+            titleContentColor = CyberPrimary,
+            textContentColor = CyberText
+        )
+    }
 }
 
 @Composable
@@ -768,9 +896,18 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 valueColor = CyberPrimary,
                 icon = Icons.Default.Percent
             )
+            val totalSec = viewModel.lessonTotalTimeSec
+            val timeString = if (totalSec >= 3600) {
+                "${totalSec / 3600} giờ ${(totalSec % 3600) / 60} phút"
+            } else if (totalSec >= 60) {
+                "${totalSec / 60} phút ${totalSec % 60} giây"
+            } else {
+                "$totalSec giây"
+            }
+            
             StatRowItem(
                 label = "Thời gian luyện tập",
-                value = "${viewModel.lessonTotalTimeSec} Giây",
+                value = timeString,
                 valueColor = CyberSecondary,
                 icon = Icons.Default.Timer
             )
@@ -811,7 +948,10 @@ fun StatRowItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
@@ -825,12 +965,14 @@ fun StatRowItem(
                     fontSize = 12.sp
                 )
             }
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = value,
                 color = valueColor,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
+                textAlign = TextAlign.End
             )
         }
     }

@@ -195,7 +195,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
         val now = System.currentTimeMillis()
         val elapsed = now - progress.lastHeartLostTimeMillis
-        val recoveryInterval = 5 * 60 * 1000L // 5 minutes
+        val recoveryInterval = 10 * 60 * 1000L // 10 minutes
         val recovered = (elapsed / recoveryInterval).toInt()
 
         if (recovered > 0) {
@@ -376,11 +376,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     streak = newStreak,
                     lastActiveDate = today
                 ))
+                val currentScore = ((lessonCorrectCount.toFloat() / lesson.questions.size.toFloat()) * 100).toInt()
+                val oldScore = lessonProgressList.value.find { it.lessonId == lesson.id }?.lastScorePercent ?: 0
+                val bestScore = kotlin.math.max(oldScore, currentScore)
+
                 // Save Completed Lesson State in DB
                 lessonProgressDao.saveLessonProgress(LessonProgress(
                     lessonId = lesson.id,
                     completed = true,
-                    lastScorePercent = ((lessonCorrectCount.toFloat() / lesson.questions.size.toFloat()) * 100).toInt(),
+                    lastScorePercent = bestScore,
                     unlockTime = System.currentTimeMillis()
                 ))
             }
