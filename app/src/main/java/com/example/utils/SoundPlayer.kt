@@ -38,6 +38,24 @@ object SoundPlayer {
         }
     }
 
+    fun playVictory() {
+        CoroutineScope(Dispatchers.IO).launch {
+            if (!isSoundEnabled) return@launch
+            try {
+                // Fanfare (Ta-Da!)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_1, 100)
+                delay(110)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_5, 100)
+                delay(110)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_9, 100)
+                delay(110)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_D, 400)
+            } catch (e: Exception) {
+                Log.e("SoundPlayer", "Error playing victory sound", e)
+            }
+        }
+    }
+
     fun playIncorrect() {
         CoroutineScope(Dispatchers.IO).launch {
             if (!isSoundEnabled) return@launch

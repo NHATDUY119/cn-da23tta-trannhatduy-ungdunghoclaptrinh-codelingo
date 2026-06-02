@@ -96,7 +96,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // --- Theme State ---
     private val prefs = application.getSharedPreferences("codelingo_prefs", android.content.Context.MODE_PRIVATE)
     
-    var isDarkMode by mutableStateOf(prefs.getBoolean("is_dark_mode", true))
+    var isDarkMode by mutableStateOf(prefs.getBoolean("is_dark_mode", false))
         private set
         
     var isSoundEnabled by mutableStateOf(prefs.getBoolean("is_sound_enabled", true))
@@ -127,8 +127,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 userProgressDao.saveUserProgress(UserProgress(
                     xp = 50, // Starter dynamic boost
                     hearts = 10,
-                    streak = 1,
-                    lastActiveDate = getTodayDate()
+                    streak = 0,
+                    lastActiveDate = ""
                 ))
             } else {
                 checkAndRecoverHearts(existing)
@@ -514,16 +514,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun refillAllHearts() {
         viewModelScope.launch {
             val progress = userProgressDao.getUserProgressDirect() ?: UserProgress()
-            if (progress.xp < 50) {
+            if (progress.xp < 100) {
                 SoundPlayer.playIncorrect()
-                shopMessage = "Bạn không đủ 50 XP để hồi phục toàn bộ!"
+                shopMessage = "Bạn không đủ 100 XP để hồi phục toàn bộ!"
             } else if (progress.hearts >= 10) {
                 SoundPlayer.playIncorrect()
                 shopMessage = "Mạng sống của bạn đã đầy sẵn (10/10)!"
             } else {
                 SoundPlayer.playCorrect()
                 userProgressDao.saveUserProgress(progress.copy(
-                    xp = progress.xp - 50,
+                    xp = progress.xp - 100,
                     hearts = 10,
                     lastHeartLostTimeMillis = 0L // fully restored
                 ))

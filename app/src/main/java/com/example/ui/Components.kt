@@ -25,8 +25,10 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
+import com.example.ui.theme.JetBrainsMonoFont
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -62,6 +64,8 @@ fun KeycapButton(
     
     val shadowHeight = 5.dp
     
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    
     Box(
         modifier = modifier
             .testTag(testTag)
@@ -70,6 +74,7 @@ fun KeycapButton(
                 indication = null,
                 enabled = enabled,
                 onClick = {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                     SoundPlayer.playClick()
                     onClick()
                 }
@@ -185,7 +190,7 @@ fun LingoHeader(
                     color = if (currentLanguage == "Python") CyberPrimary else CyberSecondary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = JetBrainsMonoFont
                 )
             }
 
@@ -210,7 +215,7 @@ fun LingoHeader(
                         color = if (hearts > 0) CyberAccent else CyberMuted,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = JetBrainsMonoFont
                     )
                 }
 
@@ -234,7 +239,7 @@ fun LingoHeader(
                         color = CyberYellow,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = JetBrainsMonoFont
                     )
                 }
 
@@ -258,7 +263,7 @@ fun LingoHeader(
                         color = CyberYellow,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = JetBrainsMonoFont
                     )
                 }
 
@@ -282,63 +287,85 @@ fun LingoHeader(
     }
 
     if (showStreakDialog) {
-        AlertDialog(
-            onDismissRequest = { showStreakDialog = false },
-            title = {
-                Text(
-                    text = "🔥 CHUỖI HỌC TẬP (STREAK)",
-                    color = CyberYellow,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-            },
-            text = {
-                Text(
-                    text = "Bạn đang có chuỗi $streak ngày liên tiếp vào học! Hãy tiếp tục duy trì mỗi ngày để không bị mất ngọn lửa nhiệt huyết này nhé.",
-                    color = CyberText,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showStreakDialog = false }) {
-                    Text("ĐÃ RÕ", color = CyberPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showStreakDialog = false }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .neonGlow(color = CyberYellow.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
+                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.5f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = "🔥 CHUỖI HỌC TẬP (STREAK)",
+                        color = CyberYellow,
+                        fontFamily = JetBrainsMonoFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        text = "Bạn đang có chuỗi $streak ngày liên tiếp vào học! Hãy tiếp tục duy trì mỗi ngày để không bị mất ngọn lửa nhiệt huyết này nhé.",
+                        color = CyberText,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    KeycapButton(
+                        onClick = { showStreakDialog = false },
+                        containerColor = CyberYellow,
+                        accentColor = CyberYellow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("ĐÃ RÕ", color = CyberBlack, fontFamily = JetBrainsMonoFont, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    }
                 }
-            },
-            containerColor = CyberSurface,
-            shape = RoundedCornerShape(12.dp)
-        )
+            }
+        }
     }
 
     if (showXpDialog) {
-        AlertDialog(
-            onDismissRequest = { showXpDialog = false },
-            title = {
-                Text(
-                    text = "✨ ĐIỂM KINH NGHIỆM (XP)",
-                    color = CyberPrimary,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-            },
-            text = {
-                Text(
-                    text = "Bạn đang có $xp XP. Điểm kinh nghiệm nhận được khi hoàn thành xuất sắc các bài học hoặc ôn tập sửa lỗi sai. Hãy dùng XP để đổi lấy mạng sống (Hearts) trong Cửa hàng nhé!",
-                    color = CyberText,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showXpDialog = false }) {
-                    Text("TUYỆT VỜI", color = CyberPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showXpDialog = false }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .neonGlow(color = CyberPrimary.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
+                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.5f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = "✨ ĐIỂM KINH NGHIỆM",
+                        color = CyberPrimary,
+                        fontFamily = JetBrainsMonoFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        text = "Bạn đang có $xp XP. Điểm kinh nghiệm nhận được khi hoàn thành xuất sắc bài học hoặc ôn tập lỗi sai. Hãy dùng XP để đổi mạng (Hearts) trong Cửa hàng!",
+                        color = CyberText,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    KeycapButton(
+                        onClick = { showXpDialog = false },
+                        containerColor = CyberPrimary,
+                        accentColor = CyberPrimary,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("TUYỆT VỜI", color = CyberBlack, fontFamily = JetBrainsMonoFont, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    }
                 }
-            },
-            containerColor = CyberSurface,
-            shape = RoundedCornerShape(12.dp)
-        )
+            }
+        }
     }
 }
 
@@ -349,35 +376,15 @@ fun IDELoadingProgressBar(
 ) {
     val percentage = (progress * 100).toInt()
     
-    Column(
+    Row(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "System.Progress_02",
-                color = CyberPrimary,
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "$percentage%",
-                color = CyberMuted,
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        
         // Premium slim progress bar with horizontal gradient from cyan to blue
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .weight(1f)
                 .height(8.dp)
                 .background(CyberSurfaceLight, RoundedCornerShape(50.dp))
                 .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
@@ -394,6 +401,14 @@ fun IDELoadingProgressBar(
                     )
             )
         }
+        
+        Text(
+            text = "$percentage%",
+            color = CyberMuted,
+            fontSize = 11.sp,
+            fontFamily = JetBrainsMonoFont,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -449,14 +464,14 @@ fun TerminalCodeBlock(
                         text = "main.py" + if (language.lowercase() == "c") " (C)" else " (Python)",
                         color = CyberMuted,
                         fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = JetBrainsMonoFont
                     )
                 }
                 Text(
                     text = if (language.lowercase() == "c") "GCC 11" else "Python 3.10",
                     color = CyberMuted,
                     fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = JetBrainsMonoFont
                 )
             }
             
@@ -470,8 +485,9 @@ fun TerminalCodeBlock(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = highlightedText,
+                        color = Color(0xFFE2E8F0), // Ép màu chữ thường thành Trắng để không bị lặn mất trên nền Terminal Đen
                         fontSize = 13.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = JetBrainsMonoFont,
                         lineHeight = 18.sp,
                         modifier = Modifier.weight(1f, fill = false)
                     )
@@ -522,23 +538,26 @@ fun HeartStatusDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "TRẠNG THÁI SINH LỰC",
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                color = CyberPrimary
-            )
-        },
-        text = {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .neonGlow(color = CyberAccent.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
+                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.5f)
+        ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                Text(
+                    text = "TRẠNG THÁI SINH LỰC",
+                    fontFamily = JetBrainsMonoFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = CyberAccent
+                )
+
                 // Hiển thị số mạng sống dưới dạng các trái tim
                 Row(
                     horizontalArrangement = Arrangement.Center,
@@ -563,7 +582,7 @@ fun HeartStatusDialog(
                 if (hearts < 10) {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = CyberSurfaceLight),
-                        border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f)),
+                        border = BorderStroke(1.dp, CyberAccent.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                       ) {
                           Column(
@@ -574,16 +593,16 @@ fun HeartStatusDialog(
                                   text = "HỒI PHỤC TIM TIẾP THEO SAU",
                                   color = CyberMuted,
                                   fontSize = 10.sp,
-                                  fontFamily = FontFamily.Monospace,
+                                  fontFamily = JetBrainsMonoFont,
                                   fontWeight = FontWeight.Bold
                               )
                               Spacer(modifier = Modifier.height(4.dp))
                               Text(
                                   text = timeLeftString,
-                                  color = CyberSecondary,
+                                  color = CyberAccent,
                                   fontSize = 24.sp,
                                   fontWeight = FontWeight.Bold,
-                                  fontFamily = FontFamily.Monospace
+                                  fontFamily = JetBrainsMonoFont
                               )
                           }
                       }
@@ -595,35 +614,40 @@ fun HeartStatusDialog(
                           textAlign = TextAlign.Center
                       )
                   }
-              }
-          },
-          confirmButton = {
-              KeycapButton(
-                  onClick = {
-                      onShopClick()
-                      onDismiss()
-                  },
-                  containerColor = CyberYellow,
-                  accentColor = CyberYellow,
-                  modifier = Modifier.fillMaxWidth()
-              ) {
-                  Text(
-                      text = "VÀO CỬA HÀNG",
-                      color = CyberBlack,
-                      fontWeight = FontWeight.Bold,
-                      fontSize = 12.sp
-                  )
-              }
-          },
-          dismissButton = {
-              TextButton(onClick = onDismiss) {
-                  Text(text = "ĐÓNG", color = CyberMuted, fontFamily = FontFamily.Monospace)
-              }
-          },
-          containerColor = CyberSurface,
-          shape = RoundedCornerShape(12.dp)
-      )
-  }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                // Nút Shop
+                KeycapButton(
+                    onClick = {
+                        onShopClick()
+                        onDismiss()
+                    },
+                    containerColor = CyberYellow,
+                    accentColor = CyberYellow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "VÀO CỬA HÀNG",
+                        color = CyberBlack,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+
+                // Nút Đóng
+                KeycapButton(
+                    onClick = onDismiss,
+                    containerColor = CyberAccent,
+                    accentColor = CyberAccent,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("ĐÓNG", color = CyberBlack, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                }
+            }
+        }
+    }
+}
 
 // ==========================================
 // TYPEWRITER EFFECT
@@ -704,12 +728,26 @@ fun Modifier.neonGlow(
         return@composed this
     }
     
-    // Sử dụng nhiều lớp viền trong suốt chồng lên nhau để giả lập quầng sáng Neon (Fake shadow glow)
-    // Cách này an toàn tuyệt đối và không sinh ra hình chữ nhật bóng đổ dư thừa trên Android
-    this
-        .border(width = 6.dp, color = color.copy(alpha = 0.05f), shape = shape)
-        .border(width = 3.dp, color = color.copy(alpha = 0.15f), shape = shape)
-        .border(width = 1.dp, color = color.copy(alpha = 0.4f), shape = shape)
+    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    
+    if (isDark) {
+        // Dark Mode: Hiệu ứng quầng sáng Neon Glow
+        this
+            .border(width = 6.dp, color = color.copy(alpha = 0.05f), shape = shape)
+            .border(width = 3.dp, color = color.copy(alpha = 0.15f), shape = shape)
+            .border(width = 1.dp, color = color.copy(alpha = 0.4f), shape = shape)
+    } else {
+        // Light Mode: Hiệu ứng bóng đổ mờ (Soft Drop Shadow) kết hợp viền mỏng
+        this
+            .shadow(
+                elevation = 16.dp, 
+                shape = shape, 
+                clip = false,
+                ambientColor = color.copy(alpha = 0.5f), 
+                spotColor = color
+            )
+            .border(width = 1.dp, color = color.copy(alpha = 0.2f), shape = shape)
+    }
 }
 fun Modifier.shake(isShaking: Boolean): Modifier = composed {
     val translationX = remember { Animatable(0f) }
@@ -746,18 +784,22 @@ fun MatrixConfetti(modifier: Modifier = Modifier) {
         }
     }
 
+    val colors = listOf(CyberPrimary, CyberSecondary, CyberPink, CyberYellow, CyberAccent)
+
     val particles = remember {
-        List(50) { 
+        List(120) { 
             object {
                 val x = Math.random().toFloat()
-                val speedY = (Math.random() * 3f + 1.5f).toFloat()
-                val size = (Math.random() * 5f + 2f).toFloat()
+                val speedY = (Math.random() * 1.5f + 1f).toFloat() // Rơi chậm nhẹ nhàng
+                val size = (Math.random() * 10f + 6f).toFloat() // Kích thước mảnh giấy
                 val offset = (Math.random() * 2000f).toFloat()
+                val color = colors[(Math.random() * colors.size).toInt()]
+                val oscillationSpeed = (Math.random() * 30f + 20f).toFloat() // Tốc độ gió lắc
+                val oscillationRange = (Math.random() * 40f + 10f).toFloat() // Biên độ gió
+                val rotationSpeed = (Math.random() * 5f - 2.5f).toFloat() // Tốc độ xoay mảnh giấy
             }
         }
     }
-
-    val primaryColor = CyberPrimary
 
     androidx.compose.foundation.Canvas(modifier = modifier.fillMaxSize()) {
         val w = size.width
@@ -765,19 +807,17 @@ fun MatrixConfetti(modifier: Modifier = Modifier) {
         
         particles.forEach { p ->
             val curY = ((ticks * p.speedY + p.offset) % h)
-            val curX = p.x * w
-            drawCircle(
-                color = primaryColor.copy(alpha = 0.7f),
-                radius = p.size,
-                center = androidx.compose.ui.geometry.Offset(curX, curY)
-            )
-            // Draw a trailing tail for Matrix effect
-            drawLine(
-                color = primaryColor.copy(alpha = 0.3f),
-                start = androidx.compose.ui.geometry.Offset(curX, curY),
-                end = androidx.compose.ui.geometry.Offset(curX, curY - p.size * 4),
-                strokeWidth = p.size
-            )
+            val curX = p.x * w + Math.sin((ticks / p.oscillationSpeed + p.offset).toDouble()).toFloat() * p.oscillationRange
+            
+            withTransform({
+                translate(left = curX, top = curY)
+                rotate(degrees = ticks * p.rotationSpeed)
+            }) {
+                drawRect(
+                    color = p.color.copy(alpha = 0.8f),
+                    size = androidx.compose.ui.geometry.Size(p.size, p.size * 1.6f) // Hình chữ nhật pháo giấy
+                )
+            }
         }
     }
 }

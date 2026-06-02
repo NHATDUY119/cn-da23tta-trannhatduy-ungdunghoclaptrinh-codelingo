@@ -10,8 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.ui.AppNavigationContainer
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.screens.*
 import com.example.viewmodel.AppViewModel
 
 class MainActivity : ComponentActivity() {

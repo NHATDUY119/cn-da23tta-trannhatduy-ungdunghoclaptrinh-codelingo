@@ -172,6 +172,93 @@ object PythonLessonData {
                             explanation = "Trong Python bạn chỉ cần ghi tên biến = giá trị."
                         )
                     )
+                ),
+                Lesson(
+                    id = "py_l1_3",
+                    title = "Bài 1.3: Ép kiểu (Type Casting)",
+                    description = "Học cách chuyển đổi linh hoạt giữa chữ và số, số nguyên và số thực trong Python.",
+                    questions = listOf(
+                        Question(
+                            id = "py_q1_3_1",
+                            questionText = "Hàm nào sau đây dùng để ép một chuỗi ký tự chứa số thành kiểu số nguyên (int)?",
+                            codeSnippet = "tuoi = \"20\"\ntuoi_so = ... (tuoi)",
+                            options = listOf("int()", "str()", "float()", "parse()"),
+                            correctAnswerIdx = 0,
+                            explanation = "Hàm `int()` được dùng để chuyển đổi các kiểu dữ liệu khác thành số nguyên."
+                        ),
+                        Question(
+                            id = "py_q1_3_2",
+                            questionText = "Kết quả của đoạn code sau là bao nhiêu?",
+                            codeSnippet = "print(int(3.99))",
+                            options = listOf("4", "3.99", "3", "Lỗi"),
+                            correctAnswerIdx = 2,
+                            explanation = "Khi ép kiểu số thực sang số nguyên bằng `int()`, Python chỉ lấy phần nguyên và chặt bỏ hoàn toàn phần thập phân, không thực hiện làm tròn số."
+                        ),
+                        Question(
+                            id = "py_q1_3_3",
+                            questionText = "Hàm nào dùng để chuyển đổi dữ liệu thành kiểu số thập phân (số thực)?",
+                            codeSnippet = "gia_tien = ... (\"99.99\")",
+                            options = listOf("dec()", "double()", "real()", "float()"),
+                            correctAnswerIdx = 3,
+                            explanation = "Trong Python, số thập phân được gọi là float, do đó hàm ép kiểu tương ứng là `float()`."
+                        ),
+                        Question(
+                            id = "py_q1_3_4",
+                            questionText = "Sau khi chạy đoạn lệnh này, biến x thuộc kiểu dữ liệu gì?",
+                            codeSnippet = "x = str(15)",
+                            options = listOf("Số nguyên (int)", "Số thực (float)", "Chuỗi văn bản (str)", "Lỗi do sai kiểu"),
+                            correctAnswerIdx = 2,
+                            explanation = "Hàm `str()` nhận đầu vào là số 15 và trả về một chuỗi văn bản `\"15\"`."
+                        ),
+                        Question(
+                            id = "py_q1_3_5",
+                            questionText = "Điều gì sẽ xảy ra nếu bạn cố tình ép kiểu một chuỗi chữ cái thành số nguyên?",
+                            codeSnippet = "x = int(\"Hello\")",
+                            options = listOf("Báo lỗi ValueError", "Trả về giá trị 0", "Trả về độ dài chuỗi là 5", "Mã ASCII của chữ cái"),
+                            correctAnswerIdx = 0,
+                            explanation = "Python không thể đoán được chữ 'Hello' tương ứng với số nào, do đó nó sẽ ném ra lỗi `ValueError`."
+                        ),
+                        Question(
+                            id = "py_q1_3_6",
+                            questionText = "Đoạn code sau hoạt động hợp lệ hay sẽ báo lỗi?",
+                            codeSnippet = "x = float(\"5.5\")\nprint(x + 2.0)",
+                            options = listOf("In ra 7.5", "Báo lỗi cộng chuỗi", "In ra 5.52.0", "In ra 7"),
+                            correctAnswerIdx = 0,
+                            explanation = "Chuỗi \"5.5\" được ép kiểu thành công sang số thực 5.5, sau đó phép cộng toán học với 2.0 diễn ra bình thường cho ra 7.5."
+                        ),
+                        Question(
+                            id = "py_q1_3_7",
+                            questionText = "Làm thế nào để nối chuỗi và số mà không bị báo lỗi TypeError?",
+                            codeSnippet = "nam = 2026\n# Chọn cách viết đúng:\nOption A: print(\"Năm \" + nam)\nOption B: print(\"Năm \" + str(nam))",
+                            options = listOf("Option A đúng", "Option B đúng", "Cả 2 đều đúng", "Cả 2 đều sai"),
+                            correctAnswerIdx = 1,
+                            explanation = "Python không cho phép cộng (nối) trực tiếp chuỗi chữ với số. Bạn bắt buộc phải dùng `str(nam)` để biến số thành chuỗi trước khi nối."
+                        ),
+                        Question(
+                            id = "py_q1_3_8",
+                            questionText = "Khi ép kiểu số 0 sang boolean (Đúng/Sai), kết quả sẽ là gì?",
+                            codeSnippet = "print(bool(0))",
+                            options = listOf("True", "False", "None", "0"),
+                            correctAnswerIdx = 1,
+                            explanation = "Trong Python, số 0 luôn luôn được đánh giá là `False`. Các số khác 0 (ví dụ 1, -5) được đánh giá là `True`."
+                        ),
+                        Question(
+                            id = "py_q1_3_9",
+                            questionText = "GÕ PHÍM: Sử dụng hàm str() để chuyển đổi số 100 thành chuỗi chữ.",
+                            codeSnippet = "...",
+                            options = listOf("str(100)"),
+                            correctAnswerIdx = -1,
+                            explanation = "Hàm str() dùng để chuyển đổi mọi kiểu dữ liệu về dạng chuỗi văn bản."
+                        ),
+                        Question(
+                            id = "py_q1_3_10",
+                            questionText = "GÕ PHÍM: Dùng hàm float() ép kiểu số nguyên 5 thành số thực (kết quả mong đợi là 5.0).",
+                            codeSnippet = "...",
+                            options = listOf("float(5)"),
+                            correctAnswerIdx = -1,
+                            explanation = "Hàm float() sẽ biến số nguyên 5 thành số thập phân 5.0."
+                        )
+                    )
                 )
             )
         ),
