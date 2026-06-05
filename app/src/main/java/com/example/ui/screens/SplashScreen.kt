@@ -39,18 +39,32 @@ import com.example.viewmodel.AppViewModel
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.R
-
-import com.example.ui.theme.*
 import com.example.ui.*
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║             MÀN HÌNH KHỞI ĐỘNG (Splash Screen)                      ║
+// ║                                                                      ║
+// ║  Hiển thị ngay lập tức khi app được mở.                             ║
+// ║  Trong khi màn hình này đang hiện, MainActivity sẽ chạy ngầm:       ║
+// ║   1. Load dữ liệu từ Room Database (bài học, tiến độ người dùng)    ║
+// ║   2. Khởi tạo ViewModel, NotificationHelper, SoundPlayer            ║
+// ║  Khi dữ liệu sẵn sàng → AppViewModel sẽ tắt Splash và chuyển sang  ║
+// ║  AppNavigationContainer (màn hình chính của app).                   ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun CodeLingoSplashScreen() {
+    // Box bao toàn màn hình, nền là màu CyberBlack (đen đậm)
+    // để phòng khi ảnh chưa load xong sẽ không bị flash màu trắng
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBlack),
         contentAlignment = Alignment.Center
     ) {
+        // Hiển thị ảnh splash_screen.png từ thư mục res/drawable
+        // ContentScale.Crop: ảnh sẽ scale để lấp đầy toàn màn hình,
+        //   phần thừa ra ngoài biên màn hình sẽ bị cắt bỏ
+        //   (tương tự background-size: cover trong CSS)
         Image(
             painter = painterResource(id = R.drawable.splash_screen),
             contentDescription = "CodeLingo Splash Screen",
@@ -59,4 +73,3 @@ fun CodeLingoSplashScreen() {
         )
     }
 }
-

@@ -39,34 +39,67 @@ import com.example.viewmodel.AppViewModel
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.R
-
-import com.example.ui.theme.*
 import com.example.ui.*
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║              ĐIỀU HƯỚNG CHÍNH CỦA ỨNG DỤNG (Navigation)             ║
+// ║                                                                      ║
+// ║  File này chứa 3 Composable:                                         ║
+// ║  1. AppNavigationContainer  → Bộ khung điều hướng chính của app     ║
+// ║  2. BottomNavigationBar     → Thanh điều hướng dưới màn hình        ║
+// ║  3. NavigationTabItem       → Từng nút tab trong thanh điều hướng   ║
+// ║                                                                      ║
+// ║  Luồng hoạt động:                                                    ║
+// ║  MainActivity → AppNavigationContainer → [when currentScreen]       ║
+// ║    → HomeScreen / LessonScreen / MistakeBookScreen / ShopScreen      ║
+// ║    → QuestScreen                                                     ║
+// ╚══════════════════════════════════════════════════════════════════════╝
+
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║              1. AppNavigationContainer                               ║
+// ║                                                                      ║
+// ║  Composable gốc (root) bao trọn toàn bộ UI của app.                 ║
+// ║  Sử dụng Scaffold từ Material3 để tạo:                              ║
+// ║    - topBar    → LingoHeader (thanh tiêu đề trên cùng)              ║
+// ║    - bottomBar → BottomNavigationBar (thanh tab phía dưới)          ║
+// ║    - content   → Vùng hiển thị màn hình dựa trên currentScreen      ║
+// ║  Cả topBar và bottomBar bị ẩn khi đang trong LessonScreen           ║
+// ║  (vì LessonScreen có UI header riêng không dùng thanh chung).       ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun AppNavigationContainer(viewModel: AppViewModel) {
+    // Lắng nghe dữ liệu từ ViewModel thông qua StateFlow + collectAsState()
+    // Mỗi khi dữ liệu Room thay đổi → Compose tự động recompose
     val progress by viewModel.userProgress.collectAsState()
     val completedLessons by viewModel.lessonProgressList.collectAsState()
     val mistakes by viewModel.mistakesList.collectAsState()
 
+    // Bảo vệ null safety: nếu progress chưa load xong từ DB, dùng UserProgress() mặc định
     val safeProgress = progress ?: UserProgress()
 
-    // Filter mistakes based on selected language
+    // ── LỌC LỖI SAI THEO NGÔN NGỮ ĐANG CHỌN ──
+    // remember(key1, key2): chỉ tính lại khi mistakes hoặc currentLanguage thay đổi
+    // Lấy danh sách ID chương của ngôn ngữ hiện tại, rồi lọc mistakes theo chapterId
     val filteredMistakes = remember(mistakes, safeProgress.currentLanguage) {
         val languageChapters = LessonData.getChapters(safeProgress.currentLanguage).map { it.id }
         mistakes.filter { it.chapterId in languageChapters }
     }
 
-    // Manage general Dialog popups
+    // ── TRẠNG THÁI HIỂN THỊ DIALOG ──
+    // mutableStateOf(false): Dialog đang ẩn. Khi set = true → Dialog bật lên
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showHeartDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
 
+    // Scaffold là layout nền chuẩn của Material3
+    // Tự động xử lý padding tránh system bars (status bar, navigation bar)
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBlack),
         topBar = {
+            // Chỉ hiện topBar khi KHÔNG ở trong LessonScreen
+            // (LessonScreen có header riêng với nút back và thanh tiến độ)
             if (viewModel.currentScreen != AppScreen.LESSON) {
                 LingoHeader(
                     xp = safeProgress.xp,
@@ -80,10 +113,12 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
             }
         },
         bottomBar = {
+            // Ẩn BottomBar khi đang học bài để người dùng không bị phân tán
             if (viewModel.currentScreen != AppScreen.LESSON) {
                 BottomNavigationBar(
                     currentScreen = viewModel.currentScreen,
                     onScreenSelected = { viewModel.navigateTo(it) },
+                    // hasMistakes: truyền xuống để hiện chấm đỏ trên tab "Sổ lỗi"
                     hasMistakes = filteredMistakes.isNotEmpty()
                 )
             }
@@ -96,27 +131,32 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                 .padding(innerPadding)
                 .background(CyberBlack)
         ) {
+            // ── BỘ ĐIỀU PHỐI MÀN HÌNH ──
+            // when expression: kiểm tra currentScreen và render màn hình tương ứng
+            // Đây là cách điều hướng đơn giản thay vì dùng NavController
             when (viewModel.currentScreen) {
-                AppScreen.HOME -> HomeScreen(viewModel, safeProgress, completedLessons)
-                AppScreen.LESSON -> LessonScreen(viewModel, safeProgress)
+                AppScreen.HOME         -> HomeScreen(viewModel, safeProgress, completedLessons)
+                AppScreen.LESSON       -> LessonScreen(viewModel, safeProgress)
                 AppScreen.MISTAKE_BOOK -> MistakeBookScreen(viewModel, filteredMistakes)
-                AppScreen.SHOP -> ShopScreen(viewModel, safeProgress)
-                AppScreen.QUEST -> QuestScreen(viewModel)
+                AppScreen.SHOP         -> ShopScreen(viewModel, safeProgress)
+                AppScreen.QUEST        -> QuestScreen(viewModel)
             }
 
-            // Language Selector Dialog
+            // ── DIALOG CHỌN NGÔN NGỮ ──
+            // Hiển thị chồng lên màn hình hiện tại khi showLanguageDialog = true
             if (showLanguageDialog) {
                 LanguagePickerDialog(
                     currentLanguage = safeProgress.currentLanguage,
                     onDismiss = { showLanguageDialog = false },
                     onSelect = {
-                        viewModel.switchLanguage(it)
+                        viewModel.switchLanguage(it)   // Gọi ViewModel đổi ngôn ngữ + reload data
                         showLanguageDialog = false
                     }
                 )
             }
 
-            // Heart Status Dialog with Countdown
+            // ── DIALOG XEM TRẠNG THÁI TIM (Hearts) ──
+            // Hiển thị số tim còn lại và đếm ngược thời gian hồi tim
             if (showHeartDialog) {
                 HeartStatusDialog(
                     hearts = safeProgress.hearts,
@@ -126,7 +166,7 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                 )
             }
 
-            // Settings Dialog
+            // ── DIALOG CÀI ĐẶT ──
             if (showSettingsDialog) {
                 SettingsDialog(
                     isSoundEnabled = viewModel.isSoundEnabled,
@@ -140,6 +180,14 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
     }
 }
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║              2. BottomNavigationBar                                  ║
+// ║                                                                      ║
+// ║  Thanh điều hướng nằm ở phía dưới màn hình.                         ║
+// ║  Bao gồm 4 tab: Học tập | Sổ lỗi | Cửa hàng | Nhiệm vụ            ║
+// ║  - currentScreen: tab nào đang được chọn (để tô màu active)         ║
+// ║  - hasMistakes: nếu true → hiện chấm đỏ cảnh báo trên tab Sổ lỗi  ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun BottomNavigationBar(
     currentScreen: AppScreen,
@@ -150,7 +198,9 @@ fun BottomNavigationBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
+            // Viền phát sáng màu xanh cyber xung quanh thanh nav
             .neonGlow(color = CyberPrimary.copy(alpha = 0.2f), radius = 16.dp, shape = RoundedCornerShape(32.dp))
+            // Nền kính mờ kiểu glassmorphism
             .glassmorphism(shape = RoundedCornerShape(32.dp), borderAlpha = 0.4f, backgroundAlpha = 0.2f)
     ) {
         Row(
@@ -160,12 +210,14 @@ fun BottomNavigationBar(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Tab 1: Màn hình học tập (HomeScreen)
             NavigationTabItem(
                 label = "Học tập",
                 icon = Icons.Default.Code,
                 selected = currentScreen == AppScreen.HOME,
                 onClick = { onScreenSelected(AppScreen.HOME) }
             )
+            // Tab 2: Sổ lỗi (MistakeBookScreen) — hasDot = true khi có lỗi chưa ôn
             NavigationTabItem(
                 label = "Sổ lỗi",
                 icon = Icons.Default.MenuBook,
@@ -173,12 +225,14 @@ fun BottomNavigationBar(
                 hasDot = hasMistakes,
                 onClick = { onScreenSelected(AppScreen.MISTAKE_BOOK) }
             )
+            // Tab 3: Cửa hàng (ShopScreen) — mua/bán bằng XP
             NavigationTabItem(
                 label = "Cửa hàng",
                 icon = Icons.Default.Storefront,
                 selected = currentScreen == AppScreen.SHOP,
                 onClick = { onScreenSelected(AppScreen.SHOP) }
             )
+            // Tab 4: Nhiệm vụ hàng ngày (QuestScreen)
             NavigationTabItem(
                 label = "Nhiệm vụ",
                 icon = Icons.Default.EmojiEvents,
@@ -189,13 +243,21 @@ fun BottomNavigationBar(
     }
 }
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║              3. NavigationTabItem                                    ║
+// ║                                                                      ║
+// ║  Từng nút tab trong BottomNavigationBar.                             ║
+// ║  - selected  : nếu true → icon và label chuyển sang CyberPrimary   ║
+// ║  - hasDot    : nếu true → hiện chấm đỏ nhỏ (CyberAccent) ở góc    ║
+// ║                trên bên phải của icon (indicator có nội dung mới)   ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun NavigationTabItem(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
-    hasDot: Boolean = false
+    hasDot: Boolean = false   // Mặc định không có chấm đỏ
 ) {
     Box(
         modifier = Modifier
@@ -209,13 +271,17 @@ fun NavigationTabItem(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.widthIn(min = 48.dp)
         ) {
+            // Box dùng để xếp chồng Icon và chấm đỏ (dot indicator) lên nhau
             Box(contentAlignment = Alignment.TopEnd) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
+                    // Tab đang chọn → màu CyberPrimary; tab không chọn → màu CyberMuted (mờ)
                     tint = if (selected) CyberPrimary else CyberMuted,
                     modifier = Modifier.size(26.dp)
                 )
+                // Chấm đỏ cảnh báo ở góc trên phải của icon
+                // Chỉ hiển thị khi hasDot = true (ví dụ: có lỗi sai chưa ôn tập)
                 if (hasDot) {
                     Box(
                         modifier = Modifier
@@ -228,4 +294,3 @@ fun NavigationTabItem(
         }
     }
 }
-

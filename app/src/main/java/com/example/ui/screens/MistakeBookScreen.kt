@@ -39,15 +39,30 @@ import com.example.viewmodel.AppViewModel
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.R
-
-import com.example.ui.theme.*
 import com.example.ui.*
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║                   SỔ LỖI ÔN TẬP (MistakeBookScreen)                 ║
+// ║                                                                      ║
+// ║  Hiển thị các câu hỏi mà người dùng trả lời sai trong bài học.      ║
+// ║  Người dùng có thể làm lại câu đúng để:                             ║
+// ║    - Nhận +2 XP phần thưởng                                          ║
+// ║    - Xóa câu đó khỏi sổ lỗi (nếu trả lời đúng)                     ║
+// ║                                                                      ║
+// ║  Hỗ trợ 2 dạng câu hỏi:                                             ║
+// ║    1. Trắc nghiệm (Multiple Choice) → chọn 1 trong N đáp án        ║
+// ║    2. Điền vào chỗ trống (Text Input) → gõ đoạn code               ║
+// ║                                                                      ║
+// ║  Dữ liệu đến từ: Room DB (bảng MistakeEntity) → ViewModel           ║
+// ║    → filteredMistakes (lọc theo ngôn ngữ) → MistakeBookScreen       ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun MistakeBookScreen(
     viewModel: AppViewModel,
     mistakes: List<MistakeEntity>
 ) {
+    // ── TRƯỜNG HỢP SỔ LỖI TRỐNG ──
+    // Nếu chưa có lỗi nào → hiển thị màn hình chúc mừng và thoát khỏi Composable
     if (mistakes.isEmpty()) {
         Column(
             modifier = Modifier
@@ -80,20 +95,27 @@ fun MistakeBookScreen(
                 lineHeight = 18.sp
             )
         }
-        return
+        return  // Dừng tại đây, không render phần còn lại
     }
 
+    // ── XÁC ĐỊNH CÂU LỖI ĐANG HIỂN THỊ ──
+    // coerceIn(0, size-1) đảm bảo index không vượt ra ngoài danh sách
     val safeIndex = viewModel.activeMistakeIndex.coerceIn(0, mistakes.size - 1)
     val mistake = mistakes[safeIndex]
+
+    // Tách chuỗi đáp án từ JSON lưu dưới dạng chuỗi phân cách bằng "||"
+    // Ví dụ: "int||float||str||bool" → ["int", "float", "str", "bool"]
     val optionsList = remember(mistake) {
         mistake.optionsJson.split("||")
     }
 
+    // focusManager dùng để ẩn bàn phím ảo khi bấm ra ngoài TextField
     val focusManager = LocalFocusManager.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // pointerInput + detectTapGestures: khi bấm vào bất kỳ đâu → ẩn bàn phím
             .pointerInput(Unit) {
                 detectTapGestures(onTap = {
                     focusManager.clearFocus()
@@ -103,7 +125,7 @@ fun MistakeBookScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Mistake Header Banner
+        // ── HEADER SỔ LỖI ──
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -138,7 +160,7 @@ fun MistakeBookScreen(
             }
         }
 
-        // Active Question Card
+        // ── THẺ CÂU HỎI ĐANG ÔN ──
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -146,6 +168,7 @@ fun MistakeBookScreen(
                 .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.3f, backgroundAlpha = 0.1f)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
+                // Hiển thị số thứ tự và tên bài học gốc của câu hỏi này
                 Text(
                     text = "LỖI SAI ${safeIndex + 1}/${mistakes.size} • ${mistake.lessonTitle}",
                     color = CyberSecondary,
@@ -163,13 +186,18 @@ fun MistakeBookScreen(
             }
         }
 
-        // Code block highlighting
+        // ── KHỐI CODE MINH HỌA ──
+        // Chỉ hiển thị nếu câu hỏi có đoạn code đi kèm (không rỗng)
         if (mistake.codeSnippet.isNotEmpty()) {
+            // TerminalCodeBlock là Composable tùy chỉnh hiển thị code có syntax highlight
+            // Xem chi tiết tại Components.kt
             TerminalCodeBlock(code = mistake.codeSnippet)
         }
 
-        // Options
+        // ── PHẦN TRẢ LỜI (2 DẠNG) ──
         if (mistake.isTextInput()) {
+            // DẠNG 1: Điền vào ô trống (gõ đoạn code)
+            // enabled = false sau khi đã kiểm tra → khóa không cho sửa
             OutlinedTextField(
                 value = viewModel.inputTextAnswer,
                 onValueChange = { if (!viewModel.isMistakeAnswerChecked) viewModel.updateInputTextAnswer(it) },
@@ -193,47 +221,55 @@ fun MistakeBookScreen(
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
             )
         } else {
+            // DẠNG 2: Trắc nghiệm chọn đáp án
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-            optionsList.forEachIndexed { idx, option ->
-                val isSelected = (viewModel.selectedMistakeOptionIdx == idx)
-                val isChecked = viewModel.isMistakeAnswerChecked
-                val isCorrect = mistake.correctAnswerIdx == idx
+                optionsList.forEachIndexed { idx, option ->
+                    val isSelected = (viewModel.selectedMistakeOptionIdx == idx)
+                    val isChecked = viewModel.isMistakeAnswerChecked
+                    val isCorrect = mistake.correctAnswerIdx == idx
 
-                val btnColor = when {
-                    isChecked && isCorrect -> CyberPrimary.copy(alpha = 0.2f)
-                    isChecked && isSelected && !isCorrect -> CyberAccent.copy(alpha = 0.2f)
-                    isSelected -> CyberSurfaceLight
-                    else -> CyberSurface
-                }
+                    // Màu nền nút thay đổi theo trạng thái:
+                    //   Đã check + đúng    → xanh lá mờ
+                    //   Đã check + sai     → đỏ/cam mờ
+                    //   Đang chọn (chưa check) → xám sáng
+                    //   Bình thường        → xám tối
+                    val btnColor = when {
+                        isChecked && isCorrect            -> CyberPrimary.copy(alpha = 0.2f)
+                        isChecked && isSelected && !isCorrect -> CyberAccent.copy(alpha = 0.2f)
+                        isSelected                        -> CyberSurfaceLight
+                        else                              -> CyberSurface
+                    }
 
-                KeycapButton(
-                    onClick = { viewModel.selectMistakeOption(idx) },
-                    containerColor = btnColor,
-                    accentColor = if (isSelected) CyberSecondary else CyberSurfaceLight,
-                    enabled = !isChecked
-                ) {
-                    Text(
-                        text = option,
-                        color = when {
-                            isChecked && isCorrect -> CyberPrimary
-                            isChecked && isSelected && !isCorrect -> CyberAccent
-                            isSelected -> CyberSecondary
-                            else -> CyberText
-                        },
-                        fontSize = 13.sp,
-                        fontFamily = JetBrainsMonoFont,
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    KeycapButton(
+                        onClick = { viewModel.selectMistakeOption(idx) },
+                        containerColor = btnColor,
+                        accentColor = if (isSelected) CyberSecondary else CyberSurfaceLight,
+                        // Khóa nút sau khi đã kiểm tra (không cho chọn lại)
+                        enabled = !isChecked
+                    ) {
+                        Text(
+                            text = option,
+                            color = when {
+                                isChecked && isCorrect            -> CyberPrimary
+                                isChecked && isSelected && !isCorrect -> CyberAccent
+                                isSelected                        -> CyberSecondary
+                                else                              -> CyberText
+                            },
+                            fontSize = 13.sp,
+                            fontFamily = JetBrainsMonoFont,
+                            textAlign = TextAlign.Start,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
-        }
 
-        // Checked Explanation banner
+        // ── KẾT QUẢ VÀ GIẢI THÍCH ──
+        // Chỉ hiển thị sau khi người dùng bấm SUBMIT
         if (viewModel.isMistakeAnswerChecked) {
             val glowColor = if (viewModel.isMistakeCorrect) CyberPrimary else CyberAccent
             Box(
@@ -241,12 +277,13 @@ fun MistakeBookScreen(
                     .fillMaxWidth()
                     .neonGlow(color = glowColor.copy(alpha = 0.3f), radius = 20.dp, shape = RoundedCornerShape(24.dp))
                     .glassmorphism(
-                        shape = RoundedCornerShape(24.dp), 
-                        borderAlpha = 0.6f, 
+                        shape = RoundedCornerShape(24.dp),
+                        borderAlpha = 0.6f,
                         backgroundAlpha = 0.2f
                     )
             ) {
                 Row(modifier = Modifier.padding(16.dp)) {
+                    // Icon check xanh (đúng) hoặc X đỏ (sai)
                     Icon(
                         imageVector = if (viewModel.isMistakeCorrect) Icons.Default.OfflinePin else Icons.Default.Dangerous,
                         contentDescription = "Validation status",
@@ -263,6 +300,7 @@ fun MistakeBookScreen(
                             fontFamily = JetBrainsMonoFont
                         )
                         Spacer(modifier = Modifier.height(4.dp))
+                        // Giải thích tại sao đáp án đúng/sai (lấy từ DB)
                         Text(
                             text = mistake.explanation,
                             color = CyberText,
@@ -274,10 +312,12 @@ fun MistakeBookScreen(
             }
         }
 
+        // Đẩy các nút action xuống cuối màn hình
         Spacer(modifier = Modifier.weight(1f))
 
-        // Actions Bottom keys
+        // ── NÚT HÀNH ĐỘNG (SUBMIT / TIẾP THEO) ──
         if (!viewModel.isMistakeAnswerChecked) {
+            // Nút KIỂM TRA — enabled khi người dùng đã chọn/điền đáp án
             KeycapButton(
                 onClick = { viewModel.checkMistakeAnswer(mistake) },
                 containerColor = CyberPrimary,
@@ -293,6 +333,7 @@ fun MistakeBookScreen(
                 )
             }
         } else {
+            // Sau khi đã kiểm tra → hiện nút TIẾP THEO để chuyển sang câu lỗi kế tiếp
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center
@@ -316,4 +357,3 @@ fun MistakeBookScreen(
         Spacer(modifier = Modifier.height(80.dp))
     }
 }
-

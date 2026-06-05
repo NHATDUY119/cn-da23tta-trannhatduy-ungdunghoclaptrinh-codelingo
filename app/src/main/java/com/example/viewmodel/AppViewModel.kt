@@ -84,10 +84,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║             COMPOSE STATE (Trạng thái UI - MutableState)            ║
-    // ║                                                                    ║
-    // ║  Dùng mutableStateOf() để Compose tự động recompose khi giá trị   ║
-    // ║  thay đổi. "private set" = chỉ ViewModel mới được thay đổi giá trị║
+    // ║             COMPOSE STATE (Trạng thái UI - MutableState)             ║
+    // ║                                                                      ║
+    // ║  Dùng mutableStateOf() để Compose tự động recompose khi giá trị      ║
+    // ║  thay đổi. "private set" = chỉ ViewModel mới được thay đổi giá trị   ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     // ── Trạng thái Điều hướng ──
@@ -146,10 +146,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║            CÀI ĐẶT ỨNG DỤNG (SharedPreferences)                   ║
-    // ║                                                                    ║
-    // ║  Lưu trạng thái Dark Mode và Sound Enable vào SharedPreferences   ║
-    // ║  để duy trì cài đặt giữa các lần mở app.                         ║
+    // ║            CÀI ĐẶT ỨNG DỤNG (SharedPreferences)                      ║
+    // ║                                                                      ║
+    // ║  Lưu trạng thái Dark Mode và Sound Enable vào SharedPreferences      ║
+    // ║  để duy trì cài đặt giữa các lần mở app.                             ║
     // ╚══════════════════════════════════════════════════════════════════════╝
     private val prefs = application.getSharedPreferences("codelingo_prefs", android.content.Context.MODE_PRIVATE)
     
@@ -179,10 +179,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║                    KHỐI KHỞI TẠO (init block)                      ║
-    // ║                                                                    ║
-    // ║  Chạy 1 lần khi ViewModel được tạo (lần đầu mở app hoặc sau khi  ║
-    // ║  Activity bị destroy rồi tạo lại).                                ║
+    // ║                    KHỐI KHỞI TẠO (init block)                        ║
+    // ║                                                                      ║
+    // ║  Chạy 1 lần khi ViewModel được tạo (lần đầu mở app hoặc sau khi      ║
+    // ║  Activity bị destroy rồi tạo lại).                                   ║
     // ╚══════════════════════════════════════════════════════════════════════╝
     init {
         // Đồng bộ cờ âm thanh từ SharedPreferences sang SoundPlayer singleton
@@ -263,7 +263,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║                 ĐIỀU HƯỚNG MÀN HÌNH (Navigation)                   ║
+    // ║                 ĐIỀU HƯỚNG MÀN HÌNH (Navigation)                     ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     /**
@@ -293,11 +293,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║           CƠ CHẾ TỰ ĐỘNG HỒI MẠNG (Heart Recovery Engine)         ║
-    // ║                                                                    ║
-    // ║  Quy tắc: Mỗi 10 phút hồi 1 mạng, tối đa 10 mạng.              ║
-    // ║  Mốc tính = lastHeartLostTimeMillis (lần cuối bị mất mạng).       ║
-    // ║  Khi mạng đầy (10/10) → lastHeartLostTimeMillis = 0 (ngừng tính). ║
+    // ║           CƠ CHẾ TỰ ĐỘNG HỒI MẠNG (Heart Recovery Engine)            ║
+    // ║                                                                      ║
+    // ║  Quy tắc: Mỗi 10 phút hồi 1 mạng, tối đa 10 mạng.                    ║
+    // ║  Mốc tính = lastHeartLostTimeMillis (lần cuối bị mất mạng).          ║
+    // ║  Khi mạng đầy (10/10) → lastHeartLostTimeMillis = 0 (ngừng tính).    ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     /**
@@ -680,10 +680,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║                HỆ THỐNG CỬA HÀNG (Shop System)                    ║
-    // ║                                                                    ║
-    // ║  3 sản phẩm: Mua 1 mạng (15 XP), Nạp đầy mạng (100 XP),        ║
-    // ║                Rương may mắn (30 XP - random XP hoặc Hearts).     ║
+    // ║                HỆ THỐNG CỬA HÀNG (Shop System)                       ║
+    // ║                                                                      ║
+    // ║  3 sản phẩm: Mua 1 mạng (15 XP), Nạp đầy mạng (100 XP),              ║
+    // ║                Rương may mắn (30 XP - random XP hoặc Hearts).        ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     /** Xóa thông báo nổi trên ShopScreen */

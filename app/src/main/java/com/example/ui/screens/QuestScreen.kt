@@ -39,12 +39,24 @@ import com.example.viewmodel.AppViewModel
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.R
-
-import com.example.ui.theme.*
 import com.example.ui.*
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║              BẢNG NHIỆM VỤ HÀNG NGÀY (QuestScreen)                  ║
+// ║                                                                      ║
+// ║  Hiển thị danh sách Daily Quests (nhiệm vụ hàng ngày).              ║
+// ║  Mỗi quest bao gồm:                                                  ║
+// ║    - Tiêu đề + Icon loại phần thưởng (XP ⭐ hoặc Hearts ❤️)        ║
+// ║    - Mô tả mục tiêu cần hoàn thành                                  ║
+// ║    - Progress Bar: tiến độ hiện tại / mục tiêu                     ║
+// ║    - Nút NHẬN THƯỞNG (chỉ bấm được khi đạt mục tiêu & chưa nhận)  ║
+// ║                                                                      ║
+// ║  3 trạng thái của mỗi quest:                                         ║
+// ║    CHƯA XONG → IN PROGRESS → ĐÃ NHẬN                               ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun QuestScreen(viewModel: AppViewModel) {
+    // Lấy danh sách Daily Quests từ ViewModel (được generate mỗi ngày)
     val quests = viewModel.dailyQuests
 
     Column(
@@ -54,7 +66,7 @@ fun QuestScreen(viewModel: AppViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header
+        // ── HEADER BẢNG NHIỆM VỤ ──
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -78,32 +90,41 @@ fun QuestScreen(viewModel: AppViewModel) {
             }
         }
 
-        // Quests List
+        // ── VÒNG LẶP HIỂN THỊ TỪNG QUEST ──
+        // forEach duyệt qua danh sách quest và render từng item
         quests.forEach { quest ->
-            val isCompleted = quest.progress >= quest.target
+            // Kiểm tra trạng thái của quest này
+            val isCompleted = quest.progress >= quest.target   // Đã đạt mục tiêu?
+
+            // glowColor: nếu đã xong nhưng chưa nhận thưởng → phát sáng xanh để thu hút chú ý
             val glowColor = if (isCompleted && !quest.isClaimed) CyberPrimary else Color.Transparent
+
+            // Xác định icon và màu theo loại phần thưởng (XP hoặc Heart)
             val iconObj = if (quest.rewardType == "XP") Icons.Default.Star else Icons.Default.Favorite
             val iconTint = if (quest.rewardType == "XP") CyberYellow else CyberAccent
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Glow sáng hơn khi quest đã xong nhưng chưa nhận để nhắc nhở người dùng
                     .neonGlow(color = glowColor.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
                     .glassmorphism(
-                        shape = RoundedCornerShape(24.dp), 
-                        borderAlpha = if (isCompleted && !quest.isClaimed) 0.6f else 0.3f, 
+                        shape = RoundedCornerShape(24.dp),
+                        // Viền và nền đậm hơn khi quest sẵn sàng nhận thưởng
+                        borderAlpha = if (isCompleted && !quest.isClaimed) 0.6f else 0.3f,
                         backgroundAlpha = if (isCompleted && !quest.isClaimed) 0.3f else 0.15f
                     )
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp).fillMaxWidth()
                 ) {
-                    // Dòng 1: Tiêu đề + Icon loại phần thưởng
+                    // ── DÒNG 1: ICON PHẦN THƯỞNG + TIÊU ĐỀ QUEST ──
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
                                 .background(
+                                    // Nền icon sáng hơn khi quest đã hoàn thành
                                     color = if (isCompleted) iconTint.copy(alpha = 0.15f) else CyberSurfaceLight,
                                     shape = RoundedCornerShape(8.dp)
                                 ),
@@ -119,6 +140,7 @@ fun QuestScreen(viewModel: AppViewModel) {
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = quest.title,
+                            // Màu xanh nổi bật khi đã xong nhưng chưa nhận, ngược lại màu trắng bình thường
                             color = if (isCompleted && !quest.isClaimed) CyberPrimary else CyberText,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
@@ -127,7 +149,7 @@ fun QuestScreen(viewModel: AppViewModel) {
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Dòng 2: Mô tả nhiệm vụ
+                    // ── DÒNG 2: MÔ TẢ NHIỆM VỤ ──
                     Text(
                         text = quest.description,
                         color = CyberMuted,
@@ -137,13 +159,15 @@ fun QuestScreen(viewModel: AppViewModel) {
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Dòng 3: Progress Bar & Nút Bấm
+                    // ── DÒNG 3: THANH TIẾN ĐỘ + NÚT NHẬN THƯỞNG ──
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Cột Tiến Độ
+                        // Cột bên trái: Progress Bar + Text số tiến độ
                         Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                            // LinearProgressIndicator: thanh ngang thể hiện tiến độ
+                            // progress = (hiện tại / mục tiêu) ép vào khoảng [0f, 1f]
                             LinearProgressIndicator(
                                 progress = (quest.progress.toFloat() / quest.target.toFloat()).coerceIn(0f, 1f),
                                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
@@ -151,6 +175,7 @@ fun QuestScreen(viewModel: AppViewModel) {
                                 trackColor = CyberBlack.copy(alpha = 0.5f),
                             )
                             Spacer(modifier = Modifier.height(6.dp))
+                            // Hiển thị dạng "5 / 10"
                             Text(
                                 text = "${quest.progress} / ${quest.target}",
                                 color = if (isCompleted) iconTint else CyberMuted,
@@ -160,7 +185,8 @@ fun QuestScreen(viewModel: AppViewModel) {
                             )
                         }
 
-                        // Nút Bấm
+                        // Cột bên phải: Nút Bấm Nhận Thưởng
+                        // enabled chỉ true khi: đã đạt mục tiêu VÀ chưa nhận thưởng
                         KeycapButton(
                             modifier = Modifier.width(110.dp),
                             onClick = { viewModel.claimQuestReward(quest.id) },
@@ -168,8 +194,11 @@ fun QuestScreen(viewModel: AppViewModel) {
                             accentColor = if (quest.isClaimed) CyberSurfaceLight else if (isCompleted) CyberPrimary else CyberMuted,
                             enabled = isCompleted && !quest.isClaimed
                         ) {
+                            // Label nút thay đổi theo 3 trạng thái: CHƯA XONG / NHẬN THƯỞNG / ĐÃ NHẬN
                             Text(
-                                text = if (quest.isClaimed) "ĐÃ NHẬN" else if (isCompleted) "NHẬN ${quest.rewardAmount} ${if(quest.rewardType == "XP") "XP" else "❤️"}" else "CHƯA XONG",
+                                text = if (quest.isClaimed) "ĐÃ NHẬN"
+                                       else if (isCompleted) "NHẬN ${quest.rewardAmount} ${if(quest.rewardType == "XP") "XP" else "❤️"}"
+                                       else "CHƯA XONG",
                                 color = if (quest.isClaimed) CyberMuted else if (isCompleted) CyberBlack else CyberMuted,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
@@ -182,4 +211,3 @@ fun QuestScreen(viewModel: AppViewModel) {
         }
     }
 }
-

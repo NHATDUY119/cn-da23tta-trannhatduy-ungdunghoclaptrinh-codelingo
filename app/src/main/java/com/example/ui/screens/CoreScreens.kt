@@ -39,10 +39,19 @@ import com.example.viewmodel.AppViewModel
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.R
-
-import com.example.ui.theme.*
 import com.example.ui.*
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║              DIALOG CÀI ĐẶT HỆ THỐNG (SettingsDialog)               ║
+// ║                                                                      ║
+// ║  Bật lên khi người dùng bấm icon Settings (⚙️) trên LingoHeader.   ║
+// ║  Cho phép bật/tắt:                                                   ║
+// ║    - Âm thanh (isSoundEnabled) → Lưu vào SharedPreferences          ║
+// ║    - Chế độ tối (isDarkMode)   → Lưu vào SharedPreferences          ║
+// ║  Các Callback được truyền từ AppNavigationContainer:                 ║
+// ║    onSoundToggle → gọi viewModel.toggleSound()                       ║
+// ║    onThemeToggle → gọi viewModel.toggleTheme()                       ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun SettingsDialog(
     isSoundEnabled: Boolean,
@@ -51,11 +60,15 @@ fun SettingsDialog(
     onThemeToggle: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
+    // Dialog là Composable tạo cửa sổ nổi lên phía trên màn hình hiện tại
+    // onDismissRequest sẽ được gọi khi người dùng bấm ra ngoài vùng Dialog
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                // neonGlow: hiệu ứng phát sáng màu CyberPrimary (xanh cyber) xung quanh viền
                 .neonGlow(color = CyberPrimary.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
+                // glassmorphism: hiệu ứng kính mờ, nền bán trong suốt kiểu kính frosted glass
                 .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.5f)
         ) {
             Column(
@@ -70,15 +83,17 @@ fun SettingsDialog(
                     color = CyberPrimary
                 )
                 
-                // Sound Toggle Row
+                // ── SWITCH BẬT / TẮT ÂM THANH ──
+                // Switch từ Material3 — khi người dùng gạt, callback onSoundToggle(newValue)
+                // được gọi → ViewModel lưu trạng thái vào SharedPreferences + cập nhật SoundPlayer
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "🔊 Âm thanh", 
-                        color = CyberText, 
+                        text = "🔊 Âm thanh",
+                        color = CyberText,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
@@ -95,15 +110,17 @@ fun SettingsDialog(
                     )
                 }
 
-                // Dark Mode Toggle Row
+                // ── SWITCH BẬT / TẮT DARK MODE ──
+                // Khi bật → Theme.kt áp dụng DarkColorScheme, toàn bộ UI đổi màu ngay lập tức
+                // nhờ cơ chế Recomposition của Jetpack Compose (không cần restart app)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "🌙 Chế độ Tối", 
-                        color = CyberText, 
+                        text = "🌙 Chế độ Tối",
+                        color = CyberText,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
@@ -122,6 +139,8 @@ fun SettingsDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
                 
+                // Nút đóng Dialog — KeycapButton là Composable tùy chỉnh
+                // mô phỏng hiệu ứng nhấn như phím cơ học (keycap mechanical effect)
                 KeycapButton(
                     onClick = onDismiss,
                     containerColor = CyberPrimary,
@@ -134,4 +153,3 @@ fun SettingsDialog(
         }
     }
 }
-

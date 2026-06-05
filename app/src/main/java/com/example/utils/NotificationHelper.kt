@@ -149,7 +149,7 @@ object NotificationHelper {
         try {
             // Đặt báo thức lặp lại không chính xác (tiết kiệm pin, hoạt động offline)
             alarmManager.setInexactRepeating(
-                AlarmManager.RTC_WAKEUP,      // Đánh thức thiết bị nếu đang ngủ
+                AlarmManager.RTC_WAKEUP,       // Đánh thức thiết bị nếu đang ngủ
                 calendar.timeInMillis,          // Thời điểm kích hoạt lần đầu
                 AlarmManager.INTERVAL_DAY,      // Lặp lại mỗi 24 giờ
                 pendingIntent                   // Intent sẽ được broadcast khi alarm kích hoạt

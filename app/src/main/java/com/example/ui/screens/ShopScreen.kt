@@ -39,18 +39,31 @@ import com.example.viewmodel.AppViewModel
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.R
-
-import com.example.ui.theme.*
 import com.example.ui.*
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║                  CỬA HÀNG XP (ShopScreen)                           ║
+// ║                                                                      ║
+// ║  Màn hình cửa hàng — nơi người dùng dùng XP để mua vật phẩm:       ║
+// ║    1. Mua +1 mạng sống         → 15 XP                              ║
+// ║    2. Nạp đầy 10 mạng sống     → 100 XP                             ║
+// ║    3. Rương quà may mắn        → 30 XP (random XP hoặc Hearts)      ║
+// ║                                                                      ║
+// ║  Cơ chế thông báo nổi (Floating Notification):                       ║
+// ║    - Khi mua thành công/thất bại → viewModel.shopMessage cập nhật   ║
+// ║    - LaunchedEffect tự động ẩn thông báo sau 3 giây                 ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun ShopScreen(
     viewModel: AppViewModel,
     progress: UserProgress
 ) {
+    // Lấy thông báo hiện tại từ ViewModel (null = không có thông báo)
     val shopMessage = viewModel.shopMessage
 
-    // Tự động ẩn thông báo nổi sau 3 giây
+    // ── TỰ ĐỘNG ẨN THÔNG BÁO SAU 3 GIÂY ──
+    // LaunchedEffect(key): mỗi khi shopMessage thay đổi → coroutine này restart
+    // Nếu shopMessage != null → đợi 3 giây → gọi clearShopMessage() để ẩn
     androidx.compose.runtime.LaunchedEffect(shopMessage) {
         if (shopMessage != null) {
             kotlinx.coroutines.delay(3000)
@@ -58,6 +71,7 @@ fun ShopScreen(
         }
     }
 
+    // Box ngoài cùng cho phép xếp chồng thông báo nổi lên trên danh sách sản phẩm
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -66,7 +80,8 @@ fun ShopScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Welcome Board Header
+            // ── HEADER CHÀO MỪNG ──
+            // Box glassmorphism tạo khung giới thiệu ngắn về cửa hàng
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -90,90 +105,110 @@ fun ShopScreen(
                 }
             }
 
-        // List of products styled as glowing chips or server modules
-        ShopProductItem(
-            title = "Mua +1 Mạng Sống (Heart)",
-            description = "Nạp nhanh 1 mạng khẩn cấp giúp bạn tiếp tục hành trình trả lời câu hỏi.",
-            cost = "15 XP",
-            costMet = progress.xp >= 15,
-            icon = Icons.Default.Favorite,
-            iconTint = CyberAccent,
-            onPurchase = { viewModel.buyOneHeart() }
-        )
+            // ── DANH SÁCH SẢN PHẨM ──
+            // Mỗi ShopProductItem là một Composable tái sử dụng (xem phía dưới)
+            // costMet kiểm tra xem người dùng có đủ XP không → đổi màu nút
 
-        ShopProductItem(
-            title = "Nạp Đầy Bình Sinh Lực (10 Hearts)",
-            description = "Hồi phục toàn bộ bình mạng sống tối đa lập tức (Giới hạn tối đa 10 mạng).",
-            cost = "100 XP",
-            costMet = progress.xp >= 100,
-            icon = Icons.Default.OfflineBolt,
-            iconTint = CyberPrimary,
-            onPurchase = { viewModel.refillAllHearts() }
-        )
+            // Sản phẩm 1: Mua 1 mạng sống (Hearts +1)
+            ShopProductItem(
+                title = "Mua +1 Mạng Sống (Heart)",
+                description = "Nạp nhanh 1 mạng khẩn cấp giúp bạn tiếp tục hành trình trả lời câu hỏi.",
+                cost = "15 XP",
+                costMet = progress.xp >= 15,
+                icon = Icons.Default.Favorite,
+                iconTint = CyberAccent,
+                onPurchase = { viewModel.buyOneHeart() }
+            )
 
-        ShopProductItem(
-            title = "Rương Quà May Mắn",
-            description = "Chi 30 XP để mở hộp rương ngẫu nhiên, cơ hội may mắn trúng lớn từ +10 đến +60 XP hoặc nhận 1 - 3 mạng!",
-            cost = "30 XP",
-            costMet = progress.xp >= 30,
-            icon = Icons.Default.CardGiftcard,
-            iconTint = CyberPink,
-            onPurchase = { viewModel.openLuckyChest() }
-        )
+            // Sản phẩm 2: Nạp đầy toàn bộ mạng sống (tối đa 10 Hearts)
+            ShopProductItem(
+                title = "Nạp Đầy Bình Sinh Lực (10 Hearts)",
+                description = "Hồi phục toàn bộ bình mạng sống tối đa lập tức (Giới hạn tối đa 10 mạng).",
+                cost = "100 XP",
+                costMet = progress.xp >= 100,
+                icon = Icons.Default.OfflineBolt,
+                iconTint = CyberPrimary,
+                onPurchase = { viewModel.refillAllHearts() }
+            )
 
+            // Sản phẩm 3: Rương may mắn — kết quả ngẫu nhiên
+            ShopProductItem(
+                title = "Rương Quà May Mắn",
+                description = "Chi 30 XP để mở hộp rương ngẫu nhiên, cơ hội may mắn trúng lớn từ +10 đến +60 XP hoặc nhận 1 - 3 mạng!",
+                cost = "30 XP",
+                costMet = progress.xp >= 30,
+                icon = Icons.Default.CardGiftcard,
+                iconTint = CyberPink,
+                onPurchase = { viewModel.openLuckyChest() }
+            )
 
+            // Khoảng trống cuối trang để nội dung không bị che bởi BottomNavigationBar
+            Spacer(modifier = Modifier.height(80.dp))
+        }
 
-        Spacer(modifier = Modifier.height(80.dp))
-    }
-
-    // Floating Notification Overlay
-    androidx.compose.animation.AnimatedVisibility(
-        visible = shopMessage != null,
-        enter = androidx.compose.animation.slideInVertically(initialOffsetY = { -it }) + androidx.compose.animation.fadeIn(),
-        exit = androidx.compose.animation.slideOutVertically(targetOffsetY = { -it }) + androidx.compose.animation.fadeOut(),
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-    ) {
-        if (shopMessage != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .neonGlow(color = CyberSecondary.copy(alpha = 0.3f), radius = 12.dp, shape = RoundedCornerShape(16.dp))
-                    .glassmorphism(shape = RoundedCornerShape(16.dp), borderAlpha = 0.6f, backgroundAlpha = 0.6f)
-            ) {
-                Row(
+        // ── THÔNG BÁO NỔI (Floating Notification) ──
+        // AnimatedVisibility: tạo hiệu ứng trượt từ trên xuống (slideIn) và mờ dần (fade)
+        // khi thông báo xuất hiện hoặc biến mất
+        androidx.compose.animation.AnimatedVisibility(
+            visible = shopMessage != null,
+            enter = androidx.compose.animation.slideInVertically(initialOffsetY = { -it }) + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically(targetOffsetY = { -it }) + androidx.compose.animation.fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+        ) {
+            if (shopMessage != null) {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .neonGlow(color = CyberSecondary.copy(alpha = 0.3f), radius = 12.dp, shape = RoundedCornerShape(16.dp))
+                        .glassmorphism(shape = RoundedCornerShape(16.dp), borderAlpha = 0.6f, backgroundAlpha = 0.6f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = "Alert",
-                        tint = CyberSecondary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = shopMessage,
-                        color = CyberText,
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = { viewModel.clearShopMessage() },
-                        modifier = Modifier.size(24.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "Đóng", tint = CyberMuted)
+                        // Icon thông tin bên trái
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = "Alert",
+                            tint = CyberSecondary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        // Nội dung thông báo (ví dụ: "Mua thành công! +1 ❤️")
+                        Text(
+                            text = shopMessage,
+                            color = CyberText,
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        // Nút X để đóng thông báo thủ công (không cần đợi 3 giây)
+                        IconButton(
+                            onClick = { viewModel.clearShopMessage() },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "Đóng", tint = CyberMuted)
+                        }
                     }
                 }
             }
         }
     }
 }
-}
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║              COMPOSABLE SẢN PHẨM (ShopProductItem)                  ║
+// ║                                                                      ║
+// ║  Composable tái sử dụng để hiển thị từng món hàng trong cửa hàng.   ║
+// ║  Bố cục (Layout): [Icon | Tên + Mô tả | Nút Mua (hiện giá)]        ║
+// ║  Logic đổi màu nút:                                                  ║
+// ║    costMet = true  → Nút vàng sáng (đủ XP để mua)                  ║
+// ║    costMet = false → Nút xám mờ (không đủ XP, vẫn click được        ║
+// ║                       nhưng ViewModel sẽ từ chối và thông báo)      ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun ShopProductItem(
     title: String,
@@ -187,6 +222,7 @@ fun ShopProductItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            // Viền phát sáng màu của icon sản phẩm (mờ nhẹ, tạo chiều sâu)
             .neonGlow(color = iconTint.copy(alpha = 0.1f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
             .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
     ) {
@@ -196,6 +232,8 @@ fun ShopProductItem(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // ── HỘP ICON SẢN PHẨM ──
+            // Box tròn nhỏ với nền kính mờ chứa icon đại diện cho sản phẩm
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -210,6 +248,10 @@ fun ShopProductItem(
                 )
             }
             Spacer(modifier = Modifier.width(14.dp))
+
+            // ── PHẦN MÔ TẢ SẢN PHẨM ──
+            // weight(1f) giúp cột này chiếm phần còn lại của Row,
+            // đẩy nút mua sang phải
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -226,6 +268,11 @@ fun ShopProductItem(
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
+
+            // ── NÚT MUA (hiển thị giá XP) ──
+            // containerColor / accentColor thay đổi theo costMet:
+            //   true  → CyberSurfaceLight / CyberYellow (nổi bật, có thể mua)
+            //   false → CyberBlack / CyberMuted (mờ, thiếu XP)
             KeycapButton(
                 onClick = onPurchase,
                 containerColor = if (costMet) CyberSurfaceLight else CyberBlack.copy(alpha = 0.5f),
@@ -243,4 +290,3 @@ fun ShopProductItem(
         }
     }
 }
-

@@ -39,10 +39,29 @@ import com.example.viewmodel.AppViewModel
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.R
-
-import com.example.ui.theme.*
 import com.example.ui.*
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║                   MÀN HÌNH HỌC TẬP CHÍNH (HomeScreen)               ║
+// ║                                                                      ║
+// ║  Hiển thị lộ trình học dạng "Skill Map" — bản đồ kỹ năng.           ║
+// ║  Dữ liệu được tổ chức theo cấu trúc: Chapter → Lesson              ║
+// ║                                                                      ║
+// ║  Logic mở khóa bài học (Sequential Unlocking):                      ║
+// ║    - Bài học đầu tiên luôn được mở                                   ║
+// ║    - Bài học N+1 chỉ được mở khi bài học N đã hoàn thành (completed)║
+// ║    → Tạo ra lộ trình học tuyến tính, đảm bảo người dùng học đúng   ║
+// ║      thứ tự từ cơ bản đến nâng cao                                  ║
+// ║                                                                      ║
+// ║  Composable trong file:                                              ║
+// ║  1. HomeScreen       → Màn hình chính (LazyColumn)                  ║
+// ║  2. ChapterSkillNode → Card của từng chương (Chapter)               ║
+// ║  3. StatGridItem     → Thẻ thống kê (dùng trong màn hình kết thúc) ║
+// ╚══════════════════════════════════════════════════════════════════════╝
+
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║  1. HomeScreen                                                       ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun HomeScreen(
     viewModel: AppViewModel,
@@ -50,8 +69,15 @@ fun HomeScreen(
     completedLessons: List<LessonProgress>
 ) {
     val language = progress.currentLanguage
+
+    // remember(key): tính lại danh sách chapters khi ngôn ngữ thay đổi
+    // LessonData.getChapters() trả về dữ liệu từ file LessonData.kt (hardcoded)
     val chapters = remember(language) { LessonData.getChapters(language) }
 
+    // ── LOGIC MỞ KHÓA BÀI HỌC ──
+    // Duyệt tuần tự qua từng chapter và lesson:
+    //   - Nếu bài trước đã complete → thêm bài này vào danh sách "unlocked"
+    //   - previousCompleted = true để bài đầu tiên luôn được mở
     val unlockedLessonIds = remember(chapters, completedLessons) {
         val unlocked = mutableSetOf<String>()
         var previousCompleted = true // Bài đầu tiên luôn được mở
@@ -61,7 +87,6 @@ fun HomeScreen(
                 if (previousCompleted) {
                     unlocked.add(lesson.id)
                 }
-                
                 // Xác định trạng thái của lesson này cho bài tiếp theo
                 val isCompleted = completedLessons.any { it.lessonId == lesson.id && it.completed }
                 previousCompleted = isCompleted
@@ -70,6 +95,8 @@ fun HomeScreen(
         unlocked
     }
 
+    // LazyColumn: render list hiệu quả, chỉ render các item đang hiển thị trên màn hình
+    // (tương đương RecyclerView truyền thống nhưng với Compose API)
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -77,7 +104,8 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Hero Terminal Title Screen
+        // ── TERMINAL STATUS HEADER ──
+        // Thẻ giới thiệu lộ trình học theo phong cách terminal Linux
         item {
             Box(
                 modifier = Modifier
@@ -109,24 +137,40 @@ fun HomeScreen(
             }
         }
 
-        // Chapters Skill Map Nodes
+        // ── DANH SÁCH CHAPTER ──
+        // items() là extension function của LazyColumn, tương đương forEach
+        // Mỗi chapter được render thành một ChapterSkillNode
         items(chapters) { chapter ->
             ChapterSkillNode(
                 chapter = chapter,
                 completedLessons = completedLessons,
                 unlockedLessonIds = unlockedLessonIds,
                 onLessonSelect = { lesson ->
+                    // Gọi ViewModel để bắt đầu bài học → chuyển sang LessonScreen
                     viewModel.startLesson(chapter, lesson)
                 }
             )
         }
 
+        // Khoảng trống cuối danh sách (tránh nội dung bị che bởi BottomBar)
         item {
             Spacer(modifier = Modifier.height(80.dp))
         }
     }
 }
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║  2. ChapterSkillNode                                                 ║
+// ║                                                                      ║
+// ║  Composable hiển thị một chương học (Chapter) bao gồm:              ║
+// ║    - Banner tiêu đề chương (tên, mô tả phụ, chữ số thứ tự)         ║
+// ║    - Danh sách Lesson Card xen kẽ trái/phải (Zigzag layout)        ║
+// ║                                                                      ║
+// ║  Mỗi Lesson Card có 3 trạng thái:                                   ║
+// ║    LOCKED     → Chưa mở khóa, icon 🔒, nút "BỊ KHÓA" (xám)       ║
+// ║    UNLOCKED   → Đã mở, phát sáng xanh, nút "HỌC NGAY" (xanh)     ║
+// ║    COMPLETED  → Đã hoàn thành, hiện điểm %, nút "LUYỆN LẠI"       ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun ChapterSkillNode(
     chapter: Chapter,
@@ -135,6 +179,8 @@ fun ChapterSkillNode(
     onLessonSelect: (Lesson) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+
+    // Tạo map lessonId → LessonProgress để tra cứu nhanh hơn (O(1) thay vì O(n))
     val completedMap = remember(completedLessons) {
         completedLessons.associateBy { it.lessonId }
     }
@@ -143,7 +189,8 @@ fun ChapterSkillNode(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Chapter Banner Header
+        // ── BANNER TIÊU ĐỀ CHƯƠNG ──
+        // Gradient ngang từ CyberSurface → CyberBlack tạo chiều sâu
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -155,6 +202,7 @@ fun ChapterSkillNode(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Hình tròn hiển thị ký tự cuối của chapter.id (ví dụ: "ch1" → "1")
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -185,15 +233,17 @@ fun ChapterSkillNode(
             }
         }
 
-        // List of child Lessons representing branching node links
+        // ── DANH SÁCH LESSON (ZIG-ZAG LAYOUT) ──
+        // forEachIndexed: lấy cả index (idx) và giá trị (lesson)
         chapter.lessons.forEachIndexed { idx, lesson ->
             val progressState = completedMap[lesson.id]
             val isCompleted = progressState?.completed == true
             val lastScore = progressState?.lastScorePercent ?: 0
             val isUnlocked = unlockedLessonIds.contains(lesson.id)
 
+            // Zigzag: bài index chẵn căn trái, bài index lẻ căn phải
             val alignment = when (idx % 2) {
-                0 -> Alignment.CenterStart
+                0    -> Alignment.CenterStart
                 else -> Alignment.CenterEnd
             }
 
@@ -201,10 +251,12 @@ fun ChapterSkillNode(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 contentAlignment = alignment
             ) {
+                // Modifier cơ sở: luôn chiếm 92% chiều rộng + clickable
                 val baseModifier = Modifier
                     .fillMaxWidth(0.92f)
                     .clickable {
                         if (!isUnlocked) {
+                            // Bài bị khóa: phát âm thanh sai + hiện Toast thông báo
                             SoundPlayer.playIncorrect()
                             android.widget.Toast.makeText(context, "Hãy hoàn thành bài học trước đó để giải mã tín hiệu này!", android.widget.Toast.LENGTH_SHORT).show()
                         } else {
@@ -212,109 +264,128 @@ fun ChapterSkillNode(
                         }
                     }
 
+                // Modifier cuối: thêm visual khác nhau theo trạng thái
                 val finalModifier = if (isUnlocked && !isCompleted) {
+                    // Đã mở, chưa học → phát sáng xanh nổi bật
                     baseModifier
                         .neonGlow(color = CyberPrimary.copy(alpha = 0.3f), radius = 16.dp)
                         .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.6f, backgroundAlpha = 0.25f)
                 } else if (isCompleted) {
+                    // Đã hoàn thành → viền mờ hơn, nền nhạt hơn
                     baseModifier
                         .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.3f, backgroundAlpha = 0.15f)
                 } else {
+                    // Bị khóa → viền và nền rất mờ (gần như trong suốt)
                     baseModifier
                         .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.1f, backgroundAlpha = 0.05f)
                 }
 
-                Box(
-                    modifier = finalModifier
-                ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = lesson.title,
-                            color = if (isCompleted) CyberPrimary 
-                                    else if (!isUnlocked) CyberMuted 
-                                    else CyberText,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = lesson.description,
-                            color = CyberMuted.copy(alpha = if (!isUnlocked) 0.5f else 1f),
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp
-                        )
-                        if (isCompleted) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(top = 6.dp)
-                            ) {
-                                CircularProgressIndicator(
-                                    progress = lastScore / 100f,
-                                    modifier = Modifier.size(16.dp),
-                                    color = CyberPrimary,
-                                    trackColor = CyberSurfaceLight,
-                                    strokeWidth = 2.dp
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Đã đạt: $lastScore%",
-                                    color = CyberPrimary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontFamily = JetBrainsMonoFont
-                                )
+                Box(modifier = finalModifier) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = lesson.title,
+                                // Màu chữ khác nhau theo trạng thái: xanh (done), mờ (locked), trắng (open)
+                                color = if (isCompleted) CyberPrimary
+                                        else if (!isUnlocked) CyberMuted
+                                        else CyberText,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = lesson.description,
+                                color = CyberMuted.copy(alpha = if (!isUnlocked) 0.5f else 1f),
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp
+                            )
+                            // Hiển thị điểm % của lần làm gần nhất nếu đã hoàn thành
+                            if (isCompleted) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                ) {
+                                    // CircularProgressIndicator nhỏ thể hiện % điểm
+                                    CircularProgressIndicator(
+                                        progress = lastScore / 100f,
+                                        modifier = Modifier.size(16.dp),
+                                        color = CyberPrimary,
+                                        trackColor = CyberSurfaceLight,
+                                        strokeWidth = 2.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Đã đạt: $lastScore%",
+                                        color = CyberPrimary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = JetBrainsMonoFont
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
 
-                    KeycapButton(
-                        onClick = { 
-                            if (!isUnlocked) {
-                                SoundPlayer.playIncorrect()
-                                android.widget.Toast.makeText(context, "Hãy hoàn thành bài học trước đó để giải mã tín hiệu này!", android.widget.Toast.LENGTH_SHORT).show()
-                            } else {
-                                onLessonSelect(lesson)
-                            }
-                        },
-                        containerColor = if (isCompleted) CyberSurfaceLight else if (!isUnlocked) CyberBlack else CyberSurface,
-                        accentColor = if (isCompleted) CyberSecondary else if (!isUnlocked) CyberMuted else CyberPrimary,
-                        enabled = true,
-                        modifier = Modifier.width(if (!isUnlocked) 110.dp else 100.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (!isUnlocked) {
-                                Icon(
-                                    imageVector = Icons.Default.Lock,
-                                    contentDescription = "Locked",
-                                    tint = CyberMuted,
-                                    modifier = Modifier.size(12.dp)
+                        // ── NÚT HÀNH ĐỘNG ──
+                        // Văn bản và màu sắc nút thay đổi theo 3 trạng thái của lesson
+                        KeycapButton(
+                            onClick = {
+                                if (!isUnlocked) {
+                                    SoundPlayer.playIncorrect()
+                                    android.widget.Toast.makeText(context, "Hãy hoàn thành bài học trước đó để giải mã tín hiệu này!", android.widget.Toast.LENGTH_SHORT).show()
+                                } else {
+                                    onLessonSelect(lesson)
+                                }
+                            },
+                            containerColor = if (isCompleted) CyberSurfaceLight else if (!isUnlocked) CyberBlack else CyberSurface,
+                            accentColor = if (isCompleted) CyberSecondary else if (!isUnlocked) CyberMuted else CyberPrimary,
+                            enabled = true,
+                            modifier = Modifier.width(if (!isUnlocked) 110.dp else 100.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (!isUnlocked) {
+                                    // Hiện icon khóa khi bài bị locked
+                                    Icon(
+                                        imageVector = Icons.Default.Lock,
+                                        contentDescription = "Locked",
+                                        tint = CyberMuted,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                }
+                                Text(
+                                    text = if (isCompleted) "LUYỆN LẠI" else if (!isUnlocked) "BỊ KHÓA" else "HỌC NGAY",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    color = if (isCompleted) CyberSecondary else if (!isUnlocked) CyberMuted else CyberPrimary
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
                             }
-                            Text(
-                                text = if (isCompleted) "LUYỆN LẠI" else if (!isUnlocked) "BỊ KHÓA" else "HỌC NGAY",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                                color = if (isCompleted) CyberSecondary else if (!isUnlocked) CyberMuted else CyberPrimary
-                            )
                         }
                     }
                 }
             }
         }
-        }
     }
 }
 
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║  3. StatGridItem                                                     ║
+// ║                                                                      ║
+// ║  Thẻ thống kê (Stat Card) dùng trong màn hình kết thúc bài học.     ║
+// ║  Hỗ trợ 2 chế độ layout:                                            ║
+// ║    isHorizontal = false (mặc định) → Icon + Label ở trên, giá trị  ║
+// ║                                       lớn ở dưới (kiểu Card dọc)   ║
+// ║    isHorizontal = true              → Icon + Label bên trái, giá trị║
+// ║                                       bên phải (kiểu Row ngang)     ║
+// ║  Ví dụ sử dụng: "+25 XP" | "80%" | "2m 30s"                        ║
+// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun StatGridItem(
     label: String,
@@ -326,10 +397,12 @@ fun StatGridItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            // Viền phát sáng màu của giá trị (XP=vàng, accuracy=xanh, time=tím)
             .neonGlow(color = valueColor.copy(alpha = 0.2f), radius = 12.dp, shape = RoundedCornerShape(16.dp))
             .glassmorphism(shape = RoundedCornerShape(16.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
     ) {
         if (isHorizontal) {
+            // Layout ngang: [Icon + Label] ←—————————————————→ [Giá trị]
             Row(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -349,6 +422,7 @@ fun StatGridItem(
                 )
             }
         } else {
+            // Layout dọc: Icon + Label ở trên, giá trị lớn ở dưới
             Column(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 horizontalAlignment = Alignment.Start
@@ -370,4 +444,3 @@ fun StatGridItem(
         }
     }
 }
-
