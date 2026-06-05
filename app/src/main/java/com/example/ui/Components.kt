@@ -41,7 +41,42 @@ import com.example.utils.SoundPlayer
 import kotlinx.coroutines.delay
 import java.util.Locale
 
+// ============================================================================
+// FILE: Components.kt
+// MÔ TẢ: Thư viện UI Components tái sử dụng cho toàn bộ ứng dụng.
+//
+// CÁC THÀNH PHẦN CHÍNH:
+//   1. KeycapButton        → Nút bấm phong cách phím cơ (mechanical keyboard)
+//   2. LingoHeader         → Thanh header hiển thị XP, Hearts, Streak, Settings
+//   3. IDELoadingProgressBar → Thanh tiến trình gradient (kiểu IDE loading bar)
+//   4. TerminalCodeBlock   → Khối code với syntax highlighting + cursor nhấp nháy
+//   5. HeartStatusDialog   → Dialog hiển thị trạng thái mạng sống + đếm ngược hồi mạng
+//   6. TypewriterText      → Hiệu ứng đánh máy (typewriter) cho text
+//
+// CÁC MODIFIER TÙY CHỈNH:
+//   7. glassmorphism()     → Hiệu ứng kính mờ (frosted glass)
+//   8. neonGlow()          → Hiệu ứng quầng sáng Neon (Dark) / Bóng đổ (Light)
+//   9. shake()             → Hiệu ứng rung lắc khi trả lời sai
+//
+// HIỆU ỨNG PARTICLE:
+//   10. MatrixConfetti      → Pháo giấy rơi (confetti) khi hoàn thành bài
+// ============================================================================
 
+
+/**
+ * [KeycapButton] - Nút bấm phong cách phím cơ (Mechanical Keycap).
+ *
+ * Thiết kế 2 lớp:
+ * - Lớp dưới (shadow): Bóng đổ tối tạo chiều sâu 3D.
+ * - Lớp trên (keycap): Nút thật, dịch xuống 4dp khi bấm (hiệu ứng nhấn phím).
+ *
+ * Tương tác:
+ * - Bấm → rung haptic + phát âm thanh click + animation spring.
+ * - Disabled → mờ đi, không phản hồi.
+ *
+ * @param containerColor Màu nền nút (mặc định: CyberSurface)
+ * @param accentColor Màu viền khi nhấn (mặc định: CyberPrimary)
+ */
 @Composable
 fun KeycapButton(
     onClick: () -> Unit,
@@ -130,6 +165,18 @@ fun KeycapButton(
     }
 }
 
+/**
+ * [LingoHeader] - Thanh header chính hiển thị trên mọi màn hình.
+ *
+ * Hiển thị 5 capsule ngang hàng:
+ * 1. Ngôn ngữ (🐍 PY / 💾 C) → bấm để đổi ngôn ngữ
+ * 2. Mạng sống (❤️) → bấm vào Cửa hàng, nhấp nháy khi hearts < 3
+ * 3. XP (✨) → bấm hiển thị dialog giải thích XP
+ * 4. Streak (🔥) → bấm hiển thị dialog chuỗi ngày học
+ * 5. Settings (⚙️) → bấm mở trang cài đặt
+ *
+ * Nền glassmorphism bo tròn 32dp, padding theo status bar.
+ */
 @Composable
 fun LingoHeader(
     xp: Int,
@@ -369,9 +416,15 @@ fun LingoHeader(
     }
 }
 
+/**
+ * [IDELoadingProgressBar] - Thanh tiến trình gradient phong cách IDE.
+ *
+ * @param progress Giá trị tiến trình từ 0.0f đến 1.0f.
+ * Hiển thị thanh ngang gradient (Cyan → Blue) + phần trăm bên phải.
+ */
 @Composable
 fun IDELoadingProgressBar(
-    progress: Float, // 0.0f to 1.0f
+    progress: Float, // 0.0f đến 1.0f
     modifier: Modifier = Modifier
 ) {
     val percentage = (progress * 100).toInt()
@@ -412,6 +465,16 @@ fun IDELoadingProgressBar(
     }
 }
 
+/**
+ * [TerminalCodeBlock] - Khối hiển thị code với syntax highlighting.
+ *
+ * Giao diện mô phỏng cửa sổ Terminal/IDE:
+ * - Header: 3 chấm đỏ/vàng/xanh (macOS style) + tên file + version.
+ * - Body: Code được tô màu bởi CodeHighlighter + con trỏ nhấp nháy xanh.
+ *
+ * @param code Đoạn mã nguồn cần hiển thị.
+ * @param language Ngôn ngữ ("Python" hoặc "C") - ảnh hưởng syntax highlighting.
+ */
 @Composable
 fun TerminalCodeBlock(
     code: String,
@@ -505,6 +568,16 @@ fun TerminalCodeBlock(
     }
 }
 
+/**
+ * [HeartStatusDialog] - Dialog hiển thị trạng thái mạng sống chi tiết.
+ *
+ * Hiển thị:
+ * - 10 trái tim (❤️ còn sống, 🖤 đã mất)
+ * - Đếm ngược thời gian hồi mạng tiếp theo (cập nhật mỗi giây)
+ * - Nút "VÀO CỬA HÀNG" và "ĐÓNG"
+ *
+ * @param lastHeartLostTimeMillis Mốc thời gian cuối bị mất mạng (dùng để tính đếm ngược)
+ */
 @Composable
 fun HeartStatusDialog(
     hearts: Int,
@@ -649,9 +722,15 @@ fun HeartStatusDialog(
     }
 }
 
-// ==========================================
-// TYPEWRITER EFFECT
-// ==========================================
+// ══════════════════════════════════════════
+// HIỆU ỨNG ĐÁNH MÁY (Typewriter Effect)
+// ══════════════════════════════════════════
+/**
+ * [TypewriterText] - Text với hiệu ứng đánh máy từng ký tự.
+ *
+ * Mỗi ký tự xuất hiện tuần tự với delay [delayPerChar] ms, tạo cảm giác
+ * đang gõ code trong terminal. Mặc định 15ms/ký tự (tốc độ nhanh).
+ */
 @Composable
 fun TypewriterText(
     text: String,
@@ -686,9 +765,13 @@ fun TypewriterText(
     )
 }
 
-// ==========================================
-// CUSTOM MODIFIERS
-// ==========================================
+// ══════════════════════════════════════════
+// MODIFIER TÙY CHỈNH (Custom Modifiers)
+// ══════════════════════════════════════════
+/**
+ * Hiệu ứng Glassmorphism (kính mờ) - tạo nền bán trong suốt + viền gradient.
+ * Phong cách thiết kế UI hiện đại, tạo chiều sâu cho các card/panel.
+ */
 fun Modifier.glassmorphism(
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
     borderAlpha: Float = 0.2f,
@@ -719,6 +802,11 @@ fun Modifier.glassmorphism(
         )
 }
 
+/**
+ * Hiệu ứng quầng sáng Neon (Dark Mode) hoặc Bóng đổ mờ (Light Mode).
+ * - Dark: 3 lớp border với alpha giảm dần tạo hiệu ứng glow.
+ * - Light: Drop shadow + viền mỏng tạo hiệu ứng nổi.
+ */
 fun Modifier.neonGlow(
     color: Color,
     radius: androidx.compose.ui.unit.Dp = 16.dp,
@@ -728,7 +816,7 @@ fun Modifier.neonGlow(
         return@composed this
     }
     
-    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val isDark = CyberBlack == Color(0xFF0A0B0D)
     
     if (isDark) {
         // Dark Mode: Hiệu ứng quầng sáng Neon Glow
@@ -749,6 +837,10 @@ fun Modifier.neonGlow(
             .border(width = 1.dp, color = color.copy(alpha = 0.2f), shape = shape)
     }
 }
+/**
+ * Hiệu ứng rung lắc ngang (shake) khi trả lời sai.
+ * Lắc 6 lần sang trái/phải (±15px) trong ~350ms.
+ */
 fun Modifier.shake(isShaking: Boolean): Modifier = composed {
     val translationX = remember { Animatable(0f) }
 
@@ -769,9 +861,21 @@ fun Modifier.shake(isShaking: Boolean): Modifier = composed {
     }
 }
 
-// ==========================================
-// PARTICLE EFFECTS
-// ==========================================
+// ══════════════════════════════════════════
+// HIỆU ỨNG HẠT (Particle Effects)
+// ══════════════════════════════════════════
+
+/**
+ * [MatrixConfetti] - Hiệu ứng pháo giấy rơi (Confetti rain).
+ *
+ * 120 mảnh giấy hình chữ nhật rơi từ trên xuống với:
+ * - Dao động ngang (oscillation) mô phỏng gió.
+ * - Xoay ngẫu nhiên (rotation) mô phỏng mảnh giấy lật.
+ * - 5 màu Neon (Primary, Secondary, Pink, Yellow, Accent).
+ *
+ * Dùng Canvas API + withFrameNanos cho animation 60fps mượt mà.
+ * Hiển thị trên LessonFinishedScreen khi hoàn thành bài.
+ */
 @Composable
 fun MatrixConfetti(modifier: Modifier = Modifier) {
     var ticks by remember { mutableStateOf(0f) }

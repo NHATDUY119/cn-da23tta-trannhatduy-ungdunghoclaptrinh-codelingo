@@ -99,7 +99,7 @@ fun LessonScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 8.dp),
+                .padding(top = 20.dp, start = 16.dp, end = 16.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp) // Thu gọn khoảng cách giữa Header và Progress Bar
         ) {
             // Exit breadcrumb header bar
