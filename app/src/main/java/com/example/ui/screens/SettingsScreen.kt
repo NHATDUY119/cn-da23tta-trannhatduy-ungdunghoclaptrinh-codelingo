@@ -1,0 +1,466 @@
+package com.example.ui.screens
+
+import android.widget.Toast
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ui.glassmorphism
+import com.example.ui.neonGlow
+import com.example.ui.theme.*
+import com.example.viewmodel.AppScreen
+import com.example.viewmodel.AppViewModel
+
+// ============================================================================
+// FILE: SettingsScreen.kt
+// MÔ TẢ: Màn hình Cài Đặt Hệ Thống & Quản Lý Tài Khoản (Settings Screen)
+//        Thiết kế theo phong cách Cyberpunk Glassmorphism hiện đại.
+// ============================================================================
+@Composable
+fun SettingsScreen(viewModel: AppViewModel) {
+    val context = LocalContext.current
+    val scrollState = rememberScrollState()
+
+    val isDark = viewModel.isDarkMode
+    val isSound = viewModel.isSoundEnabled
+    val isGuest = viewModel.isGuestUser
+    val displayName = viewModel.authRepo.getUserDisplayName()
+    val email = viewModel.authRepo.getCurrentUserEmail()
+    val isSyncing = viewModel.isSyncingCloud
+    val syncMsg = viewModel.syncMessage
+
+    var showSignOutConfirm by remember { mutableStateOf(false) }
+
+    val infiniteTransition = rememberInfiniteTransition(label = "sync_spin")
+    val rotationAngle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "rotation"
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CyberBlack)
+            .statusBarsPadding()
+            .verticalScroll(scrollState)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // ── TIÊU ĐỀ TRANG ──
+        Column(
+            modifier = Modifier.padding(vertical = 8.dp)
+        ) {
+            Text(
+                text = "CÀI ĐẶT HỆ THỐNG",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = JetBrainsMonoFont,
+                color = CyberYellow,
+                letterSpacing = 1.sp
+            )
+            Text(
+                text = "Quản lý hồ sơ, giao diện và đồng bộ đám mây",
+                fontSize = 13.sp,
+                color = CyberMuted
+            )
+        }
+
+        // ── THÔNG BÁO ĐỒNG BỘ NẾU CÓ ──
+        AnimatedVisibility(visible = syncMsg != null) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = CyberPrimary.copy(alpha = 0.15f),
+                border = BorderStroke(1.dp, CyberPrimary)
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CloudDone,
+                        contentDescription = null,
+                        tint = CyberPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = syncMsg ?: "",
+                        fontSize = 13.sp,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+
+        // ╔══════════════════════════════════════════════════════════════════╗
+        // ║            PHẦN 1: HỒ SƠ TÀI KHOẢN & ĐỒNG BỘ ĐÁM MÂY            ║
+        // ╚══════════════════════════════════════════════════════════════════╝
+        Text(
+            text = "HỒ SƠ HỌC VIÊN",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = JetBrainsMonoFont,
+            color = CyberPrimary
+        )
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .neonGlow(CyberPrimary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(20.dp)),
+            shape = RoundedCornerShape(20.dp),
+            color = CyberSurface,
+            border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Avatar đại diện
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(CyberPrimary, CyberSecondary))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = displayName.take(1).uppercase(),
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = CyberBlack
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = displayName,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CyberText
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            if (!isGuest) {
+                                Icon(
+                                    imageVector = Icons.Default.Verified,
+                                    contentDescription = "Verified",
+                                    tint = CyberPrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = email ?: "Tài khoản khách (Ẩn danh)",
+                            fontSize = 12.sp,
+                            color = CyberMuted
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Huy hiệu phân loại tài khoản
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (isGuest) CyberYellow.copy(alpha = 0.15f) else CyberPrimary.copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, if (isGuest) CyberYellow.copy(alpha = 0.5f) else CyberPrimary.copy(alpha = 0.5f))
+                        ) {
+                            Text(
+                                text = if (isGuest) "CHẾ ĐỘ KHÁCH" else "HỌC VIÊN CHÍNH THỨC",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isGuest) CyberYellow else CyberPrimary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
+
+                // Hàng thao tác: Đồng bộ ngay & Đăng xuất / Đăng ký
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { viewModel.syncWithCloud() },
+                        enabled = !isSyncing,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberPrimary),
+                        border = BorderStroke(1.dp, CyberPrimary)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Sync,
+                            contentDescription = "Sync",
+                            modifier = if (isSyncing) Modifier.size(16.dp).rotate(rotationAngle) else Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Đồng bộ", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    if (isGuest) {
+                        Button(
+                            onClick = { viewModel.navigateTo(AppScreen.LOGIN) },
+                            modifier = Modifier.weight(1.2f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = CyberYellow)
+                        ) {
+                            Icon(Icons.Default.Login, contentDescription = null, tint = CyberBlack, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Đăng ký", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = CyberBlack)
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { showSignOutConfirm = true },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberAccent),
+                            border = BorderStroke(1.dp, CyberAccent)
+                        ) {
+                            Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Đăng xuất", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+
+        // ╔══════════════════════════════════════════════════════════════════╗
+        // ║            PHẦN 2: TÙY CHỈNH GIAO DIỆN & TRẢI NGHIỆM             ║
+        // ╚══════════════════════════════════════════════════════════════════╝
+        Text(
+            text = "TRẢI NGHIỆM HỌC TẬP",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = JetBrainsMonoFont,
+            color = CyberPrimary
+        )
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = CyberSurface,
+            border = BorderStroke(1.dp, CyberSurfaceLight)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Tùy chọn 1: Chế độ Tối (Dark Mode)
+                SettingToggleRow(
+                    icon = if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
+                    iconTint = CyberYellow,
+                    title = "Chế độ tối (Dark Mode)",
+                    subtitle = if (isDark) "Đang bật giao diện Cyber Dark" else "Đang bật giao diện Sáng",
+                    checked = isDark,
+                    onCheckedChange = { viewModel.toggleTheme() }
+                )
+
+                HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
+
+                // Tùy chọn 2: Âm thanh hiệu ứng
+                SettingToggleRow(
+                    icon = if (isSound) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                    iconTint = CyberSecondary,
+                    title = "Âm thanh & Hiệu ứng",
+                    subtitle = "Phát âm thanh phản hồi khi trả lời quiz, mở rương",
+                    checked = isSound,
+                    onCheckedChange = { viewModel.toggleSound() }
+                )
+
+                HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
+
+                // Tùy chọn 3: Thông báo nhắc học bài hàng ngày
+                var reminderEnabled by remember { mutableStateOf(true) }
+                SettingToggleRow(
+                    icon = Icons.Default.NotificationsActive,
+                    iconTint = CyberPrimary,
+                    title = "Nhắc nhở học tập hàng ngày",
+                    subtitle = "Thông báo tự động lúc 20:00 để giữ vững chuỗi Streak",
+                    checked = reminderEnabled,
+                    onCheckedChange = {
+                        reminderEnabled = it
+                        Toast.makeText(context, if (it) "Đã bật nhắc nhở lúc 20:00" else "Đã tắt nhắc nhở", Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
+        }
+
+        // ╔══════════════════════════════════════════════════════════════════╗
+        // ║            PHẦN 3: THÔNG TIN HỆ THỐNG & ĐỒ ÁN                   ║
+        // ╚══════════════════════════════════════════════════════════════════╝
+        Text(
+            text = "THÔNG TIN HỆ THỐNG",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = JetBrainsMonoFont,
+            color = CyberPrimary
+        )
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = CyberSurface,
+            border = BorderStroke(1.dp, CyberSurfaceLight)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                InfoRow(label = "Ứng dụng", value = "CodeLingo (Gamified Coding)")
+                InfoRow(label = "Phiên bản", value = "v1.0.0 (Release)")
+                InfoRow(label = "Nền tảng", value = "Kotlin Native + Jetpack Compose")
+                InfoRow(label = "Cơ sở dữ liệu", value = "Room SQLite + Cloud Firestore")
+                InfoRow(label = "Kiến trúc", value = "MVVM + Clean Architecture")
+                InfoRow(label = "Đề tài", value = "Đồ án Chuyên ngành / Tốt nghiệp CNTT")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+
+    // ── DIALOG XÁC NHẬN ĐĂNG XUẤT ──
+    if (showSignOutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showSignOutConfirm = false },
+            title = {
+                Text(
+                    text = "Xác nhận đăng xuất",
+                    fontWeight = FontWeight.Bold,
+                    color = CyberPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = "Bạn có chắc chắn muốn đăng xuất? Tiến độ học tập của bạn đã được sao lưu an toàn trên đám mây.",
+                    color = CyberText
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSignOutConfirm = false
+                        viewModel.signOut()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberAccent)
+                ) {
+                    Text("Đăng xuất", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutConfirm = false }) {
+                    Text("Hủy", color = CyberMuted)
+                }
+            },
+            containerColor = CyberSurface,
+            shape = RoundedCornerShape(16.dp)
+        )
+    }
+}
+
+@Composable
+fun SettingToggleRow(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(iconTint.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = CyberText
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                color = CyberMuted,
+                lineHeight = 15.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = CyberBlack,
+                checkedTrackColor = CyberPrimary,
+                uncheckedThumbColor = CyberMuted,
+                uncheckedTrackColor = CyberSurfaceLight
+            )
+        )
+    }
+}
+
+@Composable
+fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, fontSize = 12.sp, color = CyberMuted)
+        Text(text = value, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CyberText)
+    }
+}

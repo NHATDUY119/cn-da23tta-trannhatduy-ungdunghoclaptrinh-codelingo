@@ -90,7 +90,6 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
     // mutableStateOf(false): Dialog đang ẩn. Khi set = true → Dialog bật lên
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showHeartDialog by remember { mutableStateOf(false) }
-    var showSettingsDialog by remember { mutableStateOf(false) }
 
     val navController = androidx.navigation.compose.rememberNavController()
 
@@ -104,6 +103,7 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
             AppScreen.QUEST -> "quest"
             AppScreen.LOGIN -> "login"
             AppScreen.LEADERBOARD -> "leaderboard"
+            AppScreen.SETTINGS -> "settings"
         }
         if (navController.currentDestination?.route != targetRoute) {
             navController.navigate(targetRoute) {
@@ -128,8 +128,7 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                     streak = safeProgress.streak,
                     currentLanguage = safeProgress.currentLanguage,
                     onLangClick = { showLanguageDialog = true },
-                    onShopClick = { showHeartDialog = true },
-                    onSettingsClick = { showSettingsDialog = true }
+                    onShopClick = { showHeartDialog = true }
                 )
             }
         },
@@ -176,6 +175,9 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                 composable("leaderboard") {
                     LeaderboardScreen(viewModel, onBack = { viewModel.navigateTo(AppScreen.HOME) })
                 }
+                composable("settings") {
+                    SettingsScreen(viewModel)
+                }
             }
 
             // ── DIALOG CHỌN NGÔN NGỮ ──
@@ -201,22 +203,6 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                     onShopClick = { viewModel.navigateTo(AppScreen.SHOP) }
                 )
             }
-
-            // ── DIALOG CÀI ĐẶT ──
-            if (showSettingsDialog) {
-                val currentUserState by viewModel.currentUser.collectAsState()
-                SettingsDialog(
-                    isSoundEnabled = viewModel.isSoundEnabled,
-                    onSoundToggle = { viewModel.toggleSound() },
-                    isDarkMode = viewModel.isDarkMode,
-                    onThemeToggle = { viewModel.toggleTheme() },
-                    userDisplayName = viewModel.authRepo.getUserDisplayName(),
-                    userEmail = viewModel.authRepo.getCurrentUserEmail(),
-                    isGuest = viewModel.authRepo.isGuestUser(),
-                    onSignOutClick = { viewModel.signOut() },
-                    onDismiss = { showSettingsDialog = false }
-                )
-            }
         }
     }
 }
@@ -225,7 +211,8 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
 // ║              2. BottomNavigationBar                                  ║
 // ║                                                                      ║
 // ║  Thanh điều hướng nằm ở phía dưới màn hình.                         ║
-// ║  Bao gồm 4 tab: Học tập | Sổ lỗi | Cửa hàng | Nhiệm vụ            ║
+// ║  Bao gồm 6 tab: Học tập | Sổ lỗi | Xếp hạng | Cửa hàng | Nhiệm vụ   ║
+// ║                 | Cài đặt                                            ║
 // ║  - currentScreen: tab nào đang được chọn (để tô màu active)         ║
 // ║  - hasMistakes: nếu true → hiện chấm đỏ cảnh báo trên tab Sổ lỗi  ║
 // ╚══════════════════════════════════════════════════════════════════════╝
@@ -238,7 +225,7 @@ fun BottomNavigationBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
             // Viền phát sáng màu xanh cyber xung quanh thanh nav
             .neonGlow(color = CyberPrimary.copy(alpha = 0.2f), radius = 16.dp, shape = RoundedCornerShape(32.dp))
             // Nền kính mờ kiểu glassmorphism
@@ -247,7 +234,7 @@ fun BottomNavigationBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
+                .padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -287,6 +274,13 @@ fun BottomNavigationBar(
                 selected = currentScreen == AppScreen.QUEST,
                 onClick = { onScreenSelected(AppScreen.QUEST) }
             )
+            // Tab 6: Cài đặt hệ thống & Tài khoản (SettingsScreen)
+            NavigationTabItem(
+                label = "Cài đặt",
+                icon = Icons.Default.Settings,
+                selected = currentScreen == AppScreen.SETTINGS,
+                onClick = { onScreenSelected(AppScreen.SETTINGS) }
+            )
         }
     }
 }
@@ -311,13 +305,13 @@ fun NavigationTabItem(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.widthIn(min = 48.dp)
+            modifier = Modifier.widthIn(min = 40.dp)
         ) {
             // Box dùng để xếp chồng Icon và chấm đỏ (dot indicator) lên nhau
             Box(contentAlignment = Alignment.TopEnd) {
@@ -326,7 +320,7 @@ fun NavigationTabItem(
                     contentDescription = label,
                     // Tab đang chọn → màu CyberPrimary; tab không chọn → màu CyberMuted (mờ)
                     tint = if (selected) CyberPrimary else CyberMuted,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(24.dp)
                 )
                 // Chấm đỏ cảnh báo ở góc trên phải của icon
                 // Chỉ hiển thị khi hasDot = true (ví dụ: có lỗi sai chưa ôn tập)

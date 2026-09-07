@@ -313,23 +313,6 @@ fun LingoHeader(
                         fontFamily = JetBrainsMonoFont
                     )
                 }
-
-                // Settings Toggle Capsule
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50.dp))
-                        .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
-                        .background(CyberText.copy(alpha = 0.05f))
-                        .clickable { onSettingsClick() }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "⚙️",
-                        fontSize = 11.sp
-                    )
-                }
         }
     }
 

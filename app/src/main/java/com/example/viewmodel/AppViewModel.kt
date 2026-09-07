@@ -50,7 +50,8 @@ enum class AppScreen {
     SHOP,           // Cửa hàng - Đổi XP lấy mạng/rương
     QUEST,          // Bảng nhiệm vụ hàng ngày
     LOGIN,          // Màn hình Đăng nhập / Đăng ký
-    LEADERBOARD     // Bảng xếp hạng toàn cầu Realtime
+    LEADERBOARD,    // Bảng xếp hạng toàn cầu Realtime
+    SETTINGS        // Màn hình Cài đặt hệ thống & Tài khoản
 }
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
