@@ -48,40 +48,69 @@ enum class AppScreen {
     LESSON,         // Màn hình làm bài quiz
     MISTAKE_BOOK,   // Sổ lỗi - Ôn tập câu sai
     SHOP,           // Cửa hàng - Đổi XP lấy mạng/rương
-    QUEST           // Bảng nhiệm vụ hàng ngày
+    QUEST,          // Bảng nhiệm vụ hàng ngày
+    LOGIN           // Màn hình Đăng nhập / Đăng ký
 }
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║                     KHỞI TẠO DATABASE & DAO                        ║
+    // ║                KHỞI TẠO REPOSITORIES & DATA SOURCES                  ║
     // ╚══════════════════════════════════════════════════════════════════════╝
-    private val database = AppDatabase.getDatabase(application)      // Singleton database instance
-    private val userProgressDao = database.userProgressDao()          // DAO quản lý tiến độ người dùng
-    private val lessonProgressDao = database.lessonProgressDao()      // DAO quản lý trạng thái bài học
-    private val mistakeDao = database.mistakeDao()                    // DAO quản lý sổ lỗi
+    private val database = AppDatabase.getDatabase(application)
+    private val userProgressRepo = com.example.data.repository.UserProgressRepository(database.userProgressDao(), application)
+    private val lessonRepo = com.example.data.repository.LessonRepository(database.lessonProgressDao())
+    private val mistakeRepo = com.example.data.repository.MistakeRepository(database.mistakeDao())
+    val authRepo = com.example.data.repository.AuthRepository()
+
+    /** Luồng trạng thái người dùng Firebase Authentication */
+    val currentUser = authRepo.currentUserFlow
+
+    fun signUpWithEmail(email: String, pass: String, displayName: String, onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            authRepo.signUpWithEmail(email, pass, displayName, onResult)
+        }
+    }
+
+    fun signInWithEmail(email: String, pass: String, onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            authRepo.signInWithEmail(email, pass, onResult)
+        }
+    }
+
+    fun continueAsGuest(onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            if (!authRepo.isUserLoggedIn()) {
+                authRepo.signInAnonymously(onResult)
+            } else {
+                onResult(true, null)
+            }
+        }
+    }
+
+    fun signOut() {
+        authRepo.signOut()
+        navigateTo(AppScreen.LOGIN)
+    }
 
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║              STATE STREAMS (Luồng dữ liệu phản ứng)               ║
     // ║                                                                    ║
-    // ║  Biến Flow từ Room DB thành StateFlow cho Compose UI thu thập.    ║
-    // ║  stateIn() chuyển đổi cold Flow → hot StateFlow:                  ║
-    // ║  - viewModelScope: tự hủy khi ViewModel bị destroy                ║
-    // ║  - WhileSubscribed(5000): giữ active 5 giây sau khi UI ngừng lắng ║
-    // ║  - Giá trị khởi tạo: null/emptyList() (trước khi DB trả dữ liệu) ║
+    // ║  Biến Flow từ Repositories thành StateFlow cho Compose UI thu thập ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     /** Tiến độ tổng thể: XP, hearts, streak, ngôn ngữ đang học */
-    val userProgress: StateFlow<UserProgress?> = userProgressDao.getUserProgressFlow()
+    val userProgress: StateFlow<UserProgress?> = userProgressRepo.userProgressFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     /** Danh sách trạng thái hoàn thành của tất cả bài học */
-    val lessonProgressList: StateFlow<List<LessonProgress>> = lessonProgressDao.getAllLessonProgressFlow()
+    val lessonProgressList: StateFlow<List<LessonProgress>> = lessonRepo.allLessonProgressFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** Danh sách câu hỏi trả lời sai (Sổ lỗi) */
-    val mistakesList: StateFlow<List<MistakeEntity>> = mistakeDao.getAllMistakesFlow()
+    val mistakesList: StateFlow<List<MistakeEntity>> = mistakeRepo.allMistakesFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
 
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║             COMPOSE STATE (Trạng thái UI - MutableState)             ║
@@ -151,21 +180,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ║  Lưu trạng thái Dark Mode và Sound Enable vào SharedPreferences      ║
     // ║  để duy trì cài đặt giữa các lần mở app.                             ║
     // ╚══════════════════════════════════════════════════════════════════════╝
-    private val prefs = application.getSharedPreferences("codelingo_prefs", android.content.Context.MODE_PRIVATE)
+    private val prefs = userProgressRepo.getPrefs()
     
     /** Chế độ giao diện tối - đọc từ SharedPreferences khi khởi tạo */
-    var isDarkMode by mutableStateOf(prefs.getBoolean("is_dark_mode", false))
+    var isDarkMode by mutableStateOf(userProgressRepo.isDarkMode())
         private set
 
     /** Cờ bật/tắt âm thanh - đồng bộ với SoundPlayer.isSoundEnabled */
-    var isSoundEnabled by mutableStateOf(prefs.getBoolean("is_sound_enabled", true))
+    var isSoundEnabled by mutableStateOf(userProgressRepo.isSoundEnabled())
         private set
 
     /** Bật/tắt Dark Mode → lưu ngay vào SharedPreferences */
     fun toggleTheme() {
         val nextMode = !isDarkMode
         isDarkMode = nextMode
-        prefs.edit().putBoolean("is_dark_mode", nextMode).apply()
+        userProgressRepo.setDarkMode(nextMode)
         SoundPlayer.playClick()
     }
 
@@ -173,92 +202,62 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleSound() {
         val nextState = !isSoundEnabled
         isSoundEnabled = nextState
-        prefs.edit().putBoolean("is_sound_enabled", nextState).apply()
+        userProgressRepo.setSoundEnabled(nextState)
         SoundPlayer.isSoundEnabled = nextState
-        if (nextState) SoundPlayer.playClick() // Phát 1 tiếng click để xác nhận bật
+        if (nextState) SoundPlayer.playClick()
     }
 
-    // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║                    KHỐI KHỞI TẠO (init block)                        ║
-    // ║                                                                      ║
-    // ║  Chạy 1 lần khi ViewModel được tạo (lần đầu mở app hoặc sau khi      ║
-    // ║  Activity bị destroy rồi tạo lại).                                   ║
-    // ╚══════════════════════════════════════════════════════════════════════╝
     init {
-        // Đồng bộ cờ âm thanh từ SharedPreferences sang SoundPlayer singleton
         SoundPlayer.isSoundEnabled = isSoundEnabled
 
-        // [1] Khởi tạo dữ liệu người dùng lần đầu hoặc kiểm tra hồi mạng
+        // Tự động khởi tạo phiên đăng nhập ẩn danh Firebase Auth nếu chưa có tài khoản
         viewModelScope.launch {
-            val existing = userProgressDao.getUserProgressDirect()
-            if (existing == null) {
-                // Lần đầu mở app → tạo bản ghi UserProgress mặc định
-                // Tặng 50 XP khởi đầu để người dùng có thể trải nghiệm Cửa hàng ngay
-                userProgressDao.saveUserProgress(UserProgress(
-                    xp = 50,             // XP khởi đầu (Starter boost)
-                    hearts = 10,          // Mạng sống đầy
-                    streak = 0,           // Chưa có chuỗi streak
-                    lastActiveDate = ""   // Chưa hoạt động ngày nào
-                ))
-            } else {
-                // Đã có dữ liệu → kiểm tra hồi mạng và cập nhật streak
-                checkAndRecoverHearts(existing)
-                updateStreakIfNeeded(existing)
-            }
-        }
-
-        // [2] Khởi động vòng lặp kiểm tra hồi mạng tự động (chạy ngầm mỗi 15 giây)
-        // Coroutine này sống cùng viewModelScope → tự hủy khi ViewModel bị destroy
-        viewModelScope.launch {
-            while (true) {
-                delay(15000) // Kiểm tra mỗi 15 giây
-                userProgressDao.getUserProgressDirect()?.let {
-                    checkAndRecoverHearts(it)
+            if (!authRepo.isUserLoggedIn()) {
+                authRepo.signInAnonymously { success, _ ->
+                    if (success) {
+                        Log.d("AppViewModel", "Firebase Anonymous Auth initialized successfully: ${authRepo.getCurrentUserId()}")
+                    }
                 }
             }
         }
 
-        // [3] Thiết lập hệ thống thông báo nhắc nhở
-        NotificationHelper.createNotificationChannel(application) // Tạo kênh thông báo (Android 8+)
-        NotificationHelper.scheduleDailyReminder(application)     // Đặt alarm 20:00 hàng ngày
+        viewModelScope.launch {
+            val existing = userProgressRepo.getUserProgressDirect()
+            if (existing == null) {
+                userProgressRepo.saveUserProgress(UserProgress(
+                    xp = 50,
+                    hearts = 10,
+                    streak = 0,
+                    lastActiveDate = ""
+                ), authRepo.getCurrentUserId())
+            } else {
+                userProgressRepo.checkAndRecoverHearts(existing)
+                userProgressRepo.updateStreakIfNeeded(existing)
+            }
+        }
+
+        viewModelScope.launch {
+            while (true) {
+                delay(15000)
+                userProgressRepo.getUserProgressDirect()?.let {
+                    userProgressRepo.checkAndRecoverHearts(it)
+                }
+            }
+        }
+
+        NotificationHelper.createNotificationChannel(application)
+        NotificationHelper.scheduleDailyReminder(application)
         
-        // [4] Tải nhiệm vụ hàng ngày từ SharedPreferences
         loadDailyQuests()
     }
 
-    /** Lấy ngày hôm nay dưới dạng chuỗi ISO ("yyyy-MM-dd") */
     private fun getTodayDate(): String {
-        return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        return userProgressRepo.getTodayDate()
     }
 
-    /**
-     * Kiểm tra và reset chuỗi streak nếu người dùng bỏ lỡ quá 1 ngày.
-     *
-     * Logic:
-     * - Nếu lastActiveDate != hôm nay VÀ khoảng cách > 1 ngày → streak = 0
-     * - Nếu khoảng cách = 1 ngày (hôm qua) → giữ nguyên streak (sẽ cộng khi hoàn thành bài)
-     * - lastActiveDate chỉ được cập nhật khi hoàn thành bài học (trong nextQuestion)
-     */
     private fun updateStreakIfNeeded(progress: UserProgress) {
-        val today = getTodayDate()
-        if (progress.lastActiveDate != today && progress.lastActiveDate.isNotEmpty()) {
-            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            try {
-                val d1 = sdf.parse(progress.lastActiveDate)
-                val d2 = sdf.parse(today)
-                val diffDays = (d2.time - d1.time) / (24 * 60 * 60 * 1000)
-                
-                // Nếu bỏ lỡ hơn 1 ngày (không học hôm qua), chuỗi bị gãy, reset về 0
-                if (diffDays > 1L) {
-                    viewModelScope.launch {
-                        userProgressDao.saveUserProgress(progress.copy(
-                            streak = 0
-                            // Không cập nhật lastActiveDate ở đây, chỉ cập nhật khi học xong bài.
-                        ))
-                    }
-                }
-            } catch (e: Exception) {
-            }
+        viewModelScope.launch {
+            userProgressRepo.updateStreakIfNeeded(progress)
         }
     }
 
@@ -266,66 +265,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ║                 ĐIỀU HƯỚNG MÀN HÌNH (Navigation)                     ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
-    /**
-     * Chuyển đến màn hình mới + dọn dẹp trạng thái tạm thời.
-     * Khi quay về HOME → reset bài học đang làm dở.
-     */
     fun navigateTo(screen: AppScreen) {
         SoundPlayer.playClick()
         currentScreen = screen
-        shopMessage = null // Xóa thông báo cửa hàng khi rời đi
+        shopMessage = null
         if (screen == AppScreen.HOME) {
-            activeLesson = null              // Hủy bài học đang làm
-            showLessonFinishedScreen = false  // Ẩn màn hình hoàn thành
+            activeLesson = null
+            showLessonFinishedScreen = false
         }
     }
 
-    /**
-     * Chuyển ngôn ngữ lập trình đang học.
-     * Lưu vào DB → Flow tự phát lại → HomeScreen tự cập nhật giáo trình mới.
-     */
     fun switchLanguage(language: String) {
         SoundPlayer.playClick()
         viewModelScope.launch {
-            val progress = userProgressDao.getUserProgressDirect() ?: UserProgress()
-            userProgressDao.saveUserProgress(progress.copy(currentLanguage = language))
+            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
+            userProgressRepo.saveUserProgress(progress.copy(currentLanguage = language), authRepo.getCurrentUserId())
         }
     }
 
-    // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║           CƠ CHẾ TỰ ĐỘNG HỒI MẠNG (Heart Recovery Engine)            ║
-    // ║                                                                      ║
-    // ║  Quy tắc: Mỗi 10 phút hồi 1 mạng, tối đa 10 mạng.                    ║
-    // ║  Mốc tính = lastHeartLostTimeMillis (lần cuối bị mất mạng).          ║
-    // ║  Khi mạng đầy (10/10) → lastHeartLostTimeMillis = 0 (ngừng tính).    ║
-    // ╚══════════════════════════════════════════════════════════════════════╝
-
-    /**
-     * Kiểm tra và hồi phục mạng dựa trên thời gian đã trôi qua.
-     *
-     * Công thức: recovered = (now - lastHeartLostTimeMillis) / 10_phút
-     * Ví dụ: Mất mạng lúc 14:00, hiện tại 14:35 → hồi 3 mạng (35/10 = 3)
-     */
     private fun checkAndRecoverHearts(progress: UserProgress) {
-        if (progress.hearts >= 10) return                    // Đã đầy → không cần hồi
-        if (progress.lastHeartLostTimeMillis <= 0L) return   // Chưa từng mất mạng → bỏ qua
-
-        val now = System.currentTimeMillis()
-        val elapsed = now - progress.lastHeartLostTimeMillis
-        val recoveryInterval = 10 * 60 * 1000L               // 10 phút = 600.000ms
-        val recovered = (elapsed / recoveryInterval).toInt()  // Số mạng được hồi
-
-        if (recovered > 0) {
-            val nextHearts = minOf(10, progress.hearts + recovered) // Giới hạn tối đa 10
-            // Nếu đầy mạng → reset timestamp. Nếu chưa → dịch timestamp lên.
-            val nextLastLostTime = if (nextHearts >= 10) 0L else progress.lastHeartLostTimeMillis + (recovered * recoveryInterval)
-            viewModelScope.launch {
-                userProgressDao.saveUserProgress(progress.copy(
-                    hearts = nextHearts,
-                    lastHeartLostTimeMillis = nextLastLostTime
-                ))
-            }
-            Log.d("CodeLingoVM", "Automatically recovered $recovered hearts! Total: $nextHearts")
+        viewModelScope.launch {
+            userProgressRepo.checkAndRecoverHearts(progress)
         }
     }
 
@@ -435,7 +395,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // [Hành động 1] Tự động ghi câu sai vào Sổ lỗi (Room DB)
             viewModelScope.launch {
                 val optionsString = currentQuestion.options.joinToString("||") // Serialize options
-                mistakeDao.insertMistake(MistakeEntity(
+                mistakeRepo.insertMistake(MistakeEntity(
                     questionId = currentQuestion.id,
                     chapterId = activeChapter?.id ?: "unknown",
                     lessonId = lesson.id,
@@ -450,7 +410,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
             // [Hành động 2] Trừ 1 mạng sống
             viewModelScope.launch {
-                val currentProgress = userProgressDao.getUserProgressDirect() ?: UserProgress()
+                val currentProgress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
                 val currentHearts = currentProgress.hearts
                 val newHearts = maxOf(0, currentHearts - 1) // Không cho xuống dưới 0
                 
@@ -461,10 +421,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     currentProgress.lastHeartLostTimeMillis // Giữ nguyên mốc cũ
                 }
 
-                userProgressDao.saveUserProgress(currentProgress.copy(
+                userProgressRepo.saveUserProgress(currentProgress.copy(
                     hearts = newHearts,
                     lastHeartLostTimeMillis = lastLostTick
-                ))
+                ), authRepo.getCurrentUserId())
             }
         }
     }
@@ -515,7 +475,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             
             // [3] Cập nhật Streak + XP + Lesson Progress trong DB
             viewModelScope.launch {
-                val progress = userProgressDao.getUserProgressDirect() ?: UserProgress()
+                val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
                 
                 // ── Logic cập nhật Streak ──
                 // Streak chỉ được cập nhật KHI HOÀN THÀNH bài học (không phải khi mở app)
@@ -546,11 +506,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 // Cập nhật XP, Streak, ngày hoạt động cuối
-                userProgressDao.saveUserProgress(progress.copy(
+                userProgressRepo.saveUserProgress(progress.copy(
                     xp = progress.xp + lessonXPEarned,
                     streak = newStreak,
                     lastActiveDate = today
-                ))
+                ), authRepo.getCurrentUserId())
 
                 // Tính điểm phần trăm và lưu Best Score
                 val currentScore = ((lessonCorrectCount.toFloat() / lesson.questions.size.toFloat()) * 100).toInt()
@@ -558,7 +518,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val bestScore = kotlin.math.max(oldScore, currentScore) // Giữ điểm cao nhất
 
                 // Lưu trạng thái "Đã hoàn thành" vào DB
-                lessonProgressDao.saveLessonProgress(LessonProgress(
+                lessonRepo.saveLessonProgress(LessonProgress(
                     lessonId = lesson.id,
                     completed = true,
                     lastScorePercent = bestScore,
@@ -613,22 +573,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             updateQuestProgress(3, 1) // Cập nhật quest "Thợ sửa ống nước" (id=3)
             // Cộng 2 XP thưởng cho việc sửa lỗi thành công
             viewModelScope.launch {
-                val currentProgress = userProgressDao.getUserProgressDirect() ?: UserProgress()
-                userProgressDao.saveUserProgress(currentProgress.copy(
+                val currentProgress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
+                userProgressRepo.saveUserProgress(currentProgress.copy(
                     xp = currentProgress.xp + 2
-                ))
+                ), authRepo.getCurrentUserId())
             }
         } else {
             SoundPlayer.playIncorrect()
             // Quy tắc trừ mạng nhẹ nhàng: chỉ trừ khi hearts > 1 (bảo vệ mạng cuối)
             viewModelScope.launch {
-                val currentProgress = userProgressDao.getUserProgressDirect() ?: UserProgress()
+                val currentProgress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
                 if (currentProgress.hearts > 1) {
                     val lastLost = if (currentProgress.hearts == 10) System.currentTimeMillis() else currentProgress.lastHeartLostTimeMillis
-                    userProgressDao.saveUserProgress(currentProgress.copy(
+                    userProgressRepo.saveUserProgress(currentProgress.copy(
                         hearts = currentProgress.hearts - 1,
                         lastHeartLostTimeMillis = lastLost
-                    ))
+                    ), authRepo.getCurrentUserId())
                 }
             }
         }
@@ -653,7 +613,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (isMistakeAnswerChecked && isMistakeCorrect && currentMistake != null) {
             // Trả lời đúng → xóa câu hỏi khỏi sổ lỗi
             viewModelScope.launch {
-                mistakeDao.deleteMistake(currentMistake.questionId)
+                mistakeRepo.deleteMistake(currentMistake.questionId)
             }
             // Mảng tự co lại → không tăng index
             if (listSize > 1) {
@@ -694,7 +654,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Mua +1 mạng sống với giá 15 XP */
     fun buyOneHeart() {
         viewModelScope.launch {
-            val progress = userProgressDao.getUserProgressDirect() ?: UserProgress()
+            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
             if (progress.xp < 15) {
                 SoundPlayer.playIncorrect()
                 shopMessage = "Bạn không có đủ XP! Làm thêm bài tập để tích lũy nhé! 🔥"
@@ -705,11 +665,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 SoundPlayer.playCorrect()
                 val nextHearts = progress.hearts + 1
                 val nextLastLostTime = if (nextHearts >= 10) 0L else progress.lastHeartLostTimeMillis
-                userProgressDao.saveUserProgress(progress.copy(
+                userProgressRepo.saveUserProgress(progress.copy(
                     xp = progress.xp - 15,
                     hearts = nextHearts,
                     lastHeartLostTimeMillis = nextLastLostTime
-                ))
+                ), authRepo.getCurrentUserId())
                 shopMessage = "Đã mua thành công +1 Mạng Sống! ❤️"
             }
         }
@@ -718,7 +678,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Nạp đầy mạng sống (10/10) với giá 100 XP */
     fun refillAllHearts() {
         viewModelScope.launch {
-            val progress = userProgressDao.getUserProgressDirect() ?: UserProgress()
+            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
             if (progress.xp < 100) {
                 SoundPlayer.playIncorrect()
                 shopMessage = "Bạn không đủ 100 XP để hồi phục toàn bộ!"
@@ -727,11 +687,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 shopMessage = "Mạng sống của bạn đã đầy sẵn (10/10)!"
             } else {
                 SoundPlayer.playCorrect()
-                userProgressDao.saveUserProgress(progress.copy(
+                userProgressRepo.saveUserProgress(progress.copy(
                     xp = progress.xp - 100,
                     hearts = 10,
                     lastHeartLostTimeMillis = 0L // Đầy mạng → ngừng đồng hồ hồi
-                ))
+                ), authRepo.getCurrentUserId())
                 shopMessage = "Đã hồi phục tối đa 10 Mạng Sống! Học tẹt ga thôi! 🎉"
             }
         }
@@ -746,7 +706,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun openLuckyChest() {
         viewModelScope.launch {
-            val progress = userProgressDao.getUserProgressDirect() ?: UserProgress()
+            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
             if (progress.xp < 30) {
                 SoundPlayer.playIncorrect()
                 shopMessage = "Không có đủ 30 XP để mở Rương May Mắn!"
@@ -770,7 +730,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     )
                     shopMessage = "🎁 Bạn mở Rương May Mắn và nhận thêm +$bonusHearts Mạng sống! ❤️"
                 }
-                userProgressDao.saveUserProgress(updatedProgress)
+                userProgressRepo.saveUserProgress(updatedProgress, authRepo.getCurrentUserId())
             }
         }
     }
@@ -873,11 +833,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             
             // Cộng phần thưởng vào DB
             viewModelScope.launch {
-                val progress = userProgressDao.getUserProgressDirect() ?: return@launch
+                val progress = userProgressRepo.getUserProgressDirect() ?: return@launch
                 if (q.rewardType == "XP") {
-                    userProgressDao.saveUserProgress(progress.copy(xp = progress.xp + q.rewardAmount))
+                    userProgressRepo.saveUserProgress(progress.copy(xp = progress.xp + q.rewardAmount), authRepo.getCurrentUserId())
                 } else if (q.rewardType == "HEART") {
-                    userProgressDao.saveUserProgress(progress.copy(hearts = minOf(10, progress.hearts + q.rewardAmount)))
+                    userProgressRepo.saveUserProgress(progress.copy(hearts = minOf(10, progress.hearts + q.rewardAmount)), authRepo.getCurrentUserId())
                 }
             }
         }

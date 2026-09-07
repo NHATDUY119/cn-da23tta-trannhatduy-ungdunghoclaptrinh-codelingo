@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "248154019170",
+    "project_id": "codelingo-f49b6",
+    "storage_bucket": "codelingo-f49b6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:248154019170:android:8a11fe2739581e959fc83b",
+        "android_client_info": {
+          "package_name": "com.example.codelingo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWfCurGJCYI3GGewYV5CcFCgCWCnPq2xk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

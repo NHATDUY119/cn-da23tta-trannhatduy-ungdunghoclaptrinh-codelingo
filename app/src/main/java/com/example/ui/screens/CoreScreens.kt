@@ -58,22 +58,22 @@ fun SettingsDialog(
     onSoundToggle: (Boolean) -> Unit,
     isDarkMode: Boolean,
     onThemeToggle: (Boolean) -> Unit,
+    userDisplayName: String = "Khách (Guest)",
+    userEmail: String? = null,
+    isGuest: Boolean = true,
+    onSignOutClick: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    // Dialog là Composable tạo cửa sổ nổi lên phía trên màn hình hiện tại
-    // onDismissRequest sẽ được gọi khi người dùng bấm ra ngoài vùng Dialog
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                // neonGlow: hiệu ứng phát sáng màu CyberPrimary (xanh cyber) xung quanh viền
                 .neonGlow(color = CyberPrimary.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
-                // glassmorphism: hiệu ứng kính mờ, nền bán trong suốt kiểu kính frosted glass
                 .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.5f)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
                     text = "CÀI ĐẶT HỆ THỐNG",
@@ -83,9 +83,41 @@ fun SettingsDialog(
                     color = CyberPrimary
                 )
                 
+                // ── THÔNG TIN TÀI KHOẢN ──
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = CyberSurface.copy(alpha = 0.6f),
+                    border = BorderStroke(1.dp, CyberSurfaceLight)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AccountCircle,
+                            contentDescription = "User Avatar",
+                            tint = CyberPrimary,
+                            modifier = Modifier.size(36.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = userDisplayName,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CyberText
+                            )
+                            Text(
+                                text = if (!userEmail.isNullOrBlank()) userEmail else if (isGuest) "Tài khoản Khách (Guest Mode)" else "Đã đăng nhập",
+                                fontSize = 11.sp,
+                                color = CyberMuted
+                            )
+                        }
+                    }
+                }
+
                 // ── SWITCH BẬT / TẮT ÂM THANH ──
-                // Switch từ Material3 — khi người dùng gạt, callback onSoundToggle(newValue)
-                // được gọi → ViewModel lưu trạng thái vào SharedPreferences + cập nhật SoundPlayer
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -111,8 +143,6 @@ fun SettingsDialog(
                 }
 
                 // ── SWITCH BẬT / TẮT DARK MODE ──
-                // Khi bật → Theme.kt áp dụng DarkColorScheme, toàn bộ UI đổi màu ngay lập tức
-                // nhờ cơ chế Recomposition của Jetpack Compose (không cần restart app)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -137,10 +167,31 @@ fun SettingsDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                // Nút đóng Dialog — KeycapButton là Composable tùy chỉnh
-                // mô phỏng hiệu ứng nhấn như phím cơ học (keycap mechanical effect)
+                // ── NÚT ĐĂNG XUẤT / ĐĂNG NHẬP LẠI ──
+                OutlinedButton(
+                    onClick = {
+                        onDismiss()
+                        onSignOutClick()
+                    },
+                    border = BorderStroke(1.dp, CyberAccent),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = if (isGuest) Icons.Default.Login else Icons.Default.Logout,
+                        contentDescription = "Auth Action",
+                        tint = CyberAccent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isGuest) "ĐĂNG NHẬP / ĐĂNG KÝ EMAIL" else "ĐĂNG XUẤT TÀI KHOẢN",
+                        color = CyberAccent,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+
                 KeycapButton(
                     onClick = onDismiss,
                     containerColor = CyberPrimary,

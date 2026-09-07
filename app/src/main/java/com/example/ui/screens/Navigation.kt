@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.R
 import com.example.ui.*
+import androidx.navigation.compose.composable
 
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║              ĐIỀU HƯỚNG CHÍNH CỦA ỨNG DỤNG (Navigation)             ║
@@ -91,16 +92,35 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
     var showHeartDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
 
-    // Scaffold là layout nền chuẩn của Material3
-    // Tự động xử lý padding tránh system bars (status bar, navigation bar)
+    val navController = androidx.navigation.compose.rememberNavController()
+
+    // Đồng bộ NavController với currentScreen của ViewModel
+    LaunchedEffect(viewModel.currentScreen) {
+        val targetRoute = when (viewModel.currentScreen) {
+            AppScreen.HOME -> "home"
+            AppScreen.LESSON -> "lesson"
+            AppScreen.MISTAKE_BOOK -> "mistake_book"
+            AppScreen.SHOP -> "shop"
+            AppScreen.QUEST -> "quest"
+            AppScreen.LOGIN -> "login"
+        }
+        if (navController.currentDestination?.route != targetRoute) {
+            navController.navigate(targetRoute) {
+                popUpTo("home") { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
+    val showBars = viewModel.currentScreen != AppScreen.LESSON && viewModel.currentScreen != AppScreen.LOGIN
+
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBlack),
         topBar = {
-            // Chỉ hiện topBar khi KHÔNG ở trong LessonScreen
-            // (LessonScreen có header riêng với nút back và thanh tiến độ)
-            if (viewModel.currentScreen != AppScreen.LESSON) {
+            if (showBars) {
                 LingoHeader(
                     xp = safeProgress.xp,
                     hearts = safeProgress.hearts,
@@ -113,12 +133,10 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
             }
         },
         bottomBar = {
-            // Ẩn BottomBar khi đang học bài để người dùng không bị phân tán
-            if (viewModel.currentScreen != AppScreen.LESSON) {
+            if (showBars) {
                 BottomNavigationBar(
                     currentScreen = viewModel.currentScreen,
                     onScreenSelected = { viewModel.navigateTo(it) },
-                    // hasMistakes: truyền xuống để hiện chấm đỏ trên tab "Sổ lỗi"
                     hasMistakes = filteredMistakes.isNotEmpty()
                 )
             }
@@ -131,15 +149,29 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                 .padding(innerPadding)
                 .background(CyberBlack)
         ) {
-            // ── BỘ ĐIỀU PHỐI MÀN HÌNH ──
-            // when expression: kiểm tra currentScreen và render màn hình tương ứng
-            // Đây là cách điều hướng đơn giản thay vì dùng NavController
-            when (viewModel.currentScreen) {
-                AppScreen.HOME         -> HomeScreen(viewModel, safeProgress, completedLessons)
-                AppScreen.LESSON       -> LessonScreen(viewModel, safeProgress)
-                AppScreen.MISTAKE_BOOK -> MistakeBookScreen(viewModel, filteredMistakes)
-                AppScreen.SHOP         -> ShopScreen(viewModel, safeProgress)
-                AppScreen.QUEST        -> QuestScreen(viewModel)
+            androidx.navigation.compose.NavHost(
+                navController = navController,
+                startDestination = "home",
+                modifier = Modifier.fillMaxSize()
+            ) {
+                composable("home") {
+                    HomeScreen(viewModel, safeProgress, completedLessons)
+                }
+                composable("lesson") {
+                    LessonScreen(viewModel, safeProgress)
+                }
+                composable("mistake_book") {
+                    MistakeBookScreen(viewModel, filteredMistakes)
+                }
+                composable("shop") {
+                    ShopScreen(viewModel, safeProgress)
+                }
+                composable("quest") {
+                    QuestScreen(viewModel)
+                }
+                composable("login") {
+                    LoginScreen(viewModel)
+                }
             }
 
             // ── DIALOG CHỌN NGÔN NGỮ ──
@@ -168,11 +200,16 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
 
             // ── DIALOG CÀI ĐẶT ──
             if (showSettingsDialog) {
+                val currentUserState by viewModel.currentUser.collectAsState()
                 SettingsDialog(
                     isSoundEnabled = viewModel.isSoundEnabled,
                     onSoundToggle = { viewModel.toggleSound() },
                     isDarkMode = viewModel.isDarkMode,
                     onThemeToggle = { viewModel.toggleTheme() },
+                    userDisplayName = viewModel.authRepo.getUserDisplayName(),
+                    userEmail = viewModel.authRepo.getCurrentUserEmail(),
+                    isGuest = viewModel.authRepo.isGuestUser(),
+                    onSignOutClick = { viewModel.signOut() },
                     onDismiss = { showSettingsDialog = false }
                 )
             }
