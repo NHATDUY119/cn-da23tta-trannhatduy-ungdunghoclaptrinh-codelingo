@@ -68,12 +68,20 @@ interface LessonProgressDao {
     @Query("SELECT * FROM lesson_progress")
     fun getAllLessonProgressFlow(): Flow<List<LessonProgress>>
 
+    /** Lấy danh sách tiến độ bài học trực tiếp (dùng cho đồng bộ Cloud). */
+    @Query("SELECT * FROM lesson_progress")
+    suspend fun getAllLessonProgressDirect(): List<LessonProgress>
+
     /**
      * Lưu/Cập nhật trạng thái hoàn thành của 1 bài học.
      * REPLACE: Nếu bài đã có bản ghi → ghi đè (cập nhật điểm mới).
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveLessonProgress(progress: LessonProgress)
+
+    /** Lưu danh sách tiến độ bài học sau khi kéo từ Cloud về. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveAllLessonProgress(progressList: List<LessonProgress>)
 
     /** Xóa toàn bộ tiến độ bài học (dùng khi reset dữ liệu). */
     @Query("DELETE FROM lesson_progress")

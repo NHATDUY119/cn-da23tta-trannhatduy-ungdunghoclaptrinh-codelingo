@@ -103,6 +103,7 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
             AppScreen.SHOP -> "shop"
             AppScreen.QUEST -> "quest"
             AppScreen.LOGIN -> "login"
+            AppScreen.LEADERBOARD -> "leaderboard"
         }
         if (navController.currentDestination?.route != targetRoute) {
             navController.navigate(targetRoute) {
@@ -171,6 +172,9 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                 }
                 composable("login") {
                     LoginScreen(viewModel)
+                }
+                composable("leaderboard") {
+                    LeaderboardScreen(viewModel, onBack = { viewModel.navigateTo(AppScreen.HOME) })
                 }
             }
 
@@ -262,14 +266,21 @@ fun BottomNavigationBar(
                 hasDot = hasMistakes,
                 onClick = { onScreenSelected(AppScreen.MISTAKE_BOOK) }
             )
-            // Tab 3: Cửa hàng (ShopScreen) — mua/bán bằng XP
+            // Tab 3: Bảng xếp hạng toàn cầu (LeaderboardScreen)
+            NavigationTabItem(
+                label = "Xếp hạng",
+                icon = Icons.Default.Leaderboard,
+                selected = currentScreen == AppScreen.LEADERBOARD,
+                onClick = { onScreenSelected(AppScreen.LEADERBOARD) }
+            )
+            // Tab 4: Cửa hàng (ShopScreen) — mua/bán bằng XP
             NavigationTabItem(
                 label = "Cửa hàng",
                 icon = Icons.Default.Storefront,
                 selected = currentScreen == AppScreen.SHOP,
                 onClick = { onScreenSelected(AppScreen.SHOP) }
             )
-            // Tab 4: Nhiệm vụ hàng ngày (QuestScreen)
+            // Tab 5: Nhiệm vụ hàng ngày (QuestScreen)
             NavigationTabItem(
                 label = "Nhiệm vụ",
                 icon = Icons.Default.EmojiEvents,

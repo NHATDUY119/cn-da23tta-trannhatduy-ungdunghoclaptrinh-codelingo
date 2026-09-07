@@ -49,7 +49,8 @@ enum class AppScreen {
     MISTAKE_BOOK,   // Sổ lỗi - Ôn tập câu sai
     SHOP,           // Cửa hàng - Đổi XP lấy mạng/rương
     QUEST,          // Bảng nhiệm vụ hàng ngày
-    LOGIN           // Màn hình Đăng nhập / Đăng ký
+    LOGIN,          // Màn hình Đăng nhập / Đăng ký
+    LEADERBOARD     // Bảng xếp hạng toàn cầu Realtime
 }
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -62,26 +63,131 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val lessonRepo = com.example.data.repository.LessonRepository(database.lessonProgressDao())
     private val mistakeRepo = com.example.data.repository.MistakeRepository(database.mistakeDao())
     val authRepo = com.example.data.repository.AuthRepository()
+    val leaderboardRepo = com.example.data.repository.LeaderboardRepository()
 
     /** Luồng trạng thái người dùng Firebase Authentication */
     val currentUser = authRepo.currentUserFlow
 
-    fun signUpWithEmail(email: String, pass: String, displayName: String, onResult: (Boolean, String?) -> Unit) {
+    /** Kiểm tra xem người dùng hiện tại có phải là tài khoản Khách hay không */
+    val isGuestUser: Boolean get() = authRepo.isGuestUser()
+
+    /** Luồng Bảng Xếp Hạng Toàn Cầu Thời Gian Thực (Tài khoản Khách KHÔNG ĐƯỢC xếp hạng) */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val leaderboardUsers: StateFlow<List<LeaderboardUser>> = currentUser.flatMapLatest { user ->
+        val uid = user?.uid
+        val isGuest = user == null || user.isAnonymous
+        leaderboardRepo.getLeaderboardFlow(uid, isGuest)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), leaderboardRepo.getFallbackLeaderboard(authRepo.getCurrentUserId(), authRepo.isGuestUser()))
+
+    /** Trạng thái đang đồng bộ Cloud */
+    var isSyncingCloud by mutableStateOf(false)
+        private set
+
+    /** Thông báo trạng thái đồng bộ (Sync Status Message) */
+    var syncMessage by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * Kích hoạt đồng bộ 2 chiều ngầm với Cloud Firestore.
+     */
+    fun syncWithCloud(onComplete: ((Boolean) -> Unit)? = null) {
+        val uid = authRepo.getCurrentUserId() ?: return
         viewModelScope.launch {
-            authRepo.signUpWithEmail(email, pass, displayName, onResult)
+            isSyncingCloud = true
+            try {
+                val displayName = authRepo.getUserDisplayName()
+                val isGuest = authRepo.isGuestUser()
+                userProgressRepo.syncWithCloud(uid, displayName, isGuest)
+                lessonRepo.syncLessonsWithCloud(uid)
+                syncMessage = "Đã đồng bộ đám mây!"
+                onComplete?.invoke(true)
+            } catch (e: Exception) {
+                syncMessage = "Lỗi đồng bộ: ${e.localizedMessage}"
+                onComplete?.invoke(false)
+            } finally {
+                isSyncingCloud = false
+                delay(3000)
+                syncMessage = null
+            }
+        }
+    }
+
+    /**
+     * Xóa sạch toàn bộ dữ liệu cục bộ trên máy để cô lập phiên làm việc giữa các tài khoản (Session Isolation).
+     * Tránh lỗi tài khoản mới tạo bị kế thừa XP, bài học của tài khoản trước.
+     */
+    suspend fun resetLocalUserData() {
+        userProgressRepo.saveUserProgress(
+            UserProgress(
+                id = 1,
+                xp = 0,
+                hearts = 10,
+                streak = 0,
+                lastActiveDate = "",
+                currentLanguage = "Python"
+            )
+        )
+        lessonRepo.clearLessonProgress()
+        mistakeRepo.clearAllMistakes()
+        activeLesson = null
+        activeChapter = null
+    }
+
+    fun signUpWithEmail(email: String, pass: String, displayName: String, onResult: (Boolean, String?) -> Unit) {
+        val cleanEmail = email.trim().lowercase()
+        viewModelScope.launch {
+            authRepo.signUpWithEmail(cleanEmail, pass, displayName) { success, err ->
+                if (success) {
+                    authRepo.getCurrentUserId()?.let { uid ->
+                        viewModelScope.launch {
+                            // [1] Dọn dẹp tài khoản mồ côi trong Firestore nếu email này từng tồn tại rồi bị xóa trên Firebase Auth Console
+                            userProgressRepo.cleanupOrphanedAccounts(cleanEmail, uid)
+
+                            // [2] Reset dữ liệu local của tài khoản cũ về 0
+                            resetLocalUserData()
+                            
+                            // [3] Khởi tạo hồ sơ người dùng mới
+                            userProgressRepo.uploadUserProfile(uid, displayName, cleanEmail, isGuest = false)
+                            
+                            // [4] Khởi tạo tiến độ ban đầu (0 XP) trên Cloud
+                            val initialProgress = UserProgress(id = 1, xp = 0, hearts = 10, streak = 0, currentLanguage = "Python")
+                            userProgressRepo.saveUserProgress(initialProgress, uid, isGuest = false)
+                            
+                            // [5] Đồng bộ lại
+                            syncWithCloud()
+                        }
+                    }
+                }
+                onResult(success, err)
+            }
         }
     }
 
     fun signInWithEmail(email: String, pass: String, onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
-            authRepo.signInWithEmail(email, pass, onResult)
+            authRepo.signInWithEmail(email, pass) { success, err ->
+                if (success) {
+                    viewModelScope.launch {
+                        // Reset dữ liệu local của tài khoản cũ trước khi kéo dữ liệu của tài khoản này từ Cloud về
+                        resetLocalUserData()
+                        syncWithCloud()
+                    }
+                }
+                onResult(success, err)
+            }
         }
     }
 
     fun continueAsGuest(onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
             if (!authRepo.isUserLoggedIn()) {
-                authRepo.signInAnonymously(onResult)
+                resetLocalUserData()
+                authRepo.signInAnonymously { success, err ->
+                    if (success) {
+                        syncWithCloud()
+                    }
+                    onResult(success, err)
+                }
             } else {
                 onResult(true, null)
             }
@@ -89,8 +195,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun signOut() {
-        authRepo.signOut()
-        navigateTo(AppScreen.LOGIN)
+        viewModelScope.launch {
+            authRepo.signOut()
+            // Reset dữ liệu local về trạng thái ban đầu khi đăng xuất
+            resetLocalUserData()
+            navigateTo(AppScreen.LOGIN)
+        }
     }
 
     // ╔══════════════════════════════════════════════════════════════════════╗
@@ -210,14 +320,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     init {
         SoundPlayer.isSoundEnabled = isSoundEnabled
 
-        // Tự động khởi tạo phiên đăng nhập ẩn danh Firebase Auth nếu chưa có tài khoản
+        // Tự động khởi tạo phiên đăng nhập ẩn danh Firebase Auth nếu chưa có tài khoản, hoặc đồng bộ Cloud nếu đã có
         viewModelScope.launch {
             if (!authRepo.isUserLoggedIn()) {
                 authRepo.signInAnonymously { success, _ ->
                     if (success) {
-                        Log.d("AppViewModel", "Firebase Anonymous Auth initialized successfully: ${authRepo.getCurrentUserId()}")
+                        Log.d("AppViewModel", "Firebase Anonymous Auth initialized: ${authRepo.getCurrentUserId()}")
+                        syncWithCloud()
                     }
                 }
+            } else {
+                syncWithCloud()
             }
         }
 
@@ -517,13 +630,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val oldScore = lessonProgressList.value.find { it.lessonId == lesson.id }?.lastScorePercent ?: 0
                 val bestScore = kotlin.math.max(oldScore, currentScore) // Giữ điểm cao nhất
 
-                // Lưu trạng thái "Đã hoàn thành" vào DB
+                // Lưu trạng thái "Đã hoàn thành" vào DB local và đồng bộ Cloud
                 lessonRepo.saveLessonProgress(LessonProgress(
                     lessonId = lesson.id,
                     completed = true,
                     lastScorePercent = bestScore,
                     unlockTime = System.currentTimeMillis()
-                ))
+                ), authRepo.getCurrentUserId())
             }
 
             // [4] Cập nhật quest "Chăm chỉ" (id=1): hoàn thành +1 bài

@@ -183,3 +183,16 @@ data class DailyQuest(
     val rewardType: String,                  // Loại phần thưởng: "XP" hoặc "HEART"
     val rewardAmount: Int                    // Số lượng phần thưởng
 )
+
+/**
+ * [LeaderboardUser] - Đại diện cho một người dùng trên Bảng Xếp Hạng Toàn Cầu (Cloud Real-time Leaderboard).
+ */
+data class LeaderboardUser(
+    val userId: String = "",
+    val displayName: String = "Ẩn danh",
+    val xp: Int = 0,
+    val streak: Int = 0,
+    val rank: Int = 0,
+    val isCurrentUser: Boolean = false
+)
+
