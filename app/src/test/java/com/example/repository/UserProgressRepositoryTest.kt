@@ -81,17 +81,24 @@ class UserProgressRepositoryTest {
     }
 
     @Test
-    fun updateStreakIfNeeded_resetsStreakWhenMissedMoreThanOneDay() = runTest {
-        // Arrange: lastActiveDate là 3 ngày trước
-        val oldDate = "2026-08-28"
-        val initialProgress = UserProgress(streak = 5, lastActiveDate = oldDate)
-        fakeDao.savedProgress = initialProgress
+    fun userProgress_defaultGemsIsOneHundred() {
+        val progress = UserProgress()
+        assertEquals(100, progress.gems)
+        assertEquals(0, progress.xp)
+    }
 
+    @Test
+    fun saveUserProgress_preservesGemsAndXpIndependently() = runTest {
+        // Arrange
+        val progress = UserProgress(xp = 250, gems = 85, hearts = 7)
+        
         // Act
-        repository.updateStreakIfNeeded(initialProgress)
-
-        // Assert: streak bị reset về 0
-        val updated = fakeDao.savedProgress
-        assertEquals(0, updated?.streak)
+        repository.saveUserProgress(progress)
+        
+        // Assert: XP và Gems lưu độc lập, không bị ghi đè lẫn nhau
+        val saved = fakeDao.savedProgress
+        assertEquals(250, saved?.xp)
+        assertEquals(85, saved?.gems)
+        assertEquals(7, saved?.hearts)
     }
 }

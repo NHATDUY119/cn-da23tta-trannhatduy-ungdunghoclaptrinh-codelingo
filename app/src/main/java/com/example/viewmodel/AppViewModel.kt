@@ -65,6 +65,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val mistakeRepo = com.example.data.repository.MistakeRepository(database.mistakeDao())
     val authRepo = com.example.data.repository.AuthRepository()
     val leaderboardRepo = com.example.data.repository.LeaderboardRepository()
+    val curriculumRepo = com.example.data.repository.CurriculumRepository(application)
+
+    /** Luồng giáo trình bài học động theo thời gian thực (Remote Dynamic Curriculum StateFlow) */
+    private val _currentChapters = MutableStateFlow<List<Chapter>>(emptyList())
+    val currentChapters: StateFlow<List<Chapter>> = _currentChapters.asStateFlow()
+
+    /** Phiên bản giáo trình cục bộ hiện tại (v1, v2...) */
+    var currentCurriculumVersion by mutableStateOf(1)
+        private set
+
+    /** Trạng thái Admin CMS đang đẩy giáo trình lên Cloud Firestore */
+    var isAdminPublishing by mutableStateOf(false)
+        private set
+
+    /** Thông báo trạng thái thao tác Admin CMS */
+    var adminPublishMessage by mutableStateOf<String?>(null)
+        private set
 
     /** Luồng trạng thái người dùng Firebase Authentication */
     val currentUser = authRepo.currentUserFlow
@@ -89,6 +106,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     /**
+     * Làm mới danh sách bài học từ Cache hoặc Assets theo ngôn ngữ được chỉ định.
+     */
+    fun refreshCurriculum(language: String? = null) {
+        val lang = language ?: userProgress.value?.currentLanguage ?: "Python"
+        val chapters = curriculumRepo.loadChapters(lang)
+        _currentChapters.value = chapters
+        currentCurriculumVersion = curriculumRepo.getLocalVersion(lang)
+    }
+
+    /**
      * Kích hoạt đồng bộ 2 chiều ngầm với Cloud Firestore.
      */
     fun syncWithCloud(onComplete: ((Boolean) -> Unit)? = null) {
@@ -100,7 +127,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val isGuest = authRepo.isGuestUser()
                 userProgressRepo.syncWithCloud(uid, displayName, isGuest)
                 lessonRepo.syncLessonsWithCloud(uid)
-                syncMessage = "Đã đồng bộ đám mây!"
+                mistakeRepo.syncMistakesWithCloud(uid)
+
+                // Đồng bộ giáo trình OTA (Smart Check: chỉ tải khi có bản mới)
+                val lang = userProgress.value?.currentLanguage ?: "Python"
+                val curriculumResult = curriculumRepo.syncCurriculumWithCloud(lang)
+                if (curriculumResult.hasUpdate) {
+                    refreshCurriculum(lang)
+                }
+
+                syncMessage = if (curriculumResult.hasUpdate) {
+                    curriculumResult.message
+                } else {
+                    "Đã đồng bộ đám mây!"
+                }
                 onComplete?.invoke(true)
             } catch (e: Exception) {
                 syncMessage = "Lỗi đồng bộ: ${e.localizedMessage}"
@@ -109,6 +149,50 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 isSyncingCloud = false
                 delay(3000)
                 syncMessage = null
+            }
+        }
+    }
+
+    /**
+     * Đồng bộ riêng giáo trình từ Cloud Firestore (OTA Update).
+     */
+    fun syncCurriculum(language: String) {
+        viewModelScope.launch {
+            isSyncingCloud = true
+            try {
+                val result = curriculumRepo.syncCurriculumWithCloud(language)
+                if (result.hasUpdate) {
+                    refreshCurriculum(language)
+                }
+                syncMessage = result.message
+            } catch (e: Exception) {
+                syncMessage = "Lỗi tải giáo trình: ${e.localizedMessage}"
+            } finally {
+                isSyncingCloud = false
+                delay(3500)
+                syncMessage = null
+            }
+        }
+    }
+
+    /**
+     * Đẩy giáo trình lên Cloud Firestore (Admin CMS Publish).
+     * Dành cho quản trị viên cập nhật bài học mới mà không cần sửa code hay build lại APK.
+     */
+    fun publishCurriculum(language: String) {
+        viewModelScope.launch {
+            isAdminPublishing = true
+            adminPublishMessage = "Đang đẩy giáo trình $language lên Cloud Firestore..."
+            try {
+                val newVersion = curriculumRepo.publishCurriculumToCloud(language)
+                refreshCurriculum(language)
+                adminPublishMessage = "Đã xuất bản thành công giáo trình $language (v$newVersion) lên Cloud! 🚀"
+            } catch (e: Exception) {
+                adminPublishMessage = "Lỗi xuất bản: ${e.localizedMessage}"
+            } finally {
+                isAdminPublishing = false
+                delay(4000)
+                adminPublishMessage = null
             }
         }
     }
@@ -264,6 +348,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var lessonXPEarned by mutableStateOf(0)                     // Tổng XP kiếm được trong bài
         private set
+    var lessonGemsEarned by mutableStateOf(0)                   // Tổng Kim Cương (Gems) kiếm được trong bài
+        private set
     var lessonCorrectCount by mutableStateOf(0)                 // Số câu trả lời đúng
         private set
     var lessonTotalTimeSec by mutableStateOf(0)                 // Tổng thời gian làm bài (giây)
@@ -363,6 +449,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         NotificationHelper.scheduleDailyReminder(application)
         
         loadDailyQuests()
+
+        // Khởi tạo giáo trình và lắng nghe thay đổi ngôn ngữ học
+        refreshCurriculum()
+        viewModelScope.launch {
+            userProgress.collect { progress ->
+                if (progress != null) {
+                    refreshCurriculum(progress.currentLanguage)
+                }
+            }
+        }
     }
 
     private fun getTodayDate(): String {
@@ -458,6 +554,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         isCorrectAnswer = false
         showLessonFinishedScreen = false
         lessonXPEarned = 0
+        lessonGemsEarned = 0
         lessonCorrectCount = 0
         lessonStartTimeMillis = System.currentTimeMillis() // Bắt đầu đồng hồ đo thời gian
         currentScreen = AppScreen.LESSON
@@ -519,7 +616,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     optionsJson = optionsString,
                     correctAnswerIdx = currentQuestion.correctAnswerIdx,
                     explanation = currentQuestion.explanation
-                ))
+                ), authRepo.getCurrentUserId())
             }
 
             // [Hành động 2] Trừ 1 mạng sống
@@ -580,14 +677,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val isPerfect = lessonCorrectCount == lesson.questions.size && lesson.questions.isNotEmpty()
             
             if (hasCompletedBefore) {
-                // Luyện lại: 2 XP/câu đúng + 4 XP bonus nếu hoàn hảo
+                // Luyện lại: 2 XP/câu đúng + 4 XP bonus nếu hoàn hảo; thưởng 2 Gems
                 lessonXPEarned = lessonCorrectCount * 2 + (if (isPerfect) 4 else 0)
+                lessonGemsEarned = 2
             } else {
-                // Lần đầu: 5 XP/câu đúng + 10 XP bonus nếu hoàn hảo
+                // Lần đầu: 5 XP/câu đúng + 10 XP bonus nếu hoàn hảo; thưởng 5 Gems (+5 nếu perfect)
                 lessonXPEarned = lessonCorrectCount * 5 + (if (isPerfect) 10 else 0)
+                lessonGemsEarned = if (isPerfect) 10 else 5
             }
             
-            // [3] Cập nhật Streak + XP + Lesson Progress trong DB
+            // [3] Cập nhật Streak + XP + Gems + Lesson Progress trong DB
             viewModelScope.launch {
                 val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
                 
@@ -619,9 +718,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
-                // Cập nhật XP, Streak, ngày hoạt động cuối
+                // Cập nhật XP, Gems, Streak, ngày hoạt động cuối
                 userProgressRepo.saveUserProgress(progress.copy(
                     xp = progress.xp + lessonXPEarned,
+                    gems = progress.gems + lessonGemsEarned,
                     streak = newStreak,
                     lastActiveDate = today
                 ), authRepo.getCurrentUserId())
@@ -727,7 +827,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (isMistakeAnswerChecked && isMistakeCorrect && currentMistake != null) {
             // Trả lời đúng → xóa câu hỏi khỏi sổ lỗi
             viewModelScope.launch {
-                mistakeRepo.deleteMistake(currentMistake.questionId)
+                mistakeRepo.deleteMistake(currentMistake.questionId, authRepo.getCurrentUserId())
             }
             // Mảng tự co lại → không tăng index
             if (listSize > 1) {
@@ -756,8 +856,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║                HỆ THỐNG CỬA HÀNG (Shop System)                       ║
     // ║                                                                      ║
-    // ║  3 sản phẩm: Mua 1 mạng (15 XP), Nạp đầy mạng (100 XP),              ║
-    // ║                Rương may mắn (30 XP - random XP hoặc Hearts).        ║
+    // ║  3 sản phẩm: Mua 1 mạng (15 💎), Nạp đầy mạng (100 💎),             ║
+    // ║                Rương may mắn (30 💎 - random XP, Gems, hoặc Hearts).   ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     /** Xóa thông báo nổi trên ShopScreen */
@@ -765,13 +865,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         shopMessage = null
     }
 
-    /** Mua +1 mạng sống với giá 15 XP */
+    /** Mua +1 mạng sống với giá 15 Kim Cương (Gems 💎) */
     fun buyOneHeart() {
         viewModelScope.launch {
             val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-            if (progress.xp < 15) {
+            if (progress.gems < 15) {
                 SoundPlayer.playIncorrect()
-                shopMessage = "Bạn không có đủ XP! Làm thêm bài tập để tích lũy nhé! 🔥"
+                shopMessage = "Bạn không có đủ Kim Cương! Hoàn thành bài học để nhận thêm 💎 nhé!"
             } else if (progress.hearts >= 10) {
                 SoundPlayer.playIncorrect()
                 shopMessage = "Bạn đã đạt tối đa 10 mạng sống rồi! Không cần mua thêm."
@@ -780,59 +880,64 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val nextHearts = progress.hearts + 1
                 val nextLastLostTime = if (nextHearts >= 10) 0L else progress.lastHeartLostTimeMillis
                 userProgressRepo.saveUserProgress(progress.copy(
-                    xp = progress.xp - 15,
+                    gems = progress.gems - 15,
                     hearts = nextHearts,
                     lastHeartLostTimeMillis = nextLastLostTime
                 ), authRepo.getCurrentUserId())
-                shopMessage = "Đã mua thành công +1 Mạng Sống! ❤️"
+                shopMessage = "Đã mua thành công +1 Mạng Sống! ❤️ (-15 💎)"
             }
         }
     }
 
-    /** Nạp đầy mạng sống (10/10) với giá 100 XP */
+    /** Nạp đầy mạng sống (10/10) với giá 100 Kim Cương (Gems 💎) */
     fun refillAllHearts() {
         viewModelScope.launch {
             val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-            if (progress.xp < 100) {
+            if (progress.gems < 100) {
                 SoundPlayer.playIncorrect()
-                shopMessage = "Bạn không đủ 100 XP để hồi phục toàn bộ!"
+                shopMessage = "Bạn không đủ 100 Kim Cương 💎 để hồi phục toàn bộ!"
             } else if (progress.hearts >= 10) {
                 SoundPlayer.playIncorrect()
                 shopMessage = "Mạng sống của bạn đã đầy sẵn (10/10)!"
             } else {
                 SoundPlayer.playCorrect()
                 userProgressRepo.saveUserProgress(progress.copy(
-                    xp = progress.xp - 100,
+                    gems = progress.gems - 100,
                     hearts = 10,
                     lastHeartLostTimeMillis = 0L // Đầy mạng → ngừng đồng hồ hồi
                 ), authRepo.getCurrentUserId())
-                shopMessage = "Đã hồi phục tối đa 10 Mạng Sống! Học tẹt ga thôi! 🎉"
+                shopMessage = "Đã hồi phục tối đa 10 Mạng Sống! Học tẹt ga thôi! 🎉 (-100 💎)"
             }
         }
     }
 
     /**
-     * Mở Rương May Mắn với giá 30 XP.
+     * Mở Rương May Mắn với giá 30 Kim Cương (Gems 💎).
      *
-     * Cơ chế random (50/50):
-     * - Trúng XP:    Random từ +10 đến +60 XP (net profit = -20 đến +30 XP)
-     * - Trúng Hearts: Random từ +1 đến +3 mạng sống
+     * Cơ chế random 3 cửa trúng thưởng:
+     * - 40% trúng XP: Random từ +15 đến +60 XP
+     * - 35% trúng Gems: Random từ +20 đến +50 Kim Cương 💎 (hoàn vốn & sinh lời!)
+     * - 25% trúng Hearts: Random từ +1 đến +3 mạng sống
      */
     fun openLuckyChest() {
         viewModelScope.launch {
             val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-            if (progress.xp < 30) {
+            if (progress.gems < 30) {
                 SoundPlayer.playIncorrect()
-                shopMessage = "Không có đủ 30 XP để mở Rương May Mắn!"
+                shopMessage = "Không có đủ 30 Kim Cương 💎 để mở Rương May Mắn!"
             } else {
                 SoundPlayer.playCorrect()
-                val isXPReward = Random.nextBoolean() // 50% XP, 50% Hearts
-                var updatedProgress = progress.copy(xp = progress.xp - 30) // Trừ phí 30 XP
+                var updatedProgress = progress.copy(gems = progress.gems - 30) // Trừ phí 30 Gems
+                val roll = Random.nextInt(100)
                 
-                if (isXPReward) {
-                    val bonusXP = Random.nextInt(10, 60) // Random 10-59 XP
+                if (roll < 40) {
+                    val bonusXP = Random.nextInt(15, 60) // Random 15-59 XP
                     updatedProgress = updatedProgress.copy(xp = updatedProgress.xp + bonusXP)
-                    shopMessage = "🎁 Bạn mở Rương May Mắn và nhận thêm +$bonusXP XP!"
+                    shopMessage = "🎁 Mở rương trúng lớn: +$bonusXP XP! ✨"
+                } else if (roll < 75) {
+                    val bonusGems = Random.nextInt(20, 50) // Random 20-49 Gems
+                    updatedProgress = updatedProgress.copy(gems = updatedProgress.gems + bonusGems)
+                    shopMessage = "💎 Mở rương phát tài: +$bonusGems Kim Cương!"
                 } else {
                     val bonusHearts = Random.nextInt(1, 4) // Random 1-3 hearts
                     val candidateHearts = updatedProgress.hearts + bonusHearts
@@ -842,7 +947,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         hearts = nextHearts,
                         lastHeartLostTimeMillis = nextLastLostTime
                     )
-                    shopMessage = "🎁 Bạn mở Rương May Mắn và nhận thêm +$bonusHearts Mạng sống! ❤️"
+                    shopMessage = "❤️ Mở rương nhận thêm: +$bonusHearts Mạng sống!"
                 }
                 userProgressRepo.saveUserProgress(updatedProgress, authRepo.getCurrentUserId())
             }

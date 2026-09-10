@@ -51,7 +51,14 @@ fun SettingsScreen(viewModel: AppViewModel) {
     val isSyncing = viewModel.isSyncingCloud
     val syncMsg = viewModel.syncMessage
 
+    val currentProgress by viewModel.userProgress.collectAsState()
+    val currentLang = currentProgress?.currentLanguage ?: "Python"
+    val curriculumVersion = viewModel.currentCurriculumVersion
+    val isPublishing = viewModel.isAdminPublishing
+    val publishMsg = viewModel.adminPublishMessage
+
     var showSignOutConfirm by remember { mutableStateOf(false) }
+    var showPublishConfirm by remember { mutableStateOf(false) }
 
     val infiniteTransition = rememberInfiniteTransition(label = "sync_spin")
     val rotationAngle by infiniteTransition.animateFloat(
@@ -322,7 +329,165 @@ fun SettingsScreen(viewModel: AppViewModel) {
         }
 
         // ╔══════════════════════════════════════════════════════════════════╗
-        // ║            PHẦN 3: THÔNG TIN HỆ THỐNG & ĐỒ ÁN                   ║
+        // ║            PHẦN 3: QUẢN TRỊ NỘI DUNG (ADMIN CMS & OTA)          ║
+        // ╚══════════════════════════════════════════════════════════════════╝
+        Text(
+            text = "QUẢN TRỊ NỘI DUNG (ADMIN CMS & OTA)",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = JetBrainsMonoFont,
+            color = CyberSecondary
+        )
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .neonGlow(CyberSecondary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(20.dp)),
+            shape = RoundedCornerShape(20.dp),
+            color = CyberSurface,
+            border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.4f))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(CyberSecondary.copy(alpha = 0.15f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Cloud,
+                                contentDescription = null,
+                                tint = CyberSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "Giáo trình $currentLang",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CyberText
+                            )
+                            Text(
+                                text = "Cập nhật động Over-The-Air (OTA)",
+                                fontSize = 11.sp,
+                                color = CyberMuted
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = CyberSecondary.copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
+                    ) {
+                        Text(
+                            text = "Phiên bản v$curriculumVersion",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = JetBrainsMonoFont,
+                            color = CyberSecondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Hệ thống cho phép biên tập, thêm câu hỏi mới trực tiếp trên Cloud Firestore. Ứng dụng của học viên sẽ tự động cập nhật ngoại tuyến mà không cần sửa code hay build lại file APK.",
+                    fontSize = 12.sp,
+                    color = CyberMuted,
+                    lineHeight = 17.sp
+                )
+
+                // Thông báo trạng thái xuất bản
+                AnimatedVisibility(visible = publishMsg != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = CyberSecondary.copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, CyberSecondary)
+                    ) {
+                        Text(
+                            text = publishMsg ?: "",
+                            fontSize = 12.sp,
+                            color = Color.White,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
+
+                // Các nút tác vụ
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Nút Kiểm tra cập nhật OTA
+                    OutlinedButton(
+                        onClick = { viewModel.syncCurriculum(currentLang) },
+                        enabled = !isSyncing && !isPublishing,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberPrimary),
+                        border = BorderStroke(1.dp, CyberPrimary)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Check OTA",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Tải OTA", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    // Nút Xuất bản lên Cloud
+                    Button(
+                        onClick = { showPublishConfirm = true },
+                        enabled = !isPublishing,
+                        modifier = Modifier.weight(1.3f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary)
+                    ) {
+                        if (isPublishing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = CyberBlack,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Upload,
+                                contentDescription = "Publish",
+                                tint = CyberBlack,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isPublishing) "Đang đẩy..." else "Đẩy Lên Cloud",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = CyberBlack
+                        )
+                    }
+                }
+            }
+        }
+
+        // ╔══════════════════════════════════════════════════════════════════╗
+        // ║            PHẦN 4: THÔNG TIN HỆ THỐNG & ĐỒ ÁN                   ║
         // ╚══════════════════════════════════════════════════════════════════╝
         Text(
             text = "THÔNG TIN HỆ THỐNG",
@@ -343,15 +508,56 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 InfoRow(label = "Ứng dụng", value = "CodeLingo (Gamified Coding)")
-                InfoRow(label = "Phiên bản", value = "v1.0.0 (Release)")
+                InfoRow(label = "Phiên bản", value = "v1.1.0 (Dynamic Cloud OTA)")
                 InfoRow(label = "Nền tảng", value = "Kotlin Native + Jetpack Compose")
                 InfoRow(label = "Cơ sở dữ liệu", value = "Room SQLite + Cloud Firestore")
+                InfoRow(label = "Hệ thống nội dung", value = "Cloud Dynamic Curriculum (OTA)")
                 InfoRow(label = "Kiến trúc", value = "MVVM + Clean Architecture")
                 InfoRow(label = "Đề tài", value = "Đồ án Chuyên ngành / Tốt nghiệp CNTT")
             }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
+
+    // ── DIALOG XÁC NHẬN XUẤT BẢN GIÁO TRÌNH LÊN CLOUD ──
+    if (showPublishConfirm) {
+        AlertDialog(
+            onDismissRequest = { showPublishConfirm = false },
+            title = {
+                Text(
+                    text = "Xuất bản giáo trình lên Cloud?",
+                    fontWeight = FontWeight.Bold,
+                    color = CyberSecondary
+                )
+            },
+            text = {
+                Text(
+                    text = "Hệ thống sẽ lấy nội dung bài học $currentLang và tải lên Cloud Firestore thành phiên bản v${curriculumVersion + 1}.\n\nTất cả học viên trên toàn cầu sẽ tự động tải về cập nhật mới khi có mạng mà không cần cài lại APK!",
+                    color = CyberText,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showPublishConfirm = false
+                        viewModel.publishCurriculum(currentLang)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary)
+                ) {
+                    Text("Xác nhận Đẩy", color = CyberBlack, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPublishConfirm = false }) {
+                    Text("Hủy", color = CyberMuted)
+                }
+            },
+            containerColor = CyberSurface,
+            shape = RoundedCornerShape(16.dp)
+        )
     }
 
     // ── DIALOG XÁC NHẬN ĐĂNG XUẤT ──

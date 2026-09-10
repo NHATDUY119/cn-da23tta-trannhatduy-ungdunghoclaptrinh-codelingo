@@ -42,7 +42,8 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "user_progress")
 data class UserProgress(
     @PrimaryKey val id: Int = 1,            // Singleton: chỉ có 1 bản ghi duy nhất
-    val xp: Int = 0,                        // Điểm kinh nghiệm tích lũy
+    val xp: Int = 0,                        // Điểm kinh nghiệm tích lũy (dùng để xếp hạng)
+    val gems: Int = 100,                    // Kim cương Cyber Gems (dùng mua vật phẩm trong Shop, tặng 100 khởi đầu)
     val hearts: Int = 10,                   // Số mạng sống (tối đa 10)
     val lastHeartLostTimeMillis: Long = 0,  // Timestamp lần cuối mất mạng (dùng cho hồi mạng tự động)
     val currentLanguage: String = "Python", // Ngôn ngữ đang học hiện tại

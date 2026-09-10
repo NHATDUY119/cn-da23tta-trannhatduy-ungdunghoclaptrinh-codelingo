@@ -29,16 +29,14 @@ object LessonData {
 
     /**
      * Lấy danh sách chương (Chapters) theo ngôn ngữ đang chọn.
-     * Ưu tiên nạp từ Assets JSON qua [LessonAssetLoader], fallback sang dữ liệu tĩnh nếu không có context.
+     * Ưu tiên nạp từ CurriculumRepository (Cache -> Assets -> Static), fallback sang dữ liệu tĩnh nếu không có context.
      *
      * @param language Tên ngôn ngữ ("Python" hoặc "C").
-     * @param context Context ứng dụng để đọc assets (tùy chọn).
+     * @param context Context ứng dụng để đọc cache/assets (tùy chọn).
      */
     fun getChapters(language: String, context: android.content.Context? = null): List<Chapter> {
         if (context != null) {
-            val fileName = if (language.lowercase() == "c") "lessons/c_lessons.json" else "lessons/python_lessons.json"
-            val loaded = com.example.utils.LessonAssetLoader.loadChaptersFromAsset(context, fileName)
-            if (loaded.isNotEmpty()) return loaded
+            return com.example.data.repository.CurriculumRepository(context).loadChapters(language)
         }
         return if (language.lowercase() == "c") cChapters else pythonChapters
     }

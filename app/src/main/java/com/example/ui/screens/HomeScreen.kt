@@ -69,10 +69,9 @@ fun HomeScreen(
     completedLessons: List<LessonProgress>
 ) {
     val language = progress.currentLanguage
-
-    // remember(key): tính lại danh sách chapters khi ngôn ngữ thay đổi
-    // LessonData.getChapters() trả về dữ liệu từ file LessonData.kt (hardcoded)
-    val chapters = remember(language) { LessonData.getChapters(language) }
+    val dynamicChapters by viewModel.currentChapters.collectAsState()
+    val chapters = if (dynamicChapters.isNotEmpty()) dynamicChapters else remember(language) { LessonData.getChapters(language) }
+    val curriculumVersion = viewModel.currentCurriculumVersion
 
     // ── LOGIC MỞ KHÓA BÀI HỌC ──
     // Duyệt tuần tự qua từng chapter và lesson:
@@ -119,14 +118,35 @@ fun HomeScreen(
                         fontFamily = JetBrainsMonoFont,
                         fontSize = 10.sp
                     )
-                    Text(
-                        text = "● CODELINGO --- ACTIVE",
-                        color = CyberPrimary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont,
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "● CODELINGO --- ACTIVE",
+                            color = CyberPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = JetBrainsMonoFont
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = CyberPrimary.copy(alpha = 0.15f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f))
+                        ) {
+                            Text(
+                                text = "OTA v$curriculumVersion",
+                                fontSize = 9.sp,
+                                fontFamily = JetBrainsMonoFont,
+                                fontWeight = FontWeight.Bold,
+                                color = CyberPrimary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     Text(
                         text = "Lộ trình học $language của bạn đã sẵn sàng ngoại tuyến. Chinh phục các bài học, tích lũy XP, và mài sắc tư duy thuật toán ngay hôm nay! 🔥",
                         color = CyberText,

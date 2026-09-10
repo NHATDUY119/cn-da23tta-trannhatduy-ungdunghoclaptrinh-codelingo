@@ -77,13 +77,18 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
 
     // Bảo vệ null safety: nếu progress chưa load xong từ DB, dùng UserProgress() mặc định
     val safeProgress = progress ?: UserProgress()
+    val currentChapters by viewModel.currentChapters.collectAsState()
 
     // ── LỌC LỖI SAI THEO NGÔN NGỮ ĐANG CHỌN ──
-    // remember(key1, key2): chỉ tính lại khi mistakes hoặc currentLanguage thay đổi
+    // remember(key1, key2, key3): chỉ tính lại khi mistakes, currentChapters hoặc currentLanguage thay đổi
     // Lấy danh sách ID chương của ngôn ngữ hiện tại, rồi lọc mistakes theo chapterId
-    val filteredMistakes = remember(mistakes, safeProgress.currentLanguage) {
-        val languageChapters = LessonData.getChapters(safeProgress.currentLanguage).map { it.id }
-        mistakes.filter { it.chapterId in languageChapters }
+    val filteredMistakes = remember(mistakes, currentChapters, safeProgress.currentLanguage) {
+        val chapterIds = if (currentChapters.isNotEmpty()) {
+            currentChapters.map { it.id }
+        } else {
+            LessonData.getChapters(safeProgress.currentLanguage).map { it.id }
+        }
+        mistakes.filter { it.chapterId in chapterIds }
     }
 
     // ── TRẠNG THÁI HIỂN THỊ DIALOG ──
@@ -127,8 +132,10 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                     hearts = safeProgress.hearts,
                     streak = safeProgress.streak,
                     currentLanguage = safeProgress.currentLanguage,
+                    gems = safeProgress.gems,
                     onLangClick = { showLanguageDialog = true },
-                    onShopClick = { showHeartDialog = true }
+                    onHeartClick = { showHeartDialog = true },
+                    onShopClick = { viewModel.navigateTo(AppScreen.SHOP) }
                 )
             }
         },

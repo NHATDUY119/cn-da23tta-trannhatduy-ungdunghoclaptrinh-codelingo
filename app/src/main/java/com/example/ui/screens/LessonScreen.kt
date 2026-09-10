@@ -528,6 +528,13 @@ fun LessonCompleteView(viewModel: AppViewModel) {
         label = "xpAnim"
     )
 
+    // ── ANIMATION ĐẾM SỐ KIM CƯƠNG (GEMS) ──
+    val animatedGems by androidx.compose.animation.core.animateIntAsState(
+        targetValue = if (triggerAnimation) viewModel.lessonGemsEarned else 0,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 1500, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "gemsAnim"
+    )
+
     // ── ANIMATION ĐẾM % CHÍNH XÁC ──
     val targetPercent = ((viewModel.lessonCorrectCount.toFloat() / (viewModel.activeLesson?.questions?.size ?: 1).coerceAtLeast(1).toFloat()) * 100).toInt()
     val animatedPercent by androidx.compose.animation.core.animateIntAsState(
@@ -598,31 +605,30 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Hàng 1: XP nhận được | Độ chính xác
+                // Hàng 1: XP nhận được | Kim Cương nhận được (Gems)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
                         StatGridItem(
-                            label = "XP",
-                            value = "+$animatedXP",   // Số đang đếm lên
+                            label = "XP TÍCH LŨY",
+                            value = "+$animatedXP",
                             valueColor = CyberYellow,
                             icon = Icons.Default.WorkspacePremium
                         )
                     }
                     Box(modifier = Modifier.weight(1f)) {
                         StatGridItem(
-                            label = "CHÍNH XÁC",
-                            value = "$animatedPercent%",  // % đang đếm lên
+                            label = "KIM CƯƠNG",
+                            value = "+$animatedGems 💎",
                             valueColor = CyberPrimary,
-                            icon = Icons.Default.Percent
+                            icon = Icons.Default.Diamond
                         )
                     }
                 }
 
-                // Hàng 2: Thời gian hoàn thành (layout ngang)
-                // Định dạng thời gian tự động: >=3600s → "Xh Ym", >=60s → "Xm Ys", else → "Xs"
+                // Hàng 2: Độ chính xác | Thời gian hoàn thành
                 val totalSec = viewModel.lessonTotalTimeSec
                 val timeString = if (totalSec >= 3600) {
                     "${totalSec / 3600}h ${(totalSec % 3600) / 60}m"
@@ -631,14 +637,28 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 } else {
                     "${totalSec}s"
                 }
-                
-                StatGridItem(
-                    label = "THỜI GIAN",
-                    value = timeString,
-                    valueColor = CyberSecondary,
-                    icon = Icons.Default.Timer,
-                    isHorizontal = true   // Layout ngang cho item thời gian
-                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        StatGridItem(
+                            label = "CHÍNH XÁC",
+                            value = "$animatedPercent%",
+                            valueColor = CyberSecondary,
+                            icon = Icons.Default.Percent
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        StatGridItem(
+                            label = "THỜI GIAN",
+                            value = timeString,
+                            valueColor = CyberText,
+                            icon = Icons.Default.Timer
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(40.dp))

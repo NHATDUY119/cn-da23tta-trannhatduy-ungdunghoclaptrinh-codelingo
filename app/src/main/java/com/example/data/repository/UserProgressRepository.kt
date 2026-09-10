@@ -45,6 +45,7 @@ class UserProgressRepository(
             try {
                 val progressData = mapOf(
                     "xp" to progress.xp,
+                    "gems" to progress.gems,
                     "hearts" to progress.hearts,
                     "streak" to progress.streak,
                     "lastActiveDate" to progress.lastActiveDate,
@@ -137,6 +138,7 @@ class UserProgressRepository(
      * Đồng bộ hai chiều với Cloud Firestore khi đăng nhập hoặc mở ứng dụng.
      * Thuật toán Smart Merge:
      * - XP: Lấy giá trị lớn nhất max(local.xp, cloud.xp) để không bị mất thành tích học tập.
+     * - Gems: Lấy giá trị lớn nhất max(local.gems, cloud.gems).
      * - Streak: Lấy giá trị lớn nhất.
      * - Hearts: Nếu cloud hợp lệ thì lấy, hoặc giữ nguyên theo chu kỳ phục hồi của local.
      */
@@ -151,6 +153,7 @@ class UserProgressRepository(
 
             if (snapshot.exists()) {
                 val cloudXp = (snapshot.getLong("xp") ?: 0L).toInt()
+                val cloudGems = (snapshot.getLong("gems") ?: 100L).toInt()
                 val cloudHearts = (snapshot.getLong("hearts") ?: 10L).toInt()
                 val cloudStreak = (snapshot.getLong("streak") ?: 0L).toInt()
                 val cloudLanguage = snapshot.getString("currentLanguage") ?: localProgress.currentLanguage
@@ -158,12 +161,14 @@ class UserProgressRepository(
                 val cloudLastLostTime = snapshot.getLong("lastHeartLostTimeMillis") ?: localProgress.lastHeartLostTimeMillis
 
                 val mergedXp = maxOf(localProgress.xp, cloudXp)
+                val mergedGems = maxOf(localProgress.gems, cloudGems)
                 val mergedStreak = maxOf(localProgress.streak, cloudStreak)
                 val mergedLastActive = if (cloudLastActiveDate > localProgress.lastActiveDate) cloudLastActiveDate else localProgress.lastActiveDate
                 val mergedHearts = if (cloudHearts in 0..10) cloudHearts else localProgress.hearts
 
                 val mergedProgress = localProgress.copy(
                     xp = mergedXp,
+                    gems = mergedGems,
                     hearts = mergedHearts,
                     streak = mergedStreak,
                     currentLanguage = cloudLanguage,
@@ -177,6 +182,7 @@ class UserProgressRepository(
                 // 2. Ghi bản hợp nhất ngược lại lên Cloud
                 val syncBackMap = mapOf(
                     "xp" to mergedXp,
+                    "gems" to mergedGems,
                     "hearts" to mergedHearts,
                     "streak" to mergedStreak,
                     "currentLanguage" to cloudLanguage,

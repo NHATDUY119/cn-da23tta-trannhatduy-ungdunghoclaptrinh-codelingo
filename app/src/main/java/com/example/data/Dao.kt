@@ -110,6 +110,10 @@ interface MistakeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMistake(mistake: MistakeEntity)
 
+    /** Thêm danh sách câu hỏi sai sau khi kéo từ Cloud về. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllMistakes(mistakes: List<MistakeEntity>)
+
     /**
      * Xóa 1 câu hỏi khỏi Sổ lỗi (khi người dùng trả lời đúng trong MistakeBookScreen).
      * → Xóa theo questionId cụ thể, không ảnh hưởng các câu khác.

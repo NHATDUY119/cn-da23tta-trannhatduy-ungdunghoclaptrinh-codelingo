@@ -80,41 +80,68 @@ fun ShopScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // ── HEADER CHÀO MỪNG ──
-            // Box glassmorphism tạo khung giới thiệu ngắn về cửa hàng
+            // ── HEADER CHÀO MỪNG & VÍ KIM CƯƠNG ──
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .neonGlow(color = CyberPrimary.copy(alpha = 0.2f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
                     .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "BƯU CỤC TIẾP TẾ & CỬA HÀNG GEMS",
+                            color = CyberYellow,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            fontFamily = JetBrainsMonoFont
+                        )
+                        // Ví hiển thị số dư Kim Cương hiện tại
+                        Surface(
+                            shape = RoundedCornerShape(50.dp),
+                            color = CyberPrimary.copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, CyberPrimary)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text("💎", fontSize = 12.sp)
+                                Text(
+                                    text = "${progress.gems} Gems",
+                                    color = CyberPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    fontFamily = JetBrainsMonoFont
+                                )
+                            }
+                        }
+                    }
                     Text(
-                        text = "BƯU CỤC TIẾP TẾ & CỬA HÀNG XP",
-                        color = CyberYellow,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        fontFamily = JetBrainsMonoFont
-                    )
-                    Text(
-                        text = "Chào mừng tới trạm sạc ngoại tuyến. Quy đổi điểm kinh nghiệm tích lũy (XP) thành sinh mạng sạc pin hoặc quà tặng ngẫu nhiên nhé! 📡",
+                        text = "Chào mừng tới trạm sạc ngoại tuyến! Bạn có thể tự do dùng Kim Cương (💎) để mua sinh mạng hoặc mở rương mà không sợ bị trừ điểm XP hay tụt hạng Leaderboard! 📡",
                         color = CyberText,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier.padding(top = 8.dp)
                     )
                 }
             }
 
             // ── DANH SÁCH SẢN PHẨM ──
             // Mỗi ShopProductItem là một Composable tái sử dụng (xem phía dưới)
-            // costMet kiểm tra xem người dùng có đủ XP không → đổi màu nút
+            // costMet kiểm tra xem người dùng có đủ Kim Cương không → đổi màu nút
 
             // Sản phẩm 1: Mua 1 mạng sống (Hearts +1)
             ShopProductItem(
                 title = "Mua +1 Mạng Sống (Heart)",
                 description = "Nạp nhanh 1 mạng khẩn cấp giúp bạn tiếp tục hành trình trả lời câu hỏi.",
-                cost = "15 XP",
-                costMet = progress.xp >= 15,
+                cost = "15 💎",
+                costMet = progress.gems >= 15,
                 icon = Icons.Default.Favorite,
                 iconTint = CyberAccent,
                 onPurchase = { viewModel.buyOneHeart() }
@@ -124,8 +151,8 @@ fun ShopScreen(
             ShopProductItem(
                 title = "Nạp Đầy Bình Sinh Lực (10 Hearts)",
                 description = "Hồi phục toàn bộ bình mạng sống tối đa lập tức (Giới hạn tối đa 10 mạng).",
-                cost = "100 XP",
-                costMet = progress.xp >= 100,
+                cost = "100 💎",
+                costMet = progress.gems >= 100,
                 icon = Icons.Default.OfflineBolt,
                 iconTint = CyberPrimary,
                 onPurchase = { viewModel.refillAllHearts() }
@@ -134,9 +161,9 @@ fun ShopScreen(
             // Sản phẩm 3: Rương may mắn — kết quả ngẫu nhiên
             ShopProductItem(
                 title = "Rương Quà May Mắn",
-                description = "Chi 30 XP để mở hộp rương ngẫu nhiên, cơ hội may mắn trúng lớn từ +10 đến +60 XP hoặc nhận 1 - 3 mạng!",
-                cost = "30 XP",
-                costMet = progress.xp >= 30,
+                description = "Chi 30 💎 để mở hộp rương ngẫu nhiên, cơ hội may mắn trúng lớn từ +15 đến +60 XP, nhận tới +50 💎, hoặc 1 - 3 mạng!",
+                cost = "30 💎",
+                costMet = progress.gems >= 30,
                 icon = Icons.Default.CardGiftcard,
                 iconTint = CyberPink,
                 onPurchase = { viewModel.openLuckyChest() }

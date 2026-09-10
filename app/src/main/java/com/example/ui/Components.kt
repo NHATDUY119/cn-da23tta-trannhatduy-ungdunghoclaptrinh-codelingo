@@ -185,11 +185,14 @@ fun LingoHeader(
     currentLanguage: String,
     onLangClick: () -> Unit,
     onShopClick: () -> Unit,
+    gems: Int = 100,
     modifier: Modifier = Modifier,
+    onHeartClick: () -> Unit = onShopClick,
     onSettingsClick: () -> Unit = {}
 ) {
     var showStreakDialog by remember { mutableStateOf(false) }
     var showXpDialog by remember { mutableStateOf(false) }
+    var showGemsDialog by remember { mutableStateOf(false) }
 
     // Pulse animation for low hearts (< 3)
     val infiniteTransition = rememberInfiniteTransition(label = "heartbeat")
@@ -242,77 +245,101 @@ fun LingoHeader(
             }
 
             // Heart Count Capsule
-                Row(
-                    modifier = Modifier
-                        .scale(heartbeatScale)
-                        .clip(RoundedCornerShape(50.dp))
-                        .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
-                        .background(CyberText.copy(alpha = 0.05f))
-                        .clickable { onShopClick() }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "❤️",
-                        fontSize = 11.sp
-                    )
-                    Text(
-                        text = if (hearts >= 10) "MAX" else "$hearts/10",
-                        color = if (hearts > 0) CyberAccent else CyberMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont
-                    )
-                }
+            Row(
+                modifier = Modifier
+                    .scale(heartbeatScale)
+                    .clip(RoundedCornerShape(50.dp))
+                    .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
+                    .background(CyberText.copy(alpha = 0.05f))
+                    .clickable { onHeartClick() }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "❤️",
+                    fontSize = 11.sp
+                )
+                Text(
+                    text = if (hearts >= 10) "MAX" else "$hearts/10",
+                    color = if (hearts > 0) CyberAccent else CyberMuted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = JetBrainsMonoFont
+                )
+            }
 
-                // XP Score Capsule
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50.dp))
-                        .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
-                        .background(CyberText.copy(alpha = 0.05f))
-                        .clickable { showXpDialog = true }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "✨",
-                        fontSize = 11.sp
-                    )
-                    Text(
-                        text = "$xp XP",
-                        color = CyberYellow,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont
-                    )
-                }
+            // Gems Currency Capsule (Kim Cương 💎)
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50.dp))
+                    .border(BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.3f)), RoundedCornerShape(50.dp))
+                    .background(CyberPrimary.copy(alpha = 0.08f))
+                    .clickable { showGemsDialog = true }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "💎",
+                    fontSize = 11.sp
+                )
+                Text(
+                    text = "$gems",
+                    color = CyberPrimary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = JetBrainsMonoFont
+                )
+            }
 
-                // Streak Fire Capsule
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50.dp))
-                        .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
-                        .background(CyberText.copy(alpha = 0.05f))
-                        .clickable { showStreakDialog = true }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "🔥",
-                        fontSize = 11.sp
-                    )
-                    Text(
-                        text = "${streak}D",
-                        color = CyberYellow,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont
-                    )
-                }
+            // XP Score Capsule
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50.dp))
+                    .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
+                    .background(CyberText.copy(alpha = 0.05f))
+                    .clickable { showXpDialog = true }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "✨",
+                    fontSize = 11.sp
+                )
+                Text(
+                    text = "$xp XP",
+                    color = CyberYellow,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = JetBrainsMonoFont
+                )
+            }
+
+            // Streak Fire Capsule
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50.dp))
+                    .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
+                    .background(CyberText.copy(alpha = 0.05f))
+                    .clickable { showStreakDialog = true }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "🔥",
+                    fontSize = 11.sp
+                )
+                Text(
+                    text = "${streak}D",
+                    color = CyberYellow,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = JetBrainsMonoFont
+                )
+            }
         }
     }
 
@@ -378,7 +405,7 @@ fun LingoHeader(
                         fontSize = 18.sp
                     )
                     Text(
-                        text = "Bạn đang có $xp XP. Điểm kinh nghiệm nhận được khi hoàn thành xuất sắc bài học hoặc ôn tập lỗi sai. Hãy dùng XP để đổi mạng (Hearts) trong Cửa hàng!",
+                        text = "Bạn đang có $xp XP. Điểm kinh nghiệm nhận được khi hoàn thành bài học hoặc ôn tập trong Sổ lỗi. XP dùng để nâng cấp độ học viên và xếp hạng toàn cầu trên Leaderboard!",
                         color = CyberText,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
@@ -392,6 +419,63 @@ fun LingoHeader(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("TUYỆT VỜI", color = CyberBlack, fontFamily = JetBrainsMonoFont, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showGemsDialog) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showGemsDialog = false }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .neonGlow(color = CyberPrimary.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
+                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.5f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = "💎 KIM CƯƠNG (CYBER GEMS)",
+                        color = CyberPrimary,
+                        fontFamily = JetBrainsMonoFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        text = "Bạn đang sở hữu $gems Kim Cương! Kim Cương được dùng làm đơn vị tiền tệ để mua thêm Mạng sống hoặc mở Rương quà may mắn trong Cửa hàng mà KHÔNG làm ảnh hưởng đến điểm số hay thứ hạng XP của bạn.",
+                        color = CyberText,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { showGemsDialog = false },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, CyberMuted)
+                        ) {
+                            Text("ĐÃ HIỂU", color = CyberText, fontFamily = JetBrainsMonoFont, fontSize = 12.sp)
+                        }
+                        KeycapButton(
+                            onClick = {
+                                showGemsDialog = false
+                                onShopClick()
+                            },
+                            containerColor = CyberPrimary,
+                            accentColor = CyberPrimary,
+                            modifier = Modifier.weight(1.3f)
+                        ) {
+                            Text("VÀO SHOP 🛒", color = CyberBlack, fontFamily = JetBrainsMonoFont, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
                     }
                 }
             }
