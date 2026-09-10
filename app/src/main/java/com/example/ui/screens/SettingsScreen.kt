@@ -331,6 +331,11 @@ fun SettingsScreen(viewModel: AppViewModel) {
         // ╔══════════════════════════════════════════════════════════════════╗
         // ║            PHẦN 3: QUẢN TRỊ NỘI DUNG (ADMIN CMS & OTA)          ║
         // ╚══════════════════════════════════════════════════════════════════╝
+        val serverMode = viewModel.serverMode
+        val customServerUrl = viewModel.customServerUrl
+        val isPinging = viewModel.isPingingServer
+        val pingMsg = viewModel.serverPingMessage
+
         Text(
             text = "QUẢN TRỊ NỘI DUNG (ADMIN CMS & OTA)",
             fontSize = 13.sp,
@@ -351,6 +356,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // HÀNG TIÊU ĐỀ
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -365,7 +371,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Cloud,
+                                imageVector = if (serverMode == "CUSTOM_SERVER") Icons.Default.Dns else Icons.Default.Cloud,
                                 contentDescription = null,
                                 tint = CyberSecondary,
                                 modifier = Modifier.size(20.dp)
@@ -380,9 +386,9 @@ fun SettingsScreen(viewModel: AppViewModel) {
                                 color = CyberText
                             )
                             Text(
-                                text = "Cập nhật động Over-The-Air (OTA)",
+                                text = if (serverMode == "CUSTOM_SERVER") "Máy Chủ Riêng (Node.js REST API)" else "Google Cloud Firestore (OTA)",
                                 fontSize = 11.sp,
-                                color = CyberMuted
+                                color = if (serverMode == "CUSTOM_SERVER") CyberPrimary else CyberMuted
                             )
                         }
                     }
@@ -403,12 +409,148 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     }
                 }
 
-                Text(
-                    text = "Hệ thống cho phép biên tập, thêm câu hỏi mới trực tiếp trên Cloud Firestore. Ứng dụng của học viên sẽ tự động cập nhật ngoại tuyến mà không cần sửa code hay build lại file APK.",
-                    fontSize = 12.sp,
-                    color = CyberMuted,
-                    lineHeight = 17.sp
-                )
+                // CHỌN NGUỒN MÁY CHỦ (MULTI-BACKEND PROVIDER)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "NGUỒN MÁY CHỦ KẾT NỐI:",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = JetBrainsMonoFont,
+                        color = CyberMuted
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Nút chọn Firebase Cloud
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { viewModel.switchServerMode("FIREBASE") },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (serverMode == "FIREBASE") CyberPrimary.copy(alpha = 0.2f) else CyberBlack.copy(alpha = 0.5f),
+                            border = BorderStroke(1.dp, if (serverMode == "FIREBASE") CyberPrimary else CyberSurfaceLight)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = "☁️ Firebase",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (serverMode == "FIREBASE") CyberPrimary else CyberMuted
+                                )
+                            }
+                        }
+
+                        // Nút chọn Máy Chủ Riêng (Node.js)
+                        Surface(
+                            modifier = Modifier
+                                .weight(1.2f)
+                                .clickable { viewModel.switchServerMode("CUSTOM_SERVER") },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (serverMode == "CUSTOM_SERVER") CyberSecondary.copy(alpha = 0.2f) else CyberBlack.copy(alpha = 0.5f),
+                            border = BorderStroke(1.dp, if (serverMode == "CUSTOM_SERVER") CyberSecondary else CyberSurfaceLight)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = "🖥️ Máy Chủ Riêng",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (serverMode == "CUSTOM_SERVER") CyberSecondary else CyberMuted
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // KHU VỰC CẤU HÌNH MÁY CHỦ RIÊNG (NẾU ĐANG CHỌN CUSTOM_SERVER)
+                AnimatedVisibility(visible = serverMode == "CUSTOM_SERVER") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(CyberBlack.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                            .border(1.dp, CyberSecondary.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "ĐỊA CHỈ REST API MÁY CHỦ (NODE.JS):",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = JetBrainsMonoFont,
+                            color = CyberSecondary
+                        )
+
+                        var inputUrl by remember(customServerUrl) { mutableStateOf(customServerUrl) }
+
+                        OutlinedTextField(
+                            value = inputUrl,
+                            onValueChange = {
+                                inputUrl = it
+                                viewModel.updateCustomServerUrl(it)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                fontFamily = JetBrainsMonoFont,
+                                fontSize = 12.sp,
+                                color = Color.White
+                            ),
+                            singleLine = true,
+                            placeholder = { Text("http://192.168.1.X:3000", fontSize = 11.sp, color = CyberMuted) },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = CyberSecondary,
+                                unfocusedBorderColor = CyberSurfaceLight,
+                                focusedContainerColor = CyberBlack,
+                                unfocusedContainerColor = CyberBlack
+                            ),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Web CMS: http://localhost:3000/admin",
+                                fontSize = 10.sp,
+                                color = CyberMuted,
+                                fontFamily = JetBrainsMonoFont
+                            )
+
+                            Button(
+                                onClick = { viewModel.pingCustomServer() },
+                                enabled = !isPinging,
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                if (isPinging) {
+                                    CircularProgressIndicator(modifier = Modifier.size(12.dp), color = CyberBlack, strokeWidth = 2.dp)
+                                } else {
+                                    Text("Kiểm tra (Ping)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CyberBlack)
+                                }
+                            }
+                        }
+
+                        // Phản hồi Ping Test
+                        if (pingMsg != null) {
+                            Text(
+                                text = pingMsg ?: "",
+                                fontSize = 11.sp,
+                                color = if (pingMsg?.contains("thành công") == true) CyberPrimary else CyberAccent,
+                                fontFamily = JetBrainsMonoFont
+                            )
+                        }
+                    }
+                }
 
                 // Thông báo trạng thái xuất bản
                 AnimatedVisibility(visible = publishMsg != null) {
@@ -434,7 +576,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Nút Kiểm tra cập nhật OTA
+                    // Nút Tải OTA (Đồng bộ bài học)
                     OutlinedButton(
                         onClick = { viewModel.syncCurriculum(currentLang) },
                         enabled = !isSyncing && !isPublishing,
@@ -449,38 +591,40 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Tải OTA", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (serverMode == "CUSTOM_SERVER") "Kéo từ Máy Chủ" else "Tải OTA", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
 
                     // Nút Xuất bản lên Cloud
-                    Button(
-                        onClick = { showPublishConfirm = true },
-                        enabled = !isPublishing,
-                        modifier = Modifier.weight(1.3f),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary)
-                    ) {
-                        if (isPublishing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = CyberBlack,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Upload,
-                                contentDescription = "Publish",
-                                tint = CyberBlack,
-                                modifier = Modifier.size(16.dp)
+                    if (serverMode == "FIREBASE") {
+                        Button(
+                            onClick = { showPublishConfirm = true },
+                            enabled = !isPublishing,
+                            modifier = Modifier.weight(1.3f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary)
+                        ) {
+                            if (isPublishing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    color = CyberBlack,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Upload,
+                                    contentDescription = "Publish",
+                                    tint = CyberBlack,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isPublishing) "Đang đẩy..." else "Đẩy Lên Cloud",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = CyberBlack
                             )
                         }
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (isPublishing) "Đang đẩy..." else "Đẩy Lên Cloud",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = CyberBlack
-                        )
                     }
                 }
             }

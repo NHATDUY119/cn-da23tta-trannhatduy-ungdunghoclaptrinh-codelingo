@@ -83,6 +83,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var adminPublishMessage by mutableStateOf<String?>(null)
         private set
 
+    /** Chế độ máy chủ hiện tại: "FIREBASE" hoặc "CUSTOM_SERVER" */
+    var serverMode by mutableStateOf(curriculumRepo.getServerMode())
+        private set
+
+    /** URL máy chủ riêng (Node.js Express REST API) */
+    var customServerUrl by mutableStateOf(curriculumRepo.getCustomServerUrl())
+        private set
+
+    /** Trạng thái đang Ping kiểm tra kết nối tới Máy Chủ Riêng */
+    var isPingingServer by mutableStateOf(false)
+        private set
+
+    /** Thông điệp phản hồi từ Ping Test */
+    var serverPingMessage by mutableStateOf<String?>(null)
+        private set
+
     /** Luồng trạng thái người dùng Firebase Authentication */
     val currentUser = authRepo.currentUserFlow
 
@@ -131,7 +147,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
                 // Đồng bộ giáo trình OTA (Smart Check: chỉ tải khi có bản mới)
                 val lang = userProgress.value?.currentLanguage ?: "Python"
-                val curriculumResult = curriculumRepo.syncCurriculumWithCloud(lang)
+                val curriculumResult = if (serverMode == "CUSTOM_SERVER") {
+                    curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, lang)
+                } else {
+                    curriculumRepo.syncCurriculumWithCloud(lang)
+                }
                 if (curriculumResult.hasUpdate) {
                     refreshCurriculum(lang)
                 }
@@ -139,7 +159,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 syncMessage = if (curriculumResult.hasUpdate) {
                     curriculumResult.message
                 } else {
-                    "Đã đồng bộ đám mây!"
+                    "Đã đồng bộ dữ liệu!"
                 }
                 onComplete?.invoke(true)
             } catch (e: Exception) {
@@ -154,13 +174,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Đồng bộ riêng giáo trình từ Cloud Firestore (OTA Update).
+     * Đồng bộ riêng giáo trình (Hỗ trợ cả Firebase lẫn Custom Server).
      */
     fun syncCurriculum(language: String) {
         viewModelScope.launch {
             isSyncingCloud = true
             try {
-                val result = curriculumRepo.syncCurriculumWithCloud(language)
+                val result = if (serverMode == "CUSTOM_SERVER") {
+                    curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, language)
+                } else {
+                    curriculumRepo.syncCurriculumWithCloud(language)
+                }
                 if (result.hasUpdate) {
                     refreshCurriculum(language)
                 }
@@ -171,6 +195,34 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 isSyncingCloud = false
                 delay(3500)
                 syncMessage = null
+            }
+        }
+    }
+
+    /** Chuyển đổi giữa chế độ Firebase Cloud và Máy Chủ Riêng */
+    fun switchServerMode(mode: String) {
+        serverMode = mode
+        curriculumRepo.setServerMode(mode)
+    }
+
+    /** Cập nhật URL máy chủ riêng */
+    fun updateCustomServerUrl(url: String) {
+        customServerUrl = url
+        curriculumRepo.setCustomServerUrl(url)
+    }
+
+    /** Kiểm tra kết nối tới Máy Chủ Riêng (Ping Test) */
+    fun pingCustomServer() {
+        viewModelScope.launch {
+            isPingingServer = true
+            serverPingMessage = "Đang kiểm tra kết nối tới máy chủ..."
+            try {
+                val (success, msg) = curriculumRepo.pingServer(customServerUrl)
+                serverPingMessage = msg
+            } catch (e: Exception) {
+                serverPingMessage = "Lỗi: ${e.localizedMessage} 🔴"
+            } finally {
+                isPingingServer = false
             }
         }
     }

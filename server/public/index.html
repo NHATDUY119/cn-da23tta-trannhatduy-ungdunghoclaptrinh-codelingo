@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeLingo CMS - Hệ Thống Quản Trị Giáo Trình Đám Mây</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Nền hiệu ứng Cyber Mesh -->
+  <div class="cyber-grid"></div>
+
+  <!-- Header chính -->
+  <header class="navbar">
+    <div class="nav-left">
+      <div class="brand-logo">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">CODELINGO</span>
+        <span class="badge-cms">ADMIN CMS</span>
+      </div>
+    </div>
+    <div class="nav-center">
+      <div class="server-status" id="serverStatusBadge">
+        <span class="status-dot"></span>
+        <span class="status-text">SERVER: ONLINE (PORT 3000)</span>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="live-clock" id="liveClock">00:00:00</div>
+      <button class="btn-publish-main" id="btnPublishTop" onclick="saveAndPublish()">
+        <span class="btn-icon">🚀</span>
+        <span>XUẤT BẢN LÊN CLOUD</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SECTION 1: DASHBOARD STATS OVERVIEW -->
+    <section class="stats-grid">
+      <!-- Card Python -->
+      <div class="stat-card" id="cardPython">
+        <div class="card-header">
+          <span class="lang-icon">🐍</span>
+          <div>
+            <h3>GIÁO TRÌNH PYTHON</h3>
+            <p class="subtitle">Ngôn ngữ mặc định</p>
+          </div>
+          <span class="version-badge" id="pyVersionBadge">v1</span>
+        </div>
+        <div class="card-body">
+          <div class="stat-item">
+            <span class="stat-num" id="pyChaptersCount">0</span>
+            <span class="stat-label">Chương học</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" id="pyLessonsCount">0</span>
+            <span class="stat-label">Bài học</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" id="pyQuestionsCount">0</span>
+            <span class="stat-label">Câu hỏi</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card C -->
+      <div class="stat-card" id="cardC">
+        <div class="card-header">
+          <span class="lang-icon">⚡</span>
+          <div>
+            <h3>GIÁO TRÌNH C</h3>
+            <p class="subtitle">Lập trình hệ thống</p>
+          </div>
+          <span class="version-badge" id="cVersionBadge">v1</span>
+        </div>
+        <div class="card-body">
+          <div class="stat-item">
+            <span class="stat-num" id="cChaptersCount">0</span>
+            <span class="stat-label">Chương học</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" id="cLessonsCount">0</span>
+            <span class="stat-label">Bài học</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" id="cQuestionsCount">0</span>
+            <span class="stat-label">Câu hỏi</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Kết nối App Di Động -->
+      <div class="stat-card connection-card">
+        <div class="card-header">
+          <span class="lang-icon">📱</span>
+          <div>
+            <h3>KẾT NỐI APP ANDROID</h3>
+            <p class="subtitle">Địa chỉ máy chủ cục bộ</p>
+          </div>
+        </div>
+        <div class="connection-body">
+          <div class="ip-display">
+            <span class="ip-label">Địa chỉ IP Laptop:</span>
+            <code class="ip-code" id="serverIpAddress">http://127.0.0.1:3000</code>
+          </div>
+          <p class="ip-hint">Nhập địa chỉ trên vào mục <strong>Cài đặt ➜ Máy Chủ Riêng</strong> trên app điện thoại để đồng bộ OTA.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: CURRICULUM EDITOR WORKSPACE -->
+    <section class="editor-workspace">
+      <!-- Thanh chuyển Tab Ngôn ngữ -->
+      <div class="workspace-header">
+        <div class="lang-tabs">
+          <button class="tab-btn active" id="tabPython" onclick="switchLanguage('python')">
+            <span>🐍 Python 3</span>
+          </button>
+          <button class="tab-btn" id="tabC" onclick="switchLanguage('c')">
+            <span>⚡ C Programming</span>
+          </button>
+        </div>
+        <div class="workspace-actions">
+          <span class="unsaved-indicator" id="unsavedIndicator">● Chưa có thay đổi</span>
+          <button class="btn-action btn-add-chapter" onclick="openAddChapterModal()">
+            <span>➕ Thêm Chương Mới</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bố cục 2 Cột: Sidebar Cây Bài Học & Khung Soạn Thảo Câu Hỏi -->
+      <div class="editor-layout">
+        <!-- CỘT TRÁI: DANH SÁCH CHƯƠNG & BÀI HỌC -->
+        <aside class="sidebar-tree">
+          <div class="tree-header">
+            <h4>DANH SÁCH BÀI HỌC</h4>
+            <span class="tree-count" id="treeLessonCount">0 bài</span>
+          </div>
+          <div class="tree-list" id="curriculumTree">
+            <!-- Danh sách chương & bài học được render bằng JavaScript -->
+          </div>
+        </aside>
+
+        <!-- CỘT PHẢI: CHI TIẾT BÀI HỌC & SOẠN THẢO CÂU HỎI -->
+        <div class="editor-main">
+          <!-- Header của bài học đang chọn -->
+          <div class="lesson-meta-box" id="lessonMetaBox">
+            <div class="meta-header">
+              <div>
+                <span class="meta-sub" id="currentChapterSubtitle">Chương 1</span>
+                <h2 class="meta-title" id="currentLessonTitle">Chọn một bài học từ danh sách bên trái</h2>
+              </div>
+              <div class="meta-actions" id="lessonActions" style="display: none;">
+                <button class="btn-action btn-add-question" onclick="addNewQuestion()">
+                  <span>➕ Thêm Câu Hỏi Mới</span>
+                </button>
+              </div>
+            </div>
+            <p class="meta-desc" id="currentLessonDesc">Chọn bài học để xem trước và chỉnh sửa câu hỏi trắc nghiệm, code mẫu hoặc đáp án đúng.</p>
+          </div>
+
+          <!-- Danh sách câu hỏi trong bài học -->
+          <div class="questions-container" id="questionsContainer">
+            <div class="empty-state">
+              <span class="empty-icon">📂</span>
+              <p>Vui lòng chọn một bài học ở danh sách bên trái để bắt đầu chỉnh sửa</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL THÊM CHƯƠNG MỚI -->
+  <div class="modal-overlay" id="addChapterModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>THÊM CHƯƠNG MỚI</h3>
+        <button class="modal-close" onclick="closeModal('addChapterModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>Mã ID Chương (Ví dụ: py_ch5)</label>
+        <input type="text" id="newChapterId" placeholder="py_chX">
+        <label>Tiêu đề chương</label>
+        <input type="text" id="newChapterTitle" placeholder="Chương X: Lập trình Hướng đối tượng">
+        <label>Mô tả phụ</label>
+        <input type="text" id="newChapterSubtitle" placeholder="OOP, Class & Objects">
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('addChapterModal')">Hủy</button>
+        <button class="btn-primary" onclick="confirmAddChapter()">Tạo Chương</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST THÔNG BÁO -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

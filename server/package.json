@@ -1,0 +1,17 @@
+{
+  "name": "codelingo-server",
+  "version": "1.0.0",
+  "description": "CodeLingo Custom REST API Server & Web Admin CMS",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["codelingo", "api", "cms", "edtech"],
+  "author": "CodeLingo Team",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

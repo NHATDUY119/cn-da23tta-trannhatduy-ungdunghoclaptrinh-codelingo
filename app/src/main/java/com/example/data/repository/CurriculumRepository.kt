@@ -278,4 +278,122 @@ class CurriculumRepository(
         setLocalVersion(language, 1)
         return if (file.exists()) file.delete() else true
     }
+
+    // ╔══════════════════════════════════════════════════════════════════════╗
+    // ║            MÁY CHỦ RIÊNG (CUSTOM NODE.JS SERVER REST API)            ║
+    // ╚══════════════════════════════════════════════════════════════════════╝
+
+    /** Lấy chế độ máy chủ hiện tại: "FIREBASE" hoặc "CUSTOM_SERVER" */
+    fun getServerMode(): String {
+        return prefs.getString("server_mode", "FIREBASE") ?: "FIREBASE"
+    }
+
+    /** Đổi chế độ máy chủ */
+    fun setServerMode(mode: String) {
+        prefs.edit().putString("server_mode", mode).apply()
+    }
+
+    /** Lấy địa chỉ máy chủ riêng đã lưu */
+    fun getCustomServerUrl(): String {
+        return prefs.getString("custom_server_url", "http://192.168.0.105:3000") ?: "http://192.168.0.105:3000"
+    }
+
+    /** Lưu địa chỉ máy chủ riêng */
+    fun setCustomServerUrl(url: String) {
+        prefs.edit().putString("custom_server_url", url).apply()
+    }
+
+    /** Kiểm tra kết nối tới Máy Chủ Riêng (Ping Test) */
+    suspend fun pingServer(baseUrl: String): Pair<Boolean, String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val cleanUrl = baseUrl.trim().removeSuffix("/")
+        try {
+            val url = java.net.URL("$cleanUrl/api/status")
+            val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 4000
+                readTimeout = 4000
+                requestMethod = "GET"
+            }
+            if (conn.responseCode == 200) {
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                val obj = org.json.JSONObject(body)
+                val appName = obj.optString("appName", "CodeLingo Server")
+                val port = obj.optInt("port", 3000)
+                Pair(true, "Kết nối thành công! [$appName - Port $port] 🟢")
+            } else {
+                Pair(false, "Máy chủ phản hồi HTTP ${conn.responseCode} 🔴")
+            }
+        } catch (e: Exception) {
+            Pair(false, "Không thể kết nối ($cleanUrl): ${e.localizedMessage} 🔴")
+        }
+    }
+
+    /**
+     * Đồng bộ giáo trình từ Máy Chủ Riêng (Node.js Express REST API).
+     */
+    suspend fun syncCurriculumWithCustomServer(baseUrl: String, language: String): CurriculumSyncResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val langKey = language.lowercase().trim()
+        val localVersion = getLocalVersion(langKey)
+        val cleanUrl = baseUrl.trim().removeSuffix("/")
+
+        try {
+            // [1] Kiểm tra nhanh version
+            val versionUrl = java.net.URL("$cleanUrl/api/curriculum/$langKey/version")
+            val conn = (versionUrl.openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 5000
+                readTimeout = 5000
+                requestMethod = "GET"
+            }
+
+            if (conn.responseCode != 200) {
+                return@withContext CurriculumSyncResult(false, localVersion, "Máy chủ phản hồi lỗi: HTTP ${conn.responseCode}")
+            }
+
+            val versionJson = conn.inputStream.bufferedReader().use { it.readText() }
+            val remoteVersion = org.json.JSONObject(versionJson).optInt("version", localVersion)
+
+            if (remoteVersion > localVersion) {
+                // [2] Tải toàn bộ danh sách bài học mới
+                val fullUrl = java.net.URL("$cleanUrl/api/curriculum/$langKey")
+                val fullConn = (fullUrl.openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    requestMethod = "GET"
+                }
+
+                if (fullConn.responseCode == 200) {
+                    val fullJson = fullConn.inputStream.bufferedReader().use { it.readText() }
+                    val rootObj = org.json.JSONObject(fullJson)
+                    val chaptersArray = rootObj.optJSONArray("chapters")
+
+                    if (chaptersArray != null) {
+                        val chaptersJson = chaptersArray.toString()
+                        val parsed = chapterListAdapter.fromJson(chaptersJson)
+                        if (!parsed.isNullOrEmpty()) {
+                            getCacheFile(langKey).writeText(chaptersJson)
+                            setLocalVersion(langKey, remoteVersion)
+                            return@withContext CurriculumSyncResult(
+                                hasUpdate = true,
+                                newVersion = remoteVersion,
+                                message = "Đã cập nhật $language lên v$remoteVersion từ Máy Chủ Riêng! 🚀"
+                            )
+                        }
+                    }
+                }
+                CurriculumSyncResult(false, localVersion, "Dữ liệu máy chủ không đúng định dạng")
+            } else {
+                CurriculumSyncResult(
+                    hasUpdate = false,
+                    newVersion = localVersion,
+                    message = "Giáo trình $language đã là bản mới nhất (v$localVersion)"
+                )
+            }
+        } catch (e: Exception) {
+            Log.e(tag, "Lỗi kết nối tới Máy chủ riêng: ${e.localizedMessage}")
+            CurriculumSyncResult(
+                hasUpdate = false,
+                newVersion = localVersion,
+                message = "Lỗi kết nối máy chủ: ${e.localizedMessage}"
+            )
+        }
+    }
 }
