@@ -6,9 +6,6 @@ import android.util.Log
 import com.example.data.Chapter
 import com.example.data.LessonData
 import com.example.utils.LessonAssetLoader
-import com.example.utils.awaitTask
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -19,18 +16,14 @@ import java.io.File
 // MÔ TẢ: Quản lý Giáo Trình Đám Mây Động (Remote Dynamic Curriculum & OTA Updates).
 //
 // KIẾN TRÚC 3 TẦNG (3-Tier Offline-First Content Delivery):
-//   1. Tầng 1 (Cloud): Cloud Firestore `curriculum/{language}` (Document chứa version & chaptersJson).
+//   1. Tầng 1 (Custom Server): Node.js REST API `/api/curriculum/{language}`
 //   2. Tầng 2 (Local Cache): `filesDir/curriculum/{language}_cache.json` (bộ nhớ trong thiết bị).
 //   3. Tầng 3 (Fallback APK Assets): `assets/lessons/{language}_lessons.json` (đóng gói sẵn trong APK).
-//
-// ĐẶC ĐIỂM KỸ THUẬT:
-//   - Tối ưu 99% chi phí Firestore: Chỉ so sánh trường `version`, chỉ tải về khi `remoteVersion > localVersion`.
-//   - Hỗ trợ Offline 100%: Mất mạng vẫn học bình thường từ local cache.
-//   - Admin CMS Publishing: Cho phép đẩy nội dung mới lên đám mây trực tiếp.
+// KIẾN TRÚC 3 TẦNG: Đồng bộ giáo trình OTA qua Node.js REST API Server 100%
 // ============================================================================
 
 /**
- * Kết quả đồng bộ giáo trình từ Cloud Firestore.
+ * Kết quả đồng bộ giáo trình từ Máy chủ riêng.
  */
 data class CurriculumSyncResult(
     val hasUpdate: Boolean,
@@ -39,20 +32,9 @@ data class CurriculumSyncResult(
 )
 
 class CurriculumRepository(
-    private val context: Context,
-    private val firestoreInstance: FirebaseFirestore? = null
+    private val context: Context
 ) {
     private val tag = "CurriculumRepo"
-
-    private val firestore: FirebaseFirestore? by lazy {
-        if (firestoreInstance != null) return@lazy firestoreInstance
-        try {
-            FirebaseFirestore.getInstance()
-        } catch (e: Exception) {
-            Log.w(tag, "Không thể khởi tạo FirebaseFirestore: ${e.localizedMessage}")
-            null
-        }
-    }
 
     private val moshi: Moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())
@@ -137,124 +119,10 @@ class CurriculumRepository(
     }
 
     /**
-     * Đồng bộ giáo trình từ Cloud Firestore (Smart OTA Sync).
-     * Chỉ tải về khi `remoteVersion > localVersion`, tiết kiệm 99% chi phí mạng và Firestore Quota.
+     * Đồng bộ giáo trình từ Máy chủ (Backward Compatibility Alias)
      */
     suspend fun syncCurriculumWithCloud(language: String): CurriculumSyncResult {
-        val fs = firestore
-            ?: return CurriculumSyncResult(false, getLocalVersion(language), "Firestore không khả dụng")
-
-        val langKey = language.lowercase().trim()
-        val localVersion = getLocalVersion(langKey)
-
-        return try {
-            val docRef = fs.collection("curriculum").document(langKey)
-            val snapshot = docRef.get().awaitTask()
-
-            if (!snapshot.exists()) {
-                return CurriculumSyncResult(false, localVersion, "Chưa có giáo trình đám mây cho $language")
-            }
-
-            val remoteVersion = snapshot.getLong("version")?.toInt() ?: localVersion
-
-            if (remoteVersion > localVersion) {
-                val chaptersJson = snapshot.getString("chaptersJson")
-                if (!chaptersJson.isNullOrBlank()) {
-                    val parsed = chapterListAdapter.fromJson(chaptersJson)
-                    if (!parsed.isNullOrEmpty()) {
-                        // Ghi đè vào cache cục bộ
-                        getCacheFile(langKey).writeText(chaptersJson)
-                        setLocalVersion(langKey, remoteVersion)
-                        Log.i(tag, "Đã cập nhật OTA giáo trình $language từ v$localVersion lên v$remoteVersion")
-                        return CurriculumSyncResult(
-                            hasUpdate = true,
-                            newVersion = remoteVersion,
-                            message = "Đã cập nhật giáo trình $language lên phiên bản mới nhất v$remoteVersion! 🎉"
-                        )
-                    }
-                }
-                CurriculumSyncResult(false, localVersion, "Dữ liệu giáo trình trên đám mây không đúng định dạng")
-            } else {
-                CurriculumSyncResult(
-                    hasUpdate = false,
-                    newVersion = localVersion,
-                    message = "Giáo trình $language đã là phiên bản mới nhất (v$localVersion)"
-                )
-            }
-        } catch (e: Exception) {
-            Log.e(tag, "Lỗi đồng bộ giáo trình từ đám mây", e)
-            CurriculumSyncResult(
-                hasUpdate = false,
-                newVersion = localVersion,
-                message = "Lỗi tải giáo trình đám mây: ${e.localizedMessage}"
-            )
-        }
-    }
-
-    /**
-     * Đẩy giáo trình lên Cloud Firestore (Admin CMS Publish).
-     * Tự động tăng số phiên bản `version` lên +1 và lưu đè lên document `curriculum/{language}`.
-     *
-     * @param language Tên ngôn ngữ ("Python" hoặc "C")
-     * @param customJson Chuỗi JSON giáo trình tùy chọn (nếu null sẽ lấy file JSON asset hiện tại)
-     * @return Phiên bản mới sau khi xuất bản
-     */
-    suspend fun publishCurriculumToCloud(language: String, customJson: String? = null): Int {
-        val fs = firestore ?: throw IllegalStateException("Firebase Firestore chưa sẵn sàng!")
-        val langKey = language.lowercase().trim()
-        val localVersion = getLocalVersion(langKey)
-
-        // 1. Lấy dữ liệu JSON để tải lên
-        val jsonToUpload = if (!customJson.isNullOrBlank()) {
-            customJson
-        } else {
-            val assetFileName = if (langKey == "c") "lessons/c_lessons.json" else "lessons/python_lessons.json"
-            try {
-                context.assets.open(assetFileName).bufferedReader().use { it.readText() }
-            } catch (e: Exception) {
-                val cacheFile = getCacheFile(langKey)
-                if (cacheFile.exists() && cacheFile.length() > 0) {
-                    cacheFile.readText()
-                } else {
-                    val fallback = if (langKey == "c") LessonData.cChapters else LessonData.pythonChapters
-                    chapterListAdapter.toJson(fallback)
-                }
-            }
-        }
-
-        // 2. Kiểm tra tính hợp lệ của cú pháp JSON
-        val validated = chapterListAdapter.fromJson(jsonToUpload)
-        if (validated.isNullOrEmpty()) {
-            throw IllegalArgumentException("Dữ liệu giáo trình không hợp lệ hoặc rỗng!")
-        }
-
-        // 3. Đọc phiên bản Cloud hiện tại để xác định nextVersion
-        val docRef = fs.collection("curriculum").document(langKey)
-        val currentRemoteVersion = try {
-            val snapshot = docRef.get().awaitTask()
-            snapshot.getLong("version")?.toInt() ?: localVersion
-        } catch (e: Exception) {
-            localVersion
-        }
-
-        val nextVersion = maxOf(currentRemoteVersion, localVersion) + 1
-
-        // 4. Đẩy payload lên Cloud Firestore
-        val payload = mapOf(
-            "version" to nextVersion,
-            "language" to language,
-            "updatedAt" to System.currentTimeMillis(),
-            "chaptersJson" to jsonToUpload
-        )
-
-        docRef.set(payload, SetOptions.merge()).awaitTask()
-
-        // 5. Cập nhật ngay bản cache và version cục bộ cho thiết bị Admin
-        getCacheFile(langKey).writeText(jsonToUpload)
-        setLocalVersion(langKey, nextVersion)
-
-        Log.i(tag, "Admin đã xuất bản thành công giáo trình $language lên Cloud Firestore phiên bản v$nextVersion")
-        return nextVersion
+        return syncCurriculumWithCustomServer(getCustomServerUrl(), language)
     }
 
     /** Tiện ích parse JSON thành danh sách Chapter */
@@ -283,9 +151,9 @@ class CurriculumRepository(
     // ║            MÁY CHỦ RIÊNG (CUSTOM NODE.JS SERVER REST API)            ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
-    /** Lấy chế độ máy chủ hiện tại: "FIREBASE" hoặc "CUSTOM_SERVER" */
+    /** Lấy chế độ máy chủ hiện tại */
     fun getServerMode(): String {
-        return prefs.getString("server_mode", "FIREBASE") ?: "FIREBASE"
+        return prefs.getString("server_mode", "CUSTOM_SERVER") ?: "CUSTOM_SERVER"
     }
 
     /** Đổi chế độ máy chủ */
@@ -295,7 +163,7 @@ class CurriculumRepository(
 
     /** Lấy địa chỉ máy chủ riêng đã lưu */
     fun getCustomServerUrl(): String {
-        return prefs.getString("custom_server_url", "http://192.168.0.105:3000") ?: "http://192.168.0.105:3000"
+        return prefs.getString("custom_server_url", "http://10.0.2.2:3000") ?: "http://10.0.2.2:3000"
     }
 
     /** Lưu địa chỉ máy chủ riêng */
@@ -328,7 +196,7 @@ class CurriculumRepository(
     }
 
     /**
-     * Đồng bộ giáo trình từ Máy Chủ Riêng (Node.js Express REST API).
+     * Đồng bộ giáo trình từ Máy Chủ Riêng (Node.js Express REST API & PostgreSQL).
      */
     suspend fun syncCurriculumWithCustomServer(baseUrl: String, language: String): CurriculumSyncResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val langKey = language.lowercase().trim()
@@ -345,7 +213,7 @@ class CurriculumRepository(
             }
 
             if (conn.responseCode != 200) {
-                return@withContext CurriculumSyncResult(false, localVersion, "Máy chủ phản hồi lỗi: HTTP ${conn.responseCode}")
+                return@withContext CurriculumSyncResult(false, localVersion, "Máy chủ phản hồi: HTTP ${conn.responseCode}")
             }
 
             val versionJson = conn.inputStream.bufferedReader().use { it.readText() }

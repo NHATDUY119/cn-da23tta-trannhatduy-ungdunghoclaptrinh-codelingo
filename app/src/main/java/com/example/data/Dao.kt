@@ -102,6 +102,9 @@ interface MistakeDao {
     @Query("SELECT * FROM mistakes ORDER BY timestampAdded DESC")
     fun getAllMistakesFlow(): Flow<List<MistakeEntity>>
 
+    @Query("SELECT * FROM mistakes ORDER BY timestampAdded DESC")
+    suspend fun getAllMistakesDirect(): List<MistakeEntity>
+
     /**
      * Thêm 1 câu hỏi sai vào Sổ lỗi.
      * REPLACE: Nếu questionId đã tồn tại → ghi đè (tránh trùng lặp).

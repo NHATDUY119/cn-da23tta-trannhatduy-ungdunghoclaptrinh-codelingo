@@ -1,65 +1,105 @@
 package com.example.data.repository
 
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.UserProfileChangeRequest
+import android.content.Context
+import android.content.SharedPreferences
+import android.util.Log
+import com.example.data.AppUser
+import com.example.data.api.ApiClient
+import com.example.data.api.LoginRequest
+import com.example.data.api.RegisterRequest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 // ============================================================================
 // FILE: AuthRepository.kt
-// MÔ TẢ: Repository quản lý Xác thực Người Dùng (Firebase Authentication).
-//
-// Hỗ trợ:
-// 1. Đăng ký tài khoản mới bằng Email + Password + Display Name.
-// 2. Đăng nhập tài khoản Email + Password truyền thống.
-// 3. Đăng nhập Ẩn danh (Guest Mode / Trải nghiệm ngay).
-// 4. Đăng xuất tài khoản an toàn.
+//        KIẾN TRÚC 3 TẦNG: Xác thực trực tiếp qua Node.js REST API & Session SharedPreferences
 // ============================================================================
-class AuthRepository(
-    private val auth: FirebaseAuth? = try { FirebaseAuth.getInstance() } catch (e: Exception) { null }
-) {
+class AuthRepository(private val context: Context? = null) {
 
-    private val _currentUserFlow = MutableStateFlow<FirebaseUser?>(auth?.currentUser)
-    val currentUserFlow: StateFlow<FirebaseUser?> = _currentUserFlow.asStateFlow()
+    private val tag = "AuthRepository"
+    private val prefs: SharedPreferences? by lazy {
+        context?.getSharedPreferences("auth_session_prefs", Context.MODE_PRIVATE)
+    }
+
+    private val _currentUserFlow = MutableStateFlow<AppUser?>(null)
+    val currentUserFlow: StateFlow<AppUser?> = _currentUserFlow.asStateFlow()
 
     init {
-        auth?.addAuthStateListener { firebaseAuth ->
-            _currentUserFlow.value = firebaseAuth.currentUser
+        // Phục hồi phiên làm việc từ SharedPreferences hoặc Token
+        restoreSession()
+    }
+
+    private fun restoreSession() {
+        val p = prefs ?: return
+        val savedUid = p.getString("user_uid", null)
+        val savedEmail = p.getString("user_email", null)
+        val savedName = p.getString("user_name", null)
+        val isAnon = p.getBoolean("user_is_anon", false)
+
+        if (!savedUid.isNullOrBlank()) {
+            _currentUserFlow.value = AppUser(
+                uid = savedUid,
+                email = savedEmail,
+                displayName = savedName,
+                isAnonymous = isAnon
+            )
         }
     }
 
+    private fun saveSession(user: AppUser?) {
+        val p = prefs ?: return
+        if (user != null) {
+            p.edit()
+                .putString("user_uid", user.uid)
+                .putString("user_email", user.email)
+                .putString("user_name", user.displayName)
+                .putBoolean("user_is_anon", user.isAnonymous)
+                .apply()
+        } else {
+            p.edit().clear().apply()
+        }
+        _currentUserFlow.value = user
+    }
+
     /** Kiểm tra xem người dùng đã đăng nhập chưa (Email hoặc Guest) */
-    fun isUserLoggedIn(): Boolean = auth?.currentUser != null
+    fun isUserLoggedIn(): Boolean = _currentUserFlow.value != null
 
     /** Kiểm tra người dùng có phải là tài khoản Ẩn danh (Guest) hay không */
-    fun isGuestUser(): Boolean = auth?.currentUser?.isAnonymous == true
+    fun isGuestUser(): Boolean = _currentUserFlow.value?.isAnonymous == true
 
     /** Lấy UID của người dùng hiện tại */
-    fun getCurrentUserId(): String? = auth?.currentUser?.uid
+    fun getCurrentUserId(): String? = _currentUserFlow.value?.uid
 
     /** Lấy Email của người dùng hiện tại */
-    fun getCurrentUserEmail(): String? = auth?.currentUser?.email
+    fun getCurrentUserEmail(): String? = _currentUserFlow.value?.email
 
     /** Lấy tên hiển thị của người dùng */
     fun getUserDisplayName(): String {
-        val user = auth?.currentUser ?: return "Khách (Guest)"
+        val user = _currentUserFlow.value ?: return "Khách (Guest)"
         return when {
-            !user.displayName.isNullOrBlank() -> user.displayName!!
-            !user.email.isNullOrBlank() -> user.email!!.substringBefore("@")
+            !user.displayName.isNullOrBlank() -> user.displayName
+            !user.email.isNullOrBlank() -> user.email.substringBefore("@")
             user.isAnonymous -> "Khách (Guest)"
             else -> "Học viên CodeLingo"
         }
     }
 
-    /** Đăng ký tài khoản mới bằng Email + Password */
+    /** Đăng ký tài khoản mới bằng Email + Password lên Node.js REST API */
     suspend fun signUpWithEmail(
         email: String,
         pass: String,
         displayName: String,
         onResult: (Boolean, String?) -> Unit
     ) {
+        val ctx = context
+        if (ctx == null) {
+            onResult(false, "Lỗi ngữ cảnh ứng dụng (Context null)")
+            return
+        }
         if (email.isBlank() || pass.isBlank()) {
             onResult(false, "Vui lòng nhập đầy đủ Email và Mật khẩu")
             return
@@ -68,48 +108,42 @@ class AuthRepository(
             onResult(false, "Mật khẩu phải có ít nhất 6 ký tự")
             return
         }
-        if (auth == null) {
-            onResult(false, "Firebase Auth không khả dụng trong môi trường này")
-            return
-        }
 
         try {
-            auth.createUserWithEmailAndPassword(email.trim(), pass.trim())
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        val user = auth.currentUser
-                        if (displayName.isNotBlank() && user != null) {
-                            val profileUpdates = UserProfileChangeRequest.Builder()
-                                .setDisplayName(displayName.trim())
-                                .build()
-                            user.updateProfile(profileUpdates).addOnCompleteListener {
-                                _currentUserFlow.value = auth.currentUser
-                                onResult(true, null)
-                            }
-                        } else {
-                            _currentUserFlow.value = user
-                            onResult(true, null)
-                        }
-                    } else {
-                        val errMessage = when (task.exception?.message) {
-                            else -> task.exception?.localizedMessage ?: "Đăng ký thất bại"
-                        }
-                        onResult(false, errMessage)
-                    }
-                }
+            val apiService = ApiClient.getService(ctx)
+            val res = apiService.register(RegisterRequest(email.trim(), pass.trim(), displayName.trim()))
+
+            if (res.isSuccessful && res.body()?.success == true) {
+                val body = res.body()!!
+                ApiClient.setAuthToken(ctx, body.token)
+
+                val user = AppUser(
+                    uid = body.user?.id ?: "u_${System.currentTimeMillis()}",
+                    email = body.user?.email ?: email.trim(),
+                    displayName = body.user?.fullName ?: displayName.trim(),
+                    isAnonymous = false
+                )
+                saveSession(user)
+                onResult(true, null)
+            } else {
+                val errorMsg = res.body()?.error ?: res.body()?.message ?: "Đăng ký không thành công (HTTP ${res.code()})"
+                onResult(false, errorMsg)
+            }
         } catch (e: Exception) {
-            onResult(false, e.localizedMessage ?: "Lỗi hệ thống khi đăng ký")
+            Log.e(tag, "Lỗi đăng ký qua API", e)
+            onResult(false, "Không thể kết nối máy chủ REST API: ${e.localizedMessage}")
         }
     }
 
-    /** Đăng nhập bằng Email + Password */
+    /** Đăng nhập bằng Email + Password qua Node.js REST API */
     suspend fun signInWithEmail(
         email: String,
         pass: String,
         onResult: (Boolean, String?) -> Unit
     ) {
-        if (auth == null) {
-            onResult(false, "Firebase Auth không khả dụng trong môi trường này")
+        val ctx = context
+        if (ctx == null) {
+            onResult(false, "Lỗi ngữ cảnh ứng dụng (Context null)")
             return
         }
         if (email.isBlank() || pass.isBlank()) {
@@ -118,44 +152,51 @@ class AuthRepository(
         }
 
         try {
-            auth.signInWithEmailAndPassword(email.trim(), pass.trim())
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        _currentUserFlow.value = auth.currentUser
-                        onResult(true, null)
-                    } else {
-                        onResult(false, task.exception?.localizedMessage ?: "Sai email hoặc mật khẩu")
-                    }
-                }
+            val apiService = ApiClient.getService(ctx)
+            val res = apiService.login(LoginRequest(email.trim(), pass.trim()))
+
+            if (res.isSuccessful && res.body()?.success == true) {
+                val body = res.body()!!
+                ApiClient.setAuthToken(ctx, body.token)
+
+                val user = AppUser(
+                    uid = body.user?.id ?: "u_${System.currentTimeMillis()}",
+                    email = body.user?.email ?: email.trim(),
+                    displayName = body.user?.fullName ?: email.substringBefore("@"),
+                    isAnonymous = false
+                )
+                saveSession(user)
+                onResult(true, null)
+            } else {
+                val errorMsg = res.body()?.error ?: "Sai email hoặc mật khẩu"
+                onResult(false, errorMsg)
+            }
         } catch (e: Exception) {
-            onResult(false, e.localizedMessage ?: "Lỗi hệ thống khi đăng nhập")
+            Log.e(tag, "Lỗi đăng nhập qua API", e)
+            onResult(false, "Không thể kết nối máy chủ REST API: ${e.localizedMessage}")
         }
     }
 
     /** Đăng nhập ẩn danh (Trải nghiệm ngay / Guest Mode) */
     suspend fun signInAnonymously(onResult: (Boolean, String?) -> Unit) {
-        if (auth == null) {
-            onResult(false, "Firebase Auth không có sẵn trong môi trường thử nghiệm")
-            return
+        val guestUser = AppUser(
+            uid = "guest_${System.currentTimeMillis()}",
+            email = null,
+            displayName = "Khách (Guest)",
+            isAnonymous = true
+        )
+        saveSession(guestUser)
+        if (context != null) {
+            ApiClient.setAuthToken(context, null)
         }
-        try {
-            auth.signInAnonymously()
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        _currentUserFlow.value = auth.currentUser
-                        onResult(true, null)
-                    } else {
-                        onResult(false, task.exception?.localizedMessage ?: "Đăng nhập ẩn danh thất bại")
-                    }
-                }
-        } catch (e: Exception) {
-            onResult(false, e.localizedMessage ?: "Lỗi kết nối Authentication")
-        }
+        onResult(true, null)
     }
 
     /** Đăng xuất tài khoản */
     fun signOut() {
-        auth?.signOut()
-        _currentUserFlow.value = null
+        if (context != null) {
+            ApiClient.setAuthToken(context, null)
+        }
+        saveSession(null)
     }
 }

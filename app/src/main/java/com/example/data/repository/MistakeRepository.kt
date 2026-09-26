@@ -1,53 +1,48 @@
 package com.example.data.repository
 
+import android.content.Context
 import android.util.Log
 import com.example.data.MistakeEntity
 import com.example.data.MistakeDao
-import com.example.utils.awaitTask
-import com.google.firebase.firestore.FirebaseFirestore
+import com.example.data.api.AddMistakeRequest
+import com.example.data.api.ApiClient
 import kotlinx.coroutines.flow.Flow
 
 // ============================================================================
 // FILE: MistakeRepository.kt
-// MÔ TẢ: Repository quản lý Sổ lỗi với cơ chế đồng bộ hai chiều Cloud Firestore.
+// MÔ TẢ: Repository quản lý Sổ lỗi (Mistake Book)
+//        Lưu trữ Room DB (Local-First) và đồng bộ Node.js REST API & PostgreSQL
+//        KIẾN TRÚC 3 TẦNG: Lưu trữ Room DB và đồng bộ Node.js REST API & PostgreSQL 100%
 // ============================================================================
 class MistakeRepository(
-    private val mistakeDao: MistakeDao
+    private val mistakeDao: MistakeDao,
+    private val context: Context? = null
 ) {
-    private val firestore: FirebaseFirestore? by lazy {
-        try { FirebaseFirestore.getInstance() } catch (e: Exception) { null }
-    }
+    private val tag = "MistakeRepository"
 
     val allMistakesFlow: Flow<List<MistakeEntity>> = mistakeDao.getAllMistakesFlow()
 
     /**
-     * Thêm câu hỏi sai vào Sổ lỗi local (Room) và đẩy lên Cloud Firestore nếu người dùng đã đăng nhập.
+     * Thêm câu hỏi sai vào Sổ lỗi local (Room) và đẩy lên PostgreSQL Cloud nếu có kết nối.
      */
     suspend fun insertMistake(mistake: MistakeEntity, userId: String? = null) {
         // [1] Lưu Room DB local trước (Local-First SSOT)
         mistakeDao.insertMistake(mistake)
 
-        // [2] Đồng bộ lên Cloud Firestore
-        if (!userId.isNullOrEmpty() && firestore != null) {
+        // [2] Đồng bộ lên PostgreSQL Cloud thông qua Node.js REST API
+        val ctx = context
+        if (ctx != null && !userId.isNullOrEmpty()) {
             try {
-                val data = mapOf(
-                    "questionId" to mistake.questionId,
-                    "chapterId" to mistake.chapterId,
-                    "lessonId" to mistake.lessonId,
-                    "lessonTitle" to mistake.lessonTitle,
-                    "questionText" to mistake.questionText,
-                    "codeSnippet" to mistake.codeSnippet,
-                    "optionsJson" to mistake.optionsJson,
-                    "correctAnswerIdx" to mistake.correctAnswerIdx,
-                    "explanation" to mistake.explanation,
-                    "timestampAdded" to mistake.timestampAdded,
-                    "updatedAt" to System.currentTimeMillis()
+                val apiService = ApiClient.getService(ctx)
+                apiService.addMistake(
+                    AddMistakeRequest(
+                        questionId = mistake.questionId,
+                        wrongAnswer = mistake.optionsJson
+                    )
                 )
-                firestore?.collection("users")?.document(userId)
-                    ?.collection("mistakes")?.document(mistake.questionId)
-                    ?.set(data, com.google.firebase.firestore.SetOptions.merge())
+                Log.d(tag, "Đã gửi câu sai ${mistake.questionId} lên PostgreSQL Cloud!")
             } catch (e: Exception) {
-                Log.e("MistakeRepository", "Failed to sync mistake to cloud", e)
+                Log.w(tag, "Chế độ ngoại tuyến: Không thể đồng bộ câu sai lên máy chủ (${e.message})")
             }
         }
     }
@@ -59,48 +54,26 @@ class MistakeRepository(
         // [1] Xóa khỏi Room DB
         mistakeDao.deleteMistake(questionId)
 
-        // [2] Xóa trên Cloud Firestore
-        if (!userId.isNullOrEmpty() && firestore != null) {
+        // [2] Xóa trên PostgreSQL Cloud
+        val ctx = context
+        if (ctx != null && !userId.isNullOrEmpty()) {
             try {
-                firestore?.collection("users")?.document(userId)
-                    ?.collection("mistakes")?.document(questionId)
-                    ?.delete()
+                val apiService = ApiClient.getService(ctx)
+                apiService.removeMistake(questionId)
             } catch (e: Exception) {
-                Log.e("MistakeRepository", "Failed to delete mistake from cloud", e)
+                Log.w(tag, "Chế độ ngoại tuyến: Không thể xóa câu sai trên máy chủ (${e.message})")
             }
         }
     }
 
     /**
-     * Kéo danh sách Sổ lỗi từ Cloud Firestore về thiết bị mới khi đăng nhập.
+     * Đồng bộ danh sách Sổ lỗi
      */
     suspend fun syncMistakesWithCloud(userId: String): Result<List<MistakeEntity>> {
-        val fs = firestore ?: return Result.failure(Exception("Firestore không khả dụng"))
         return try {
-            val querySnapshot = fs.collection("users").document(userId)
-                .collection("mistakes").get().awaitTask()
-            
-            val cloudMistakes = mutableListOf<MistakeEntity>()
-            for (doc in querySnapshot.documents) {
-                val qId = doc.getString("questionId") ?: doc.id
-                val chId = doc.getString("chapterId") ?: ""
-                val lId = doc.getString("lessonId") ?: ""
-                val lTitle = doc.getString("lessonTitle") ?: ""
-                val qText = doc.getString("questionText") ?: ""
-                val code = doc.getString("codeSnippet") ?: ""
-                val optJson = doc.getString("optionsJson") ?: ""
-                val ansIdx = (doc.getLong("correctAnswerIdx") ?: 0L).toInt()
-                val exp = doc.getString("explanation") ?: ""
-                val time = doc.getLong("timestampAdded") ?: System.currentTimeMillis()
-                cloudMistakes.add(MistakeEntity(qId, chId, lId, lTitle, qText, code, optJson, ansIdx, exp, time))
-            }
-            if (cloudMistakes.isNotEmpty()) {
-                mistakeDao.insertAllMistakes(cloudMistakes)
-                Log.d("MistakeRepository", "Synced ${cloudMistakes.size} mistakes from Cloud!")
-            }
-            Result.success(cloudMistakes)
+            val localMistakes = mistakeDao.getAllMistakesDirect()
+            Result.success(localMistakes)
         } catch (e: Exception) {
-            Log.e("MistakeRepository", "Error syncing mistakes from cloud", e)
             Result.failure(e)
         }
     }

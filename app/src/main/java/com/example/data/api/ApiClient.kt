@@ -1,0 +1,119 @@
+package com.example.data.api
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.moshi.MoshiConverterFactory
+import java.util.concurrent.TimeUnit
+
+// ============================================================================
+// FILE: ApiClient.kt
+// MÔ TẢ: Quản lý khởi tạo Singleton Retrofit 2 Client với Token Interceptor
+// ============================================================================
+object ApiClient {
+
+    private const val PREFS_NAME = "codelingo_api_prefs"
+    private const val KEY_TOKEN = "jwt_auth_token"
+    private const val KEY_BASE_URL = "api_base_url"
+
+    // Mặc định: 10.0.2.2 trỏ về localhost cho Android Emulator, hoặc IP LAN cho máy thật
+    const val DEFAULT_BASE_URL = "http://10.0.2.2:3000/api/"
+
+    private var currentBaseUrl: String = DEFAULT_BASE_URL
+    private var apiServiceInstance: ApiService? = null
+
+    private val moshi: Moshi by lazy {
+        Moshi.Builder()
+            .addLast(KotlinJsonAdapterFactory())
+            .build()
+    }
+
+    private fun getPrefs(context: Context): SharedPreferences {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    /** Lấy JWT Token đã lưu */
+    fun getAuthToken(context: Context): String? {
+        return getPrefs(context).getString(KEY_TOKEN, null)
+    }
+
+    /** Lưu JWT Token mới */
+    fun setAuthToken(context: Context, token: String?) {
+        getPrefs(context).edit().putString(KEY_TOKEN, token).apply()
+    }
+
+    /** Lấy Base URL hiện tại */
+    fun getBaseUrl(context: Context): String {
+        return getPrefs(context).getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL
+    }
+
+    /** Cập nhật Base URL máy chủ mới (ví dụ khi kết nối qua IP Wi-Fi) */
+    fun setBaseUrl(context: Context, newUrl: String) {
+        val clean = if (newUrl.endsWith("/")) newUrl else "$newUrl/"
+        val finalUrl = if (clean.endsWith("api/")) clean else "${clean}api/"
+        getPrefs(context).edit().putString(KEY_BASE_URL, finalUrl).apply()
+        currentBaseUrl = finalUrl
+        apiServiceInstance = null // Xóa instance cũ để Retrofit tạo lại với URL mới
+    }
+
+    /** Lấy hoặc khởi tạo ApiService */
+    fun getService(context: Context): ApiService {
+        if (apiServiceInstance != null) {
+            return apiServiceInstance!!
+        }
+
+        currentBaseUrl = getBaseUrl(context)
+
+        val authInterceptor = Interceptor { chain ->
+            val original = chain.request()
+            val token = getAuthToken(context)
+
+            val requestBuilder = original.newBuilder()
+            if (!token.isNullOrBlank()) {
+                requestBuilder.header("Authorization", "Bearer $token")
+            }
+            requestBuilder.header("Content-Type", "application/json")
+            requestBuilder.header("Accept", "application/json")
+
+            chain.proceed(requestBuilder.build())
+        }
+
+        val okHttpClient = OkHttpClient.Builder()
+            .addInterceptor(authInterceptor)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+
+        val retrofit = Retrofit.Builder()
+            .baseUrl(currentBaseUrl)
+            .client(okHttpClient)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
+
+        apiServiceInstance = retrofit.create(ApiService::class.java)
+        return apiServiceInstance!!
+    }
+
+    /** Kiểm tra kết nối tới Server thông qua Endpoint /api/status */
+    suspend fun pingServer(context: Context): Pair<Boolean, String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val service = getService(context)
+            val res = service.getStatus()
+            if (res.isSuccessful && res.body() != null) {
+                val body = res.body()!!
+                val name = body.appName ?: "CodeLingo Server"
+                Pair(true, "Kết nối thành công! [$name - Port ${body.port}] 🟢")
+            } else {
+                Pair(false, "Máy chủ phản hồi HTTP ${res.code()} 🔴")
+            }
+        } catch (e: Exception) {
+            Pair(false, "Không thể kết nối (${getBaseUrl(context)}): ${e.localizedMessage} 🔴")
+        }
+    }
+}
+

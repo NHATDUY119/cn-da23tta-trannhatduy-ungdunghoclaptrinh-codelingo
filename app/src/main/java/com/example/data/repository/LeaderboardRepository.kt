@@ -1,151 +1,71 @@
 package com.example.data.repository
 
+import android.content.Context
 import android.util.Log
 import com.example.data.LeaderboardUser
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
-import kotlinx.coroutines.channels.awaitClose
+import com.example.data.api.ApiClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 
 // ============================================================================
 // FILE: LeaderboardRepository.kt
-// MÔ TẢ: Repository quản lý Bảng Xếp Hạng Người Dùng Toàn Cầu (Global Realtime Leaderboard).
-//
-// Tính năng:
-// 1. Lắng nghe thay đổi thời gian thực (Realtime Snapshot) từ Cloud Firestore.
-// 2. Tự động đánh số thứ hạng (Rank 1, 2, 3...) theo điểm kinh nghiệm (XP) giảm dần.
-// 3. Đánh dấu vị trí người dùng hiện tại (isCurrentUser = true).
-// 4. Cơ chế Fallback thông minh: Cung cấp danh sách giả lập sinh động khi không có Internet.
+// MÔ TẢ: Quản lý Bảng Xếp Hạng qua Node.js REST API & PostgreSQL (DENSE_RANK)
+//        KIẾN TRÚC 3 TẦNG: Bảng xếp hạng thời gian thực kết nối PostgreSQL Supabase 100%
 // ============================================================================
-class LeaderboardRepository {
+class LeaderboardRepository(private val context: Context? = null) {
 
-    private val firestore: FirebaseFirestore? by lazy {
-        try {
-            FirebaseFirestore.getInstance()
-        } catch (e: Exception) {
-            null
-        }
-    }
+    private val tag = "LeaderboardRepo"
 
     /**
-     * Luồng dữ liệu phản ứng (Flow) trả về Top học viên xuất sắc nhất toàn cầu.
-     * Quy tắc: Tài khoản Khách (isGuest = true) KHÔNG ĐƯỢC XẾP HẠNG.
+     * Luồng dữ liệu phản ứng (Flow) trả về Top học viên xuất sắc nhất từ PostgreSQL Supabase.
      */
-    fun getLeaderboardFlow(currentUserId: String? = null, isGuest: Boolean = true): Flow<List<LeaderboardUser>> = callbackFlow {
-        val fs = firestore
-        if (fs == null) {
-            trySend(getFallbackLeaderboard(currentUserId, isGuest))
-            awaitClose { }
-            return@callbackFlow
-        }
+    fun getLeaderboardFlow(currentUserId: String? = null, isGuest: Boolean = true): Flow<List<LeaderboardUser>> = flow {
+        // [1] Phát dữ liệu fallback ngay lập tức để màn hình không bị trống
+        emit(getFallbackLeaderboard(currentUserId, isGuest))
 
-        val listener = fs.collection("users")
-            .orderBy("xp", Query.Direction.DESCENDING)
-            .limit(40)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    Log.w("LeaderboardRepository", "Firestore listener error (${error.code}): ${error.message}, using fallback", error)
-                    trySend(getFallbackLeaderboard(currentUserId, isGuest))
-                    return@addSnapshotListener
-                }
+        // [2] Polling lấy dữ liệu thời gian thực từ PostgreSQL thông qua Node.js REST API
+        var retryCount = 0
+        while (true) {
+            try {
+                if (context != null) {
+                    val apiService = ApiClient.getService(context)
+                    val res = apiService.getLeaderboard(50)
 
-                if (snapshot != null && !snapshot.isEmpty) {
-                    val activeDocsByEmail = mutableMapOf<String, com.google.firebase.firestore.DocumentSnapshot>()
-                    val validDocs = mutableListOf<com.google.firebase.firestore.DocumentSnapshot>()
-
-                    for (doc in snapshot.documents) {
-                        val name = doc.getString("displayName") ?: ""
-                        val email = doc.getString("email")?.trim()?.lowercase()
-                        val explicitGuest = doc.getBoolean("isGuest") ?: false
-
-                        // Bỏ qua tài khoản khách
-                        val isLegacyOrNewGuest = explicitGuest ||
-                                email.isNullOrBlank() ||
-                                name.contains("Khách", ignoreCase = true) ||
-                                name.contains("Guest", ignoreCase = true)
-
-                        if (isLegacyOrNewGuest) {
-                            if (!explicitGuest) {
-                                doc.reference.update("isGuest", true)
-                            }
-                            continue
+                    if (res.isSuccessful && res.body()?.success == true) {
+                        val body = res.body()!!
+                        val items = body.leaderboard.map { dto ->
+                            LeaderboardUser(
+                                userId = dto.userId,
+                                displayName = dto.displayName,
+                                xp = dto.xp,
+                                streak = dto.streak,
+                                rank = dto.rank,
+                                isCurrentUser = (!isGuest) && (dto.userId == currentUserId)
+                            )
                         }
 
-                        // Xử lý tài khoản trùng Email (Ghost / Orphan do xóa trên Firebase Auth Console)
-                        val existingDoc = activeDocsByEmail[email]
-                        if (existingDoc == null) {
-                            activeDocsByEmail[email] = doc
-                            validDocs.add(doc)
-                        } else {
-                            val uid = doc.getString("userId") ?: doc.id
-                            val existingUid = existingDoc.getString("userId") ?: existingDoc.id
-
-                            if (uid == currentUserId) {
-                                // Doc mới này chính là user hiện tại -> Thay thế doc cũ và xóa doc mồ côi
-                                validDocs.remove(existingDoc)
-                                existingDoc.reference.delete()
-                                activeDocsByEmail[email] = doc
-                                validDocs.add(doc)
-                            } else if (existingUid == currentUserId) {
-                                // Doc cũ là user hiện tại -> Xóa doc mồ côi này
-                                doc.reference.delete()
-                            } else {
-                                // So sánh updatedAt: giữ doc mới hơn, dọn dẹp doc cũ
-                                val currentUpdated = doc.getLong("updatedAt") ?: 0L
-                                val existingUpdated = existingDoc.getLong("updatedAt") ?: 0L
-                                if (currentUpdated >= existingUpdated) {
-                                    validDocs.remove(existingDoc)
-                                    existingDoc.reference.delete()
-                                    activeDocsByEmail[email] = doc
-                                    validDocs.add(doc)
-                                } else {
-                                    doc.reference.delete()
-                                }
-                            }
+                        if (items.isNotEmpty()) {
+                            Log.d(tag, "Đã nạp ${items.size} học viên từ PostgreSQL Cloud!")
+                            emit(items)
                         }
                     }
-
-                    // Sắp xếp lại danh sách hợp lệ theo XP giảm dần
-                    val sortedDocs = validDocs.sortedByDescending { (it.getLong("xp") ?: 0L) }
-
-                    var rank = 1
-                    val users = sortedDocs.map { doc ->
-                        val uid = doc.getString("userId") ?: doc.id
-                        val name = doc.getString("displayName") ?: ""
-                        val xp = (doc.getLong("xp") ?: 0L).toInt()
-                        val streak = (doc.getLong("streak") ?: 0L).toInt()
-                        val isCurrent = (!isGuest) && (uid == currentUserId)
-
-                        LeaderboardUser(
-                            userId = uid,
-                            displayName = if (name.isNotBlank()) name else "Học viên CodeLingo",
-                            xp = xp,
-                            streak = streak,
-                            rank = rank++,
-                            isCurrentUser = isCurrent
-                        )
-                    }
-
-                    Log.d("LeaderboardRepository", "⚡ Realtime Snapshot: Nhận cập nhật từ Cloud! Có ${users.size} học viên chính thức.")
-                    if (users.isNotEmpty()) {
-                        trySend(users)
-                    } else {
-                        trySend(getFallbackLeaderboard(currentUserId, isGuest))
-                    }
-                } else {
-                    trySend(getFallbackLeaderboard(currentUserId, isGuest))
                 }
+            } catch (e: Exception) {
+                Log.w(tag, "Chế độ ngoại tuyến hoặc lỗi kết nối bảng xếp hạng: ${e.message}")
             }
 
-        awaitClose {
-            listener.remove()
+            // Chờ 20 giây trước lần refresh tiếp theo
+            delay(20000)
+            retryCount++
+            if (retryCount > 100) break
         }
-    }
+    }.flowOn(Dispatchers.IO)
 
     /**
-     * Danh sách dự phòng (Fallback) khi offline hoặc chưa có dữ liệu mạng.
-     * Chỉ gắn tài khoản người dùng vào bảng nếu KHÔNG PHẢI là tài khoản Khách.
+     * Danh sách dự phòng (Fallback) khi offline hoặc chưa bật server.
      */
     fun getFallbackLeaderboard(currentUserId: String? = null, isGuest: Boolean = true): List<LeaderboardUser> {
         val mockData = mutableListOf(
@@ -157,7 +77,6 @@ class LeaderboardRepository {
             LeaderboardUser("user_6", "Khánh Linh (Fresher)", 420, 3, 6),
             LeaderboardUser("user_7", "Văn Hùng (Kotlin Dev)", 310, 2, 7)
         )
-        // Chỉ thêm người dùng vào bảng nếu là tài khoản đã đăng ký hợp lệ
         if (!isGuest && !currentUserId.isNullOrBlank()) {
             mockData.add(
                 LeaderboardUser(currentUserId, "Bạn (Hiện tại)", 150, 1, 8, isCurrentUser = true)

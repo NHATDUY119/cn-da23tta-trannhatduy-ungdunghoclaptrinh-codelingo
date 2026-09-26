@@ -252,6 +252,70 @@ fun LessonScreen(
             if (currentQuestion.codeSnippet.isNotEmpty()) {
                 // TerminalCodeBlock: hiển thị code với syntax highlighting theo ngôn ngữ
                 TerminalCodeBlock(code = currentQuestion.codeSnippet, language = progress.currentLanguage)
+
+                // Nút Chạy thử Code trực tuyến (Interactive Sandbox Runner)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Button(
+                        onClick = { viewModel.runCodeOnline(currentQuestion.codeSnippet, progress.currentLanguage) },
+                        enabled = !viewModel.isRunningCode,
+                        colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary.copy(alpha = 0.15f)),
+                        border = BorderStroke(1.dp, CyberPrimary),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        if (viewModel.isRunningCode) {
+                            CircularProgressIndicator(modifier = Modifier.size(14.dp), color = CyberPrimary, strokeWidth = 2.dp)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Đang biên dịch...", fontSize = 11.sp, color = CyberPrimary, fontFamily = JetBrainsMonoFont)
+                        } else {
+                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = CyberPrimary, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Chạy thử Code (Sandbox)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CyberPrimary, fontFamily = JetBrainsMonoFont)
+                        }
+                    }
+                }
+
+                // Hiển thị Terminal Output nếu có kết quả
+                if (viewModel.codeRunOutput != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF0D1117),
+                        border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.5f))
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(modifier = Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF00E676)))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("TERMINAL OUTPUT", fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMonoFont, color = CyberPrimary)
+                                }
+                                IconButton(
+                                    onClick = { viewModel.clearCodeRunOutput() },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Close", tint = CyberMuted, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = viewModel.codeRunOutput ?: "",
+                                fontFamily = JetBrainsMonoFont,
+                                fontSize = 12.sp,
+                                color = Color(0xFFE6EDF3),
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+                }
             }
 
             // ── PHẦN TRẢ LỜI ──
@@ -349,33 +413,57 @@ fun LessonScreen(
                             backgroundAlpha = 0.2f
                         )
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        // Icon check ✓ (đúng) hoặc X (sai)
-                        Icon(
-                            imageVector = if (viewModel.isCorrectAnswer) Icons.Default.CheckCircle else Icons.Default.Cancel,
-                            contentDescription = "Status icon",
-                            tint = if (viewModel.isCorrectAnswer) CyberPrimary else CyberAccent,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            // Icon check ✓ (đúng) hoặc X (sai)
+                            Icon(
+                                imageVector = if (viewModel.isCorrectAnswer) Icons.Default.CheckCircle else Icons.Default.Cancel,
+                                contentDescription = "Status icon",
+                                tint = if (viewModel.isCorrectAnswer) CyberPrimary else CyberAccent,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (viewModel.isCorrectAnswer) "CHÍNH XÁC! TING-TING! 🎉" else "CÚ PHÁP SAI! BÍP! ❌",
+                                    color = if (viewModel.isCorrectAnswer) CyberPrimary else CyberAccent,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = JetBrainsMonoFont
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                // Giải thích lý do đúng/sai (lấy từ dữ liệu bài học)
+                                Text(
+                                    text = currentQuestion.explanation,
+                                    color = CyberText,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // NÚT HỎI GIA SƯ AI (GEMINI EXPLAINER)
+                        OutlinedButton(
+                            onClick = {
+                                val userAns = if (currentQuestion.isTextInput()) viewModel.inputTextAnswer else currentQuestion.options.getOrNull(viewModel.selectedOptionIdx ?: -1) ?: ""
+                                viewModel.askAiTutor(currentQuestion, userAns, progress.currentLanguage)
+                            },
+                            border = BorderStroke(1.dp, CyberYellow),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(containerColor = CyberYellow.copy(alpha = 0.1f)),
+                            modifier = Modifier.fillMaxWidth().height(38.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                        ) {
+                            Text("🤖", fontSize = 14.sp)
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (viewModel.isCorrectAnswer) "CHÍNH XÁC! TING-TING! 🎉" else "CÚ PHÁP SAI! BÍP! ❌",
-                                color = if (viewModel.isCorrectAnswer) CyberPrimary else CyberAccent,
+                                text = "Hỏi Gia sư AI (Gemini Explainer)",
+                                color = CyberYellow,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = JetBrainsMonoFont
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            // Giải thích lý do đúng/sai (lấy từ dữ liệu bài học)
-                            Text(
-                                text = currentQuestion.explanation,
-                                color = CyberText,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
                             )
                         }
                     }
@@ -484,6 +572,95 @@ fun LessonScreen(
                             ) {
                                 Text("HỌC TIẾP", color = CyberBlack, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── DIALOG GIA SƯ AI (GEMINI EXPLAINER) ──
+    if (viewModel.isAskingAi || viewModel.aiExplanation != null) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { viewModel.clearAiExplanation() }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .neonGlow(color = CyberYellow.copy(alpha = 0.35f), radius = 18.dp, shape = RoundedCornerShape(24.dp))
+                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.6f, backgroundAlpha = 0.95f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("🤖", fontSize = 20.sp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "GIA SƯ AI CODELINGO",
+                                color = CyberYellow,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp,
+                                fontFamily = JetBrainsMonoFont
+                            )
+                        }
+                        IconButton(
+                            onClick = { viewModel.clearAiExplanation() },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Close", tint = CyberMuted)
+                        }
+                    }
+
+                    HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
+
+                    if (viewModel.isAskingAi) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            CircularProgressIndicator(color = CyberYellow, modifier = Modifier.size(36.dp))
+                            Text(
+                                text = "Google Gemini AI đang suy luận và phân tích câu trả lời...",
+                                color = CyberMuted,
+                                fontSize = 12.sp,
+                                fontFamily = JetBrainsMonoFont,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else if (viewModel.aiExplanation != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 350.dp)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            Text(
+                                text = viewModel.aiExplanation ?: "",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
+                                fontFamily = JetBrainsMonoFont
+                            )
+                        }
+
+                        Button(
+                            onClick = { viewModel.clearAiExplanation() },
+                            colors = ButtonDefaults.buttonColors(containerColor = CyberYellow),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth().height(42.dp)
+                        ) {
+                            Text(
+                                text = "ĐÃ HIỂU, TIẾP TỤC HỌC! 🚀",
+                                color = CyberBlack,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
                         }
                     }
                 }

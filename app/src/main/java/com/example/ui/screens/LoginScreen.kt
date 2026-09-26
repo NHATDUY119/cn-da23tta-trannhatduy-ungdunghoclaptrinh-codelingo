@@ -20,7 +20,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,7 +49,9 @@ fun LoginScreen(viewModel: AppViewModel) {
     
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var showServerConfigDialog by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
 
     Box(
         modifier = Modifier
@@ -56,6 +60,19 @@ fun LoginScreen(viewModel: AppViewModel) {
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
+        // ── NÚT CẤU HÌNH SERVER NHANH TRÊN MÀN HÌNH ĐĂNG NHẬP ──
+        IconButton(
+            onClick = { showServerConfigDialog = true },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 16.dp, end = 8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Dns,
+                contentDescription = "Cấu hình Server",
+                tint = CyberSecondary
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -316,6 +333,114 @@ fun LoginScreen(viewModel: AppViewModel) {
                     color = CyberYellow
                 )
             }
+        }
+
+        // ── DIALOG CẤU HÌNH SERVER REST API TRỰC TIẾP ──
+        if (showServerConfigDialog) {
+            var tempUrl by remember { mutableStateOf(viewModel.customServerUrl) }
+            var pingResult by remember { mutableStateOf<String?>(null) }
+            var isPinging by remember { mutableStateOf(false) }
+            val coroutineScope = rememberCoroutineScope()
+
+            AlertDialog(
+                onDismissRequest = { showServerConfigDialog = false },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Dns, contentDescription = null, tint = CyberSecondary)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Cấu hình Máy Chủ API", fontWeight = FontWeight.Bold, color = CyberText, fontSize = 16.sp)
+                    }
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "Chọn hoặc nhập địa chỉ máy chủ Node.js REST API:",
+                            fontSize = 12.sp,
+                            color = CyberMuted
+                        )
+                        OutlinedTextField(
+                            value = tempUrl,
+                            onValueChange = { tempUrl = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            placeholder = { Text("http://localhost:3000", fontSize = 11.sp) },
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                fontFamily = JetBrainsMonoFont,
+                                fontSize = 12.sp,
+                                color = Color.White
+                            )
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { tempUrl = "http://localhost:3000" },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
+                            ) {
+                                Text("USB (Cáp)", fontSize = 10.sp, color = CyberPrimary)
+                            }
+                            OutlinedButton(
+                                onClick = { tempUrl = "http://192.168.0.105:3000" },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
+                            ) {
+                                Text("Wi-Fi LAN", fontSize = 10.sp, color = CyberSecondary)
+                            }
+                            OutlinedButton(
+                                onClick = { tempUrl = "http://10.0.2.2:3000" },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
+                            ) {
+                                Text("Emulator", fontSize = 10.sp, color = CyberYellow)
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                viewModel.updateCustomServerUrl(tempUrl)
+                                isPinging = true
+                                pingResult = "Đang kiểm tra..."
+                                coroutineScope.launch {
+                                    val (ok, msg) = com.example.data.api.ApiClient.pingServer(context)
+                                    isPinging = false
+                                    pingResult = msg
+                                }
+                            },
+                            enabled = !isPinging,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary)
+                        ) {
+                            Text(if (isPinging) "Đang kiểm tra..." else "Kiểm tra kết nối (Ping)", color = CyberBlack, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                        if (pingResult != null) {
+                            Text(
+                                text = pingResult ?: "",
+                                fontSize = 11.sp,
+                                color = if (pingResult?.contains("thành công") == true) CyberPrimary else CyberAccent,
+                                fontFamily = JetBrainsMonoFont
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            viewModel.updateCustomServerUrl(tempUrl)
+                            showServerConfigDialog = false
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary)
+                    ) {
+                        Text("Lưu & Đóng", color = CyberBlack, fontWeight = FontWeight.Bold)
+                    }
+                },
+                containerColor = CyberSurface,
+                shape = RoundedCornerShape(16.dp)
+            )
         }
     }
 }

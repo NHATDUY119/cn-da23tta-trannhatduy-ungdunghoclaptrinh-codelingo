@@ -1,79 +1,39 @@
 const express = require('express');
 const cors = require('cors');
-const fs = require('fs');
 const path = require('path');
 const os = require('os');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+
+const { testConnection, query } = require('./db');
+
+// Nhập các Router chức năng
+const authRoutes = require('./routes/authRoutes');
+const curriculumRoutes = require('./routes/curriculumRoutes');
+const leaderboardRoutes = require('./routes/leaderboardRoutes');
+const progressRoutes = require('./routes/progressRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const aiRoutes = require('./routes/aiRoutes');
+const compilerRoutes = require('./routes/compilerRoutes');
 
 // ============================================================================
 // FILE: server.js
-// MÔ TẢ: Máy Chủ Web & REST API Server cho CodeLingo
-//        Tích hợp sẵn Cổng Quản Trị Web Admin CMS (Cyberpunk Edition)
+// MÔ TẢ: Máy Chủ REST API Trung Tâm & Cổng Web Admin CMS CodeLingo
+//        Kiến trúc: 3-Tier Enterprise Architecture (Node.js + PostgreSQL Cloud)
 // ============================================================================
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Thư mục lưu trữ dữ liệu bền vững (Persistent Storage)
-const DATA_DIR = path.join(__dirname, 'data');
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
-
 // Cấu hình Middleware
 app.use(cors());
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Phục vụ thư mục Web Admin tĩnh (Static Web Hosting)
+// Phục vụ thư mục Web Admin tĩnh (Cyberpunk CMS)
 app.use('/admin', express.static(path.join(__dirname, 'public')));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ── HÀM TIỆN ÍCH LƯU & NẠP DỮ LIỆU ──
-
-function getCurriculumFilePath(language) {
-  const langKey = (language || 'python').toLowerCase().trim();
-  return path.join(DATA_DIR, `curriculum_${langKey}.json`);
-}
-
-/**
- * Tự động nạp sẵn dữ liệu gốc từ app assets nếu server chưa có file data
- */
-function initializeDefaultData() {
-  const languages = ['python', 'c'];
-  const assetsDir = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'lessons');
-
-  languages.forEach((lang) => {
-    const targetFile = getCurriculumFilePath(lang);
-    if (!fs.existsSync(targetFile)) {
-      const assetFile = path.join(assetsDir, `${lang}_lessons.json`);
-      let initialChapters = [];
-
-      if (fs.existsSync(assetFile)) {
-        try {
-          const raw = fs.readFileSync(assetFile, 'utf8');
-          initialChapters = JSON.parse(raw);
-          console.log(`[Init] Đã nạp thành công ${initialChapters.length} chương ${lang.toUpperCase()} từ assets gốc.`);
-        } catch (err) {
-          console.error(`[Init] Lỗi đọc assets ${lang}:`, err.message);
-        }
-      }
-
-      const defaultPayload = {
-        version: 1,
-        language: lang === 'c' ? 'C' : 'Python',
-        updatedAt: Date.now(),
-        chapters: initialChapters
-      };
-
-      fs.writeFileSync(targetFile, JSON.stringify(defaultPayload, null, 2), 'utf8');
-      console.log(`[Init] Đã khởi tạo cơ sở dữ liệu đĩa cứng: ${targetFile}`);
-    }
-  });
-}
-
-initializeDefaultData();
-
-// Lấy IP mạng LAN thực tế của máy tính (Ưu tiên card Wi-Fi, bỏ qua card ảo VMware/VirtualBox)
+// ── TIỆN ÍCH LẤY IP LAN MÁY TÍNH (CHO APP ANDROID KẾT NỐI LOCAL) ──
 function getLocalIpAddress() {
   const interfaces = os.networkInterfaces();
   let wifiIp = null;
@@ -94,157 +54,109 @@ function getLocalIpAddress() {
       }
     }
   }
-  return wifiIp || ethernetIp || '192.168.0.105';
+  return wifiIp || ethernetIp || '127.0.0.1';
 }
 
 // ╔══════════════════════════════════════════════════════════════════════════╗
 // ║                         HỆ THỐNG REST API ENDPOINTS                      ║
 // ╚══════════════════════════════════════════════════════════════════════════╝
 
-// 1. Kiểm tra trạng thái máy chủ (Ping / Health Check)
-app.get('/api/status', (req, res) => {
+// 1. Gắn các Router API Chuyên biệt
+app.use('/api/auth', authRoutes);
+app.use('/api', curriculumRoutes); // Phục vụ /api/courses và /api/curriculum/...
+app.use('/api/leaderboard', leaderboardRoutes);
+app.use('/api/progress', progressRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/compile', compilerRoutes);
+
+// 2. Kiểm tra sức khỏe máy chủ & CSDL (Health Check)
+app.get('/api/status', async (req, res) => {
+  const dbHealth = await testConnection();
+
   res.json({
     status: 'online',
     appName: 'CodeLingo Backend Server',
     serverTime: new Date().toISOString(),
     uptimeSeconds: Math.floor(process.uptime()),
     localIp: getLocalIpAddress(),
-    port: PORT
-  });
-});
-
-// 2. Thống kê tổng quan cho Dashboard Web Admin
-app.get('/api/stats', (req, res) => {
-  const stats = {};
-  ['python', 'c'].forEach((lang) => {
-    const filePath = getCurriculumFilePath(lang);
-    if (fs.existsSync(filePath)) {
-      try {
-        const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-        let totalLessons = 0;
-        let totalQuestions = 0;
-        (data.chapters || []).forEach((ch) => {
-          (ch.lessons || []).forEach((l) => {
-            totalLessons++;
-            totalQuestions += (l.questions || []).length;
-          });
-        });
-
-        stats[lang] = {
-          language: data.language || lang,
-          version: data.version || 1,
-          updatedAt: data.updatedAt || Date.now(),
-          totalChapters: (data.chapters || []).length,
-          totalLessons,
-          totalQuestions
-        };
-      } catch (e) {
-        stats[lang] = { error: e.message };
-      }
+    port: PORT,
+    database: {
+      provider: 'PostgreSQL (Cloud Supabase)',
+      connected: dbHealth.success,
+      details: dbHealth.success ? { dbName: dbHealth.database, time: dbHealth.currentTime } : { error: dbHealth.error }
     }
   });
-
-  res.json({
-    success: true,
-    serverUptime: Math.floor(process.uptime()),
-    stats
-  });
 });
 
-// 3. Kiểm tra nhanh số phiên bản (Dành cho App Android kiểm tra OTA tiết kiệm dung lượng)
-app.get('/api/curriculum/:language/version', (req, res) => {
-  const { language } = req.params;
-  const filePath = getCurriculumFilePath(language);
-
-  if (!fs.existsSync(filePath)) {
-    return res.status(404).json({ error: `Chưa tìm thấy giáo trình môn ${language}` });
-  }
-
+// 3. Thống kê tổng quan cho Dashboard Web Admin (Đọc thời gian thực từ PostgreSQL)
+app.get('/api/stats', async (req, res) => {
   try {
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    res.json({
-      language: data.language,
-      version: data.version || 1,
-      updatedAt: data.updatedAt || Date.now()
-    });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+    const usersCount = await query('SELECT count(*) FROM users WHERE is_active = true');
+    const coursesCount = await query('SELECT count(*) FROM courses WHERE is_published = true');
+    const chaptersCount = await query('SELECT count(*) FROM chapters');
+    const lessonsCount = await query('SELECT count(*) FROM lessons');
+    const questionsCount = await query('SELECT count(*) FROM questions');
+    const completedCount = await query('SELECT count(*) FROM user_lesson_progress WHERE is_completed = true');
 
-// 4. Lấy toàn bộ danh sách bài học của một ngôn ngữ (Dành cho App & Web Admin)
-app.get('/api/curriculum/:language', (req, res) => {
-  const { language } = req.params;
-  const filePath = getCurriculumFilePath(language);
+    // Thống kê chi tiết theo từng ngôn ngữ (Python, C)
+    const stats = {};
+    const languages = ['python', 'c'];
 
-  if (!fs.existsSync(filePath)) {
-    return res.status(404).json({ error: `Chưa tìm thấy giáo trình môn ${language}` });
-  }
+    for (const lang of languages) {
+      const chRes = await query('SELECT count(*) FROM chapters WHERE course_id = $1', [lang]);
+      const lRes = await query(
+        `SELECT count(l.*) FROM lessons l 
+         JOIN chapters ch ON l.chapter_id = ch.id 
+         WHERE ch.course_id = $1`,
+        [lang]
+      );
+      const qRes = await query(
+        `SELECT count(q.*) FROM questions q 
+         JOIN lessons l ON q.lesson_id = l.id 
+         JOIN chapters ch ON l.chapter_id = ch.id 
+         WHERE ch.course_id = $1`,
+        [lang]
+      );
 
-  try {
-    const raw = fs.readFileSync(filePath, 'utf8');
-    const data = JSON.parse(raw);
-    res.json(data);
-  } catch (err) {
-    res.status(500).json({ error: 'Lỗi phân tích cú pháp dữ liệu: ' + err.message });
-  }
-});
-
-// 5. Xuất bản / Cập nhật giáo trình (Dành cho Web Admin CMS)
-app.post('/api/curriculum/:language', (req, res) => {
-  const { language } = req.params;
-  const filePath = getCurriculumFilePath(language);
-  const { chapters, version: requestedVersion } = req.body;
-
-  if (!Array.isArray(chapters)) {
-    return res.status(400).json({ error: 'Dữ liệu chapters phải là một mảng (Array)!' });
-  }
-
-  try {
-    let currentVersion = 1;
-    if (fs.existsSync(filePath)) {
-      const oldData = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-      currentVersion = oldData.version || 1;
+      stats[lang] = {
+        language: lang === 'c' ? 'C' : 'Python',
+        version: 1,
+        totalChapters: parseInt(chRes.rows[0].count, 10),
+        totalLessons: parseInt(lRes.rows[0].count, 10),
+        totalQuestions: parseInt(qRes.rows[0].count, 10)
+      };
     }
-
-    const nextVersion = requestedVersion ? parseInt(requestedVersion, 10) : currentVersion + 1;
-
-    const payload = {
-      version: nextVersion,
-      language: language.toLowerCase() === 'c' ? 'C' : 'Python',
-      updatedAt: Date.now(),
-      chapters
-    };
-
-    fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf8');
-    console.log(`[CMS] Đã xuất bản thành công giáo trình ${payload.language} phiên bản v${nextVersion}`);
 
     res.json({
       success: true,
-      message: `Đã xuất bản thành công giáo trình ${payload.language} phiên bản v${nextVersion}! 🚀`,
-      version: nextVersion,
-      updatedAt: payload.updatedAt,
-      totalChapters: chapters.length
+      serverUptime: Math.floor(process.uptime()),
+      totalActiveUsers: parseInt(usersCount.rows[0].count, 10),
+      totalCompletedLessons: parseInt(completedCount.rows[0].count, 10),
+      stats
     });
   } catch (err) {
-    console.error('[CMS] Lỗi lưu giáo trình:', err);
-    res.status(500).json({ error: 'Không thể lưu giáo trình: ' + err.message });
+    console.error('[Stats Error]:', err);
+    res.status(500).json({ success: false, error: 'Lỗi tải thống kê: ' + err.message });
   }
 });
 
-// Điều hướng mặc định về Web Admin
+// Điều hướng mặc định về Web Admin CMS
 app.get('/', (req, res) => {
   res.redirect('/admin');
 });
 
-// Khởi động lắng nghe cổng
-app.listen(PORT, '0.0.0.0', () => {
+// ── KHỞI ĐỘNG SERVER ──
+app.listen(PORT, '0.0.0.0', async () => {
   const localIp = getLocalIpAddress();
+  const dbCheck = await testConnection();
+
   console.log('╔══════════════════════════════════════════════════════════════════╗');
   console.log('║       CODELINGO BACKEND REST API & WEB ADMIN CMS ONLINE!        ║');
   console.log('╠══════════════════════════════════════════════════════════════════╣');
   console.log(`║ • Local Web Admin:   http://localhost:${PORT}/admin              ║`);
   console.log(`║ • Network Web Admin: http://${localIp}:${PORT}/admin             ║`);
-  console.log(`║ • Mobile App API:    http://${localIp}:${PORT}/api/curriculum/..  ║`);
+  console.log(`║ • RESTful API Root:  http://${localIp}:${PORT}/api               ║`);
+  console.log(`║ • Cloud PostgreSQL:  ${dbCheck.success ? 'KẾT NỐI THÀNH CÔNG (ONLINE) 🟢' : 'CHƯA KẾT NỐI (OFFLINE) 🔴'}  ║`);
   console.log('╚══════════════════════════════════════════════════════════════════╝');
 });

@@ -469,3 +469,347 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 }
+
+// ============================================================================
+// LOGIC MỚI: ĐIỀU HƯỚNG TAB CHÍNH, STUDENT ANALYTICS & AI QUIZ STUDIO
+// ============================================================================
+
+let allStudentsList = [];
+let currentAiGeneratedQuestion = null;
+
+// ── 14. CHUYỂN ĐỔI GIỮA CÁC VIEW CHÍNH ──
+function switchMainView(viewName) {
+  // Cập nhật nút tab
+  document.getElementById('btnNavCurriculum').classList.toggle('active', viewName === 'curriculum');
+  document.getElementById('btnNavAnalytics').classList.toggle('active', viewName === 'analytics');
+  document.getElementById('btnNavAi').classList.toggle('active', viewName === 'ai');
+
+  // Cập nhật màn hình hiển thị
+  document.getElementById('viewCurriculum').style.display = viewName === 'curriculum' ? 'block' : 'none';
+  document.getElementById('viewAnalytics').style.display = viewName === 'analytics' ? 'block' : 'none';
+  document.getElementById('viewAiStudio').style.display = viewName === 'ai' ? 'block' : 'none';
+
+  if (viewName === 'analytics') {
+    fetchAnalytics();
+    fetchStudentsList();
+  } else if (viewName === 'ai') {
+    populateAiTargetLessons();
+  }
+}
+
+// ── 15. TẢI THỐNG KÊ ANALYTICS TỪ POSTGRESQL ──
+async function fetchAnalytics() {
+  try {
+    const res = await fetch('/api/admin/analytics');
+    const data = await res.json();
+    if (data.success && data.summary) {
+      document.getElementById('analyticTotalUsers').textContent = data.summary.totalUsers || 0;
+      document.getElementById('analyticAvgXp').textContent = (data.summary.averageXp || 0) + ' XP';
+      document.getElementById('analyticCompletedLessons').textContent = data.summary.totalLessonsCompleted || 0;
+      document.getElementById('analyticActiveMistakes').textContent = data.summary.activeMistakes || 0;
+    }
+  } catch (err) {
+    console.error('Lỗi tải analytics:', err);
+  }
+}
+
+// ── 16. TẢI DANH SÁCH SINH VIÊN ──
+async function fetchStudentsList() {
+  const tbody = document.getElementById('studentsTableBody');
+  tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 24px;">⏳ Đang tải dữ liệu từ Cloud PostgreSQL...</td></tr>`;
+
+  try {
+    const res = await fetch('/api/admin/users');
+    const data = await res.json();
+
+    if (data.success && data.users) {
+      allStudentsList = data.users;
+      renderStudentsTable(allStudentsList);
+    } else {
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: #ef4444; padding: 24px;">Không thể tải danh sách sinh viên</td></tr>`;
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: #ef4444; padding: 24px;">Lỗi kết nối: ${err.message}</td></tr>`;
+  }
+}
+
+function renderStudentsTable(users) {
+  const tbody = document.getElementById('studentsTableBody');
+  tbody.innerHTML = '';
+
+  if (users.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 24px;">Chưa có sinh viên nào phù hợp</td></tr>`;
+    return;
+  }
+
+  users.forEach((u, index) => {
+    const tr = document.createElement('tr');
+
+    let rankClass = 'rank-other';
+    if (index === 0) rankClass = 'rank-1';
+    else if (index === 1) rankClass = 'rank-2';
+    else if (index === 2) rankClass = 'rank-3';
+
+    const roleClass = u.role === 'ADMIN' ? 'role-admin' : 'role-student';
+    const statusText = u.is_active ? 'Hoạt động' : 'Bị khóa';
+    const statusClass = u.is_active ? 'status-active' : 'status-locked';
+    const btnActionText = u.is_active ? 'Khóa' : 'Kích hoạt';
+
+    tr.innerHTML = `
+      <td><span class="rank-badge ${rankClass}">${index + 1}</span></td>
+      <td>
+        <div style="font-weight: 600;">${escapeHtml(u.full_name)}</div>
+        <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(u.email)}</div>
+      </td>
+      <td><span class="role-pill ${roleClass}">${u.role}</span></td>
+      <td style="font-family: var(--font-code); color: var(--yellow-accent); font-weight: 700;">${u.xp} XP</td>
+      <td style="color: var(--cyan-primary);">💎 ${u.gems}</td>
+      <td style="color: #ff6b6b; font-weight: 600;">🔥 ${u.streak} ngày</td>
+      <td><span style="color: #10b981; font-weight: 600;">${u.completed_lessons_count || 0} bài</span></td>
+      <td style="color: var(--text-muted); font-size: 12px;">${u.last_active_date || 'Chưa học'}</td>
+      <td><span class="${statusClass}">● ${statusText}</span></td>
+      <td>
+        <button class="btn-sm-action" onclick="toggleStudentStatus('${u.id}')">${btnActionText}</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function filterStudents() {
+  const query = (document.getElementById('studentSearchInput').value || '').toLowerCase().trim();
+  if (!query) {
+    renderStudentsTable(allStudentsList);
+    return;
+  }
+  const filtered = allStudentsList.filter(u => 
+    (u.full_name && u.full_name.toLowerCase().includes(query)) ||
+    (u.email && u.email.toLowerCase().includes(query))
+  );
+  renderStudentsTable(filtered);
+}
+
+async function toggleStudentStatus(userId) {
+  try {
+    const res = await fetch(`/api/admin/users/${userId}/toggle-status`, {
+      method: 'PATCH'
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast(`🛡️ ${data.message}`);
+      fetchStudentsList();
+    } else {
+      showToast(`❌ ${data.error}`, '#ff4444');
+    }
+  } catch (err) {
+    showToast(`❌ Lỗi: ${err.message}`, '#ff4444');
+  }
+}
+
+// ── 17. TRỢ LÝ SOẠN CÂU HỎI AI (GEMINI AI QUIZ STUDIO) ──
+function populateAiTargetLessons(preselectLessonId = null) {
+  const select = document.getElementById('aiTargetLessonSelect');
+  select.innerHTML = '';
+
+  const chapters = currentCurriculum.chapters || [];
+  let foundAny = false;
+
+  chapters.forEach(ch => {
+    (ch.lessons || []).forEach(l => {
+      foundAny = true;
+      const opt = document.createElement('option');
+      opt.value = l.id;
+      opt.textContent = `${ch.title} ➜ ${l.title}`;
+      if (preselectLessonId && l.id === preselectLessonId) {
+        opt.selected = true;
+      }
+      select.appendChild(opt);
+    });
+  });
+
+  if (!foundAny) {
+    select.innerHTML = '<option value="">(Chưa có bài học nào, hãy tạo bài học trước)</option>';
+  }
+}
+
+function openAiModalForCurrentLesson() {
+  if (!selectedLessonId) {
+    showToast('⚠️ Vui lòng chọn một bài học ở danh sách bên trái trước!', '#ffe600');
+    return;
+  }
+
+  // Lấy tiêu đề bài học hiện tại để làm gợi ý chủ đề
+  const lessonTitle = document.getElementById('currentLessonTitle').textContent;
+  switchMainView('ai');
+
+  document.getElementById('aiLangSelect').value = currentLanguage === 'c' ? 'C' : 'Python';
+  document.getElementById('aiTopicInput').value = lessonTitle.replace(/^Bài \d+(\.\d+)?:?\s*/i, '');
+  populateAiTargetLessons(selectedLessonId);
+}
+
+async function generateAiQuestion() {
+  const lang = document.getElementById('aiLangSelect').value;
+  const topic = document.getElementById('aiTopicInput').value.trim();
+  const difficulty = document.getElementById('aiDifficultySelect').value;
+  const qType = document.getElementById('aiQuestionTypeSelect').value;
+
+  if (!topic) {
+    showToast('⚠️ Vui lòng nhập chủ đề kiến thức bạn muốn sinh!', '#ffe600');
+    return;
+  }
+
+  const btn = document.getElementById('btnTriggerAi');
+  btn.disabled = true;
+  btn.innerHTML = `<span>⏳</span> ĐANG XỬ LÝ PROMPT GEMINI AI...`;
+
+  const statusBadge = document.getElementById('previewStatusBadge');
+  statusBadge.textContent = 'AI đang suy nghĩ...';
+  statusBadge.style.color = 'var(--yellow-accent)';
+
+  const previewContent = document.getElementById('aiPreviewContent');
+  previewContent.innerHTML = `
+    <div class="ai-placeholder">
+      <span class="ai-placeholder-icon" style="animation: spin 1s infinite linear;">⚡</span>
+      <p>Trí tuệ nhân tạo Gemini đang biên soạn câu hỏi cho chủ đề <strong>"${escapeHtml(topic)}"</strong>...</p>
+    </div>
+  `;
+
+  try {
+    const res = await fetch('/api/ai/generate-question', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language: lang, topic, difficulty, questionType: qType })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Lỗi sinh câu hỏi');
+
+    currentAiGeneratedQuestion = data.question;
+
+    statusBadge.textContent = 'Đã sinh thành công ✨';
+    statusBadge.style.color = '#10b981';
+
+    renderAiQuestionPreview(currentAiGeneratedQuestion);
+    document.getElementById('aiPreviewFooter').style.display = 'flex';
+    populateAiTargetLessons(selectedLessonId);
+
+    showToast(`🤖 ${data.message || 'Sinh câu hỏi thành công!'}`);
+  } catch (err) {
+    statusBadge.textContent = 'Thất bại ❌';
+    statusBadge.style.color = '#ef4444';
+    previewContent.innerHTML = `<div class="ai-placeholder" style="color: #ef4444;"><p>Lỗi: ${escapeHtml(err.message)}</p></div>`;
+    showToast(`❌ ${err.message}`, '#ff4444');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<span>✨</span> SINH CÂU HỎI BẰNG AI`;
+  }
+}
+
+function renderAiQuestionPreview(q) {
+  const container = document.getElementById('aiPreviewContent');
+  let optionsHtml = '';
+
+  if (q.questionType === 'MULTIPLE_CHOICE' && Array.isArray(q.options)) {
+    optionsHtml = `
+      <div style="margin-top: 14px;">
+        <label style="font-size: 12px; color: var(--text-muted); font-weight: 600;">CÁC LỰA CHỌN TRẮC NGHIỆM:</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px;">
+          ${q.options.map((opt, i) => `
+            <div style="padding: 10px; background: rgba(6, 9, 17, 0.7); border-radius: 8px; border: 1px solid ${i === q.correctAnswerIdx ? '#10b981' : 'var(--border-glow)'}; font-size: 13px;">
+              <strong style="color: ${i === q.correctAnswerIdx ? '#10b981' : 'var(--cyan-primary)'};">${String.fromCharCode(65 + i)}.</strong> ${escapeHtml(opt)}
+              ${i === q.correctAnswerIdx ? ' <span style="color: #10b981; font-size: 11px;">(Đáp án đúng)</span>' : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if (q.questionType === 'FILL_BLANK') {
+    optionsHtml = `
+      <div style="margin-top: 12px; padding: 10px; background: rgba(6, 9, 17, 0.7); border-radius: 8px; border-left: 3px solid #10b981;">
+        <span style="font-size: 12px; color: var(--text-muted);">Đáp án chuẩn điền từ:</span>
+        <strong style="color: #10b981; margin-left: 6px;">${escapeHtml(q.options?.[0] || '')}</strong>
+      </div>
+    `;
+  }
+
+  let codeSnippetHtml = '';
+  if (q.codeSnippet) {
+    codeSnippetHtml = `
+      <div style="margin-top: 12px;">
+        <label style="font-size: 12px; color: var(--text-muted); font-weight: 600;">CODE MINH HỌA:</label>
+        <pre style="background: rgba(0, 0, 0, 0.75); border: 1px solid var(--border-glow); padding: 12px; border-radius: 8px; font-family: var(--font-code); font-size: 13px; color: #a855f7; overflow-x: auto; margin-top: 4px;"><code>${escapeHtml(q.codeSnippet)}</code></pre>
+      </div>
+    `;
+  }
+
+  container.innerHTML = `
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <span class="role-pill role-student">${q.questionType}</span>
+      </div>
+      <h4 style="font-size: 15px; color: var(--text-main); line-height: 1.5;">${escapeHtml(q.questionText)}</h4>
+      ${codeSnippetHtml}
+      ${optionsHtml}
+      <div style="margin-top: 14px; padding: 12px; background: rgba(0, 242, 254, 0.05); border-radius: 8px; border: 1px dashed var(--border-glow); font-size: 13px;">
+        <strong style="color: var(--cyan-primary);">💡 Giải thích chi tiết:</strong>
+        <p style="color: var(--text-muted); margin-top: 4px;">${escapeHtml(q.explanation || '')}</p>
+      </div>
+    </div>
+  `;
+}
+
+function insertAiQuestionToLesson() {
+  if (!currentAiGeneratedQuestion) {
+    showToast('⚠️ Chưa có câu hỏi nào được sinh ra!', '#ffe600');
+    return;
+  }
+
+  const targetLessonId = document.getElementById('aiTargetLessonSelect').value;
+  if (!targetLessonId) {
+    showToast('⚠️ Vui lòng chọn bài học cần chèn câu hỏi vào!', '#ffe600');
+    return;
+  }
+
+  // Tìm bài học trong currentCurriculum
+  let targetLesson = null;
+  for (const ch of (currentCurriculum.chapters || [])) {
+    for (const l of (ch.lessons || [])) {
+      if (l.id === targetLessonId) {
+        targetLesson = l;
+        break;
+      }
+    }
+    if (targetLesson) break;
+  }
+
+  if (!targetLesson) {
+    showToast('❌ Không tìm thấy bài học tương ứng trong giáo trình!', '#ff4444');
+    return;
+  }
+
+  if (!targetLesson.questions) targetLesson.questions = [];
+
+  const newQuestion = {
+    id: `${targetLessonId}_q${targetLesson.questions.length + 1}`,
+    questionText: currentAiGeneratedQuestion.questionText,
+    codeSnippet: currentAiGeneratedQuestion.codeSnippet || '',
+    options: currentAiGeneratedQuestion.options || [],
+    correctAnswerIdx: currentAiGeneratedQuestion.correctAnswerIdx !== undefined ? currentAiGeneratedQuestion.correctAnswerIdx : 0,
+    explanation: currentAiGeneratedQuestion.explanation || '',
+    questionType: currentAiGeneratedQuestion.questionType || 'MULTIPLE_CHOICE',
+    starterCode: currentAiGeneratedQuestion.starterCode || '',
+    testCases: currentAiGeneratedQuestion.testCases || []
+  };
+
+  targetLesson.questions.push(newQuestion);
+  markModified();
+
+  showToast(`🎉 Đã thêm thành công câu hỏi do AI tạo vào bài: ${targetLesson.title}! Nhớ nhấn "Xuất bản lên Cloud" nhé.`);
+
+  // Quay lại view giáo trình và mở bài học đó ra
+  switchMainView('curriculum');
+  selectedLessonId = targetLessonId;
+  renderTree();
+  openLesson(targetLessonId);
+}
+

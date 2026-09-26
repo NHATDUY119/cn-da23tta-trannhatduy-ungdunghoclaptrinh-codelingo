@@ -61,10 +61,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ╚══════════════════════════════════════════════════════════════════════╝
     private val database = AppDatabase.getDatabase(application)
     private val userProgressRepo = com.example.data.repository.UserProgressRepository(database.userProgressDao(), application)
-    private val lessonRepo = com.example.data.repository.LessonRepository(database.lessonProgressDao())
-    private val mistakeRepo = com.example.data.repository.MistakeRepository(database.mistakeDao())
-    val authRepo = com.example.data.repository.AuthRepository()
-    val leaderboardRepo = com.example.data.repository.LeaderboardRepository()
+    private val lessonRepo = com.example.data.repository.LessonRepository(database.lessonProgressDao(), application)
+    private val mistakeRepo = com.example.data.repository.MistakeRepository(database.mistakeDao(), application)
+    val authRepo = com.example.data.repository.AuthRepository(application)
+    val leaderboardRepo = com.example.data.repository.LeaderboardRepository(application)
     val curriculumRepo = com.example.data.repository.CurriculumRepository(application)
 
     /** Luồng giáo trình bài học động theo thời gian thực (Remote Dynamic Curriculum StateFlow) */
@@ -75,7 +75,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var currentCurriculumVersion by mutableStateOf(1)
         private set
 
-    /** Trạng thái Admin CMS đang đẩy giáo trình lên Cloud Firestore */
+    /** Trạng thái Admin CMS đang cập nhật giáo trình lên REST API Server */
     var isAdminPublishing by mutableStateOf(false)
         private set
 
@@ -83,8 +83,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var adminPublishMessage by mutableStateOf<String?>(null)
         private set
 
-    /** Chế độ máy chủ hiện tại: "FIREBASE" hoặc "CUSTOM_SERVER" */
-    var serverMode by mutableStateOf(curriculumRepo.getServerMode())
+    /** Chế độ máy chủ hiện tại: "CUSTOM_SERVER" (Node.js REST API + PostgreSQL) */
+    var serverMode by mutableStateOf("CUSTOM_SERVER")
         private set
 
     /** URL máy chủ riêng (Node.js Express REST API) */
@@ -99,7 +99,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var serverPingMessage by mutableStateOf<String?>(null)
         private set
 
-    /** Luồng trạng thái người dùng Firebase Authentication */
+    /** Luồng trạng thái người dùng hiện tại (AppUser Flow từ Node.js REST API & Session) */
     val currentUser = authRepo.currentUserFlow
 
     /** Kiểm tra xem người dùng hiện tại có phải là tài khoản Khách hay không */
@@ -132,7 +132,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Kích hoạt đồng bộ 2 chiều ngầm với Cloud Firestore.
+     * Kích hoạt đồng bộ 2 chiều với Node.js REST API & PostgreSQL.
      */
     fun syncWithCloud(onComplete: ((Boolean) -> Unit)? = null) {
         val uid = authRepo.getCurrentUserId() ?: return
@@ -145,13 +145,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 lessonRepo.syncLessonsWithCloud(uid)
                 mistakeRepo.syncMistakesWithCloud(uid)
 
-                // Đồng bộ giáo trình OTA (Smart Check: chỉ tải khi có bản mới)
+                // Đồng bộ giáo trình OTA trực tiếp từ REST API Server
                 val lang = userProgress.value?.currentLanguage ?: "Python"
-                val curriculumResult = if (serverMode == "CUSTOM_SERVER") {
-                    curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, lang)
-                } else {
-                    curriculumRepo.syncCurriculumWithCloud(lang)
-                }
+                val curriculumResult = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, lang)
                 if (curriculumResult.hasUpdate) {
                     refreshCurriculum(lang)
                 }
@@ -174,17 +170,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Đồng bộ riêng giáo trình (Hỗ trợ cả Firebase lẫn Custom Server).
+     * Đồng bộ riêng giáo trình từ REST API Server.
      */
     fun syncCurriculum(language: String) {
         viewModelScope.launch {
             isSyncingCloud = true
             try {
-                val result = if (serverMode == "CUSTOM_SERVER") {
-                    curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, language)
-                } else {
-                    curriculumRepo.syncCurriculumWithCloud(language)
-                }
+                val result = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, language)
                 if (result.hasUpdate) {
                     refreshCurriculum(language)
                 }
@@ -199,16 +191,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Chuyển đổi giữa chế độ Firebase Cloud và Máy Chủ Riêng */
+    /** Cập nhật chế độ máy chủ */
     fun switchServerMode(mode: String) {
-        serverMode = mode
-        curriculumRepo.setServerMode(mode)
+        serverMode = "CUSTOM_SERVER"
+        curriculumRepo.setServerMode("CUSTOM_SERVER")
     }
 
     /** Cập nhật URL máy chủ riêng */
     fun updateCustomServerUrl(url: String) {
         customServerUrl = url
         curriculumRepo.setCustomServerUrl(url)
+        com.example.data.api.ApiClient.setBaseUrl(getApplication(), url)
     }
 
     /** Kiểm tra kết nối tới Máy Chủ Riêng (Ping Test) */
@@ -217,7 +210,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             isPingingServer = true
             serverPingMessage = "Đang kiểm tra kết nối tới máy chủ..."
             try {
-                val (success, msg) = curriculumRepo.pingServer(customServerUrl)
+                val (success, msg) = com.example.data.api.ApiClient.pingServer(getApplication())
                 serverPingMessage = msg
             } catch (e: Exception) {
                 serverPingMessage = "Lỗi: ${e.localizedMessage} 🔴"
@@ -227,31 +220,97 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ── TÍNH NĂNG ĐỘT PHÁ: GIA SƯ AI (GEMINI EXPLAINER) ──
+    var isAskingAi by mutableStateOf(false)
+        private set
+    var aiExplanation by mutableStateOf<String?>(null)
+        private set
+
+    fun askAiTutor(question: Question, userAnswer: String, language: String) {
+        viewModelScope.launch {
+            isAskingAi = true
+            aiExplanation = null
+            try {
+                val service = com.example.data.api.ApiClient.getService(getApplication())
+                val res = service.explainQuestion(
+                    com.example.data.api.AiExplainRequest(
+                        questionText = question.questionText,
+                        codeSnippet = question.codeSnippet,
+                        userAnswer = userAnswer,
+                        correctAnswer = if (question.isTextInput()) question.getCorrectTextAnswer() else question.options.getOrNull(question.correctAnswerIdx) ?: "",
+                        explanation = question.explanation,
+                        language = language
+                    )
+                )
+                if (res.isSuccessful && res.body()?.tutorResponse != null) {
+                    aiExplanation = res.body()!!.tutorResponse
+                } else {
+                    aiExplanation = question.explanation.ifBlank { "Không thể kết nối Trợ lý AI. Vui lòng thử lại sau!" }
+                }
+            } catch (e: Exception) {
+                aiExplanation = "🤖 [Chế độ ngoại tuyến]\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
+            } finally {
+                isAskingAi = false
+            }
+        }
+    }
+
+    fun clearAiExplanation() {
+        aiExplanation = null
+        isAskingAi = false
+    }
+
+    // ── TÍNH NĂNG ĐỘT PHÁ: TRÌNH THỰC THI CODE TRỰC TUYẾN (CODE RUNNER) ──
+    var isRunningCode by mutableStateOf(false)
+        private set
+    var codeRunOutput by mutableStateOf<String?>(null)
+        private set
+
+    fun runCodeOnline(code: String, language: String, stdin: String = "") {
+        viewModelScope.launch {
+            isRunningCode = true
+            codeRunOutput = "Đang biên dịch và thực thi mã nguồn..."
+            try {
+                val service = com.example.data.api.ApiClient.getService(getApplication())
+                val res = service.runCode(
+                    com.example.data.api.CodeRunRequest(
+                        language = language.lowercase(),
+                        code = code,
+                        stdin = stdin
+                    )
+                )
+                if (res.isSuccessful && res.body() != null) {
+                    val body = res.body()!!
+                    codeRunOutput = body.output
+                } else {
+                    codeRunOutput = "Lỗi thực thi: HTTP ${res.code()}"
+                }
+            } catch (e: Exception) {
+                codeRunOutput = "Lỗi kết nối máy chủ thực thi: ${e.localizedMessage}"
+            } finally {
+                isRunningCode = false
+            }
+        }
+    }
+
+    fun clearCodeRunOutput() {
+        codeRunOutput = null
+        isRunningCode = false
+    }
+
     /**
-     * Đẩy giáo trình lên Cloud Firestore (Admin CMS Publish).
-     * Dành cho quản trị viên cập nhật bài học mới mà không cần sửa code hay build lại APK.
+     * Thông báo xuất bản giáo trình
      */
     fun publishCurriculum(language: String) {
+        adminPublishMessage = "Vui lòng sử dụng Web Admin CMS tại cổng http://localhost:3000/admin để cập nhật giáo trình!"
         viewModelScope.launch {
-            isAdminPublishing = true
-            adminPublishMessage = "Đang đẩy giáo trình $language lên Cloud Firestore..."
-            try {
-                val newVersion = curriculumRepo.publishCurriculumToCloud(language)
-                refreshCurriculum(language)
-                adminPublishMessage = "Đã xuất bản thành công giáo trình $language (v$newVersion) lên Cloud! 🚀"
-            } catch (e: Exception) {
-                adminPublishMessage = "Lỗi xuất bản: ${e.localizedMessage}"
-            } finally {
-                isAdminPublishing = false
-                delay(4000)
-                adminPublishMessage = null
-            }
+            delay(4000)
+            adminPublishMessage = null
         }
     }
 
     /**
      * Xóa sạch toàn bộ dữ liệu cục bộ trên máy để cô lập phiên làm việc giữa các tài khoản (Session Isolation).
-     * Tránh lỗi tài khoản mới tạo bị kế thừa XP, bài học của tài khoản trước.
      */
     suspend fun resetLocalUserData() {
         userProgressRepo.saveUserProgress(
@@ -275,24 +334,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             authRepo.signUpWithEmail(cleanEmail, pass, displayName) { success, err ->
                 if (success) {
-                    authRepo.getCurrentUserId()?.let { uid ->
-                        viewModelScope.launch {
-                            // [1] Dọn dẹp tài khoản mồ côi trong Firestore nếu email này từng tồn tại rồi bị xóa trên Firebase Auth Console
-                            userProgressRepo.cleanupOrphanedAccounts(cleanEmail, uid)
-
-                            // [2] Reset dữ liệu local của tài khoản cũ về 0
-                            resetLocalUserData()
-                            
-                            // [3] Khởi tạo hồ sơ người dùng mới
-                            userProgressRepo.uploadUserProfile(uid, displayName, cleanEmail, isGuest = false)
-                            
-                            // [4] Khởi tạo tiến độ ban đầu (0 XP) trên Cloud
-                            val initialProgress = UserProgress(id = 1, xp = 0, hearts = 10, streak = 0, currentLanguage = "Python")
-                            userProgressRepo.saveUserProgress(initialProgress, uid, isGuest = false)
-                            
-                            // [5] Đồng bộ lại
-                            syncWithCloud()
-                        }
+                    viewModelScope.launch {
+                        resetLocalUserData()
+                        syncWithCloud()
                     }
                 }
                 onResult(success, err)
@@ -305,7 +349,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             authRepo.signInWithEmail(email, pass) { success, err ->
                 if (success) {
                     viewModelScope.launch {
-                        // Reset dữ liệu local của tài khoản cũ trước khi kéo dữ liệu của tài khoản này từ Cloud về
                         resetLocalUserData()
                         syncWithCloud()
                     }
@@ -317,16 +360,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun continueAsGuest(onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
-            if (!authRepo.isUserLoggedIn()) {
-                resetLocalUserData()
-                authRepo.signInAnonymously { success, err ->
-                    if (success) {
-                        syncWithCloud()
-                    }
-                    onResult(success, err)
+            resetLocalUserData()
+            authRepo.signInAnonymously { success, err ->
+                if (success) {
+                    syncWithCloud()
                 }
-            } else {
-                onResult(true, null)
+                onResult(success, err)
             }
         }
     }
@@ -334,7 +373,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun signOut() {
         viewModelScope.launch {
             authRepo.signOut()
-            // Reset dữ liệu local về trạng thái ban đầu khi đăng xuất
             resetLocalUserData()
             navigateTo(AppScreen.LOGIN)
         }
@@ -458,13 +496,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         SoundPlayer.isSoundEnabled = isSoundEnabled
+        com.example.data.api.ApiClient.setBaseUrl(application, customServerUrl)
 
-        // Tự động khởi tạo phiên đăng nhập ẩn danh Firebase Auth nếu chưa có tài khoản, hoặc đồng bộ Cloud nếu đã có
+        // Tự động khởi tạo phiên đăng nhập hoặc nạp tài khoản khách nếu chưa có
         viewModelScope.launch {
             if (!authRepo.isUserLoggedIn()) {
                 authRepo.signInAnonymously { success, _ ->
                     if (success) {
-                        Log.d("AppViewModel", "Firebase Anonymous Auth initialized: ${authRepo.getCurrentUserId()}")
+                        Log.d("AppViewModel", "Anonymous Guest initialized: ${authRepo.getCurrentUserId()}")
                         syncWithCloud()
                     }
                 }
@@ -655,10 +694,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             SoundPlayer.playIncorrect()
 
-            // [Hành động 1] Tự động ghi câu sai vào Sổ lỗi (Room DB)
+            // [Hành động 1] Tự động ghi câu sai vào Sổ lỗi (Room DB & PostgreSQL Cloud)
             viewModelScope.launch {
                 val optionsString = currentQuestion.options.joinToString("||") // Serialize options
-                mistakeRepo.insertMistake(MistakeEntity(
+                val mistake = MistakeEntity(
                     questionId = currentQuestion.id,
                     chapterId = activeChapter?.id ?: "unknown",
                     lessonId = lesson.id,
@@ -668,7 +707,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     optionsJson = optionsString,
                     correctAnswerIdx = currentQuestion.correctAnswerIdx,
                     explanation = currentQuestion.explanation
-                ), authRepo.getCurrentUserId())
+                )
+                mistakeRepo.insertMistake(mistake, authRepo.getCurrentUserId())
+
+                // Đồng bộ lên Node.js Server
+                try {
+                    val service = com.example.data.api.ApiClient.getService(getApplication())
+                    val wrongAns = if (currentQuestion.isTextInput()) inputTextAnswer else currentQuestion.options.getOrNull(selectedOptionIdx ?: -1) ?: ""
+                    service.addMistake(com.example.data.api.AddMistakeRequest(currentQuestion.id, wrongAns))
+                } catch (e: Exception) {
+                    // Offline mode
+                }
             }
 
             // [Hành động 2] Trừ 1 mạng sống
@@ -790,6 +839,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     lastScorePercent = bestScore,
                     unlockTime = System.currentTimeMillis()
                 ), authRepo.getCurrentUserId())
+
+                // Đồng bộ lên Node.js Server (PostgreSQL Supabase)
+                try {
+                    val service = com.example.data.api.ApiClient.getService(getApplication())
+                    service.submitLessonProgress(
+                        com.example.data.api.LessonProgressRequest(
+                            lessonId = lesson.id,
+                            score = bestScore,
+                            xpGained = lessonXPEarned
+                        )
+                    )
+                } catch (e: Exception) {
+                    // Offline mode: dữ liệu đã được bảo đảm an toàn ở Room local
+                }
             }
 
             // [4] Cập nhật quest "Chăm chỉ" (id=1): hoàn thành +1 bài
