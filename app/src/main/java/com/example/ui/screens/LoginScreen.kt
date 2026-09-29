@@ -375,6 +375,14 @@ fun LoginScreen(viewModel: AppViewModel) {
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             OutlinedButton(
+                                onClick = { tempUrl = "https://codelingo-server.vercel.app" },
+                                modifier = Modifier.weight(1.2f),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
+                            ) {
+                                Text("☁️ Vercel Cloud", fontSize = 10.sp, color = CyberYellow, fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
                                 onClick = { tempUrl = "http://localhost:3000" },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(8.dp),
@@ -389,14 +397,6 @@ fun LoginScreen(viewModel: AppViewModel) {
                                 contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
                             ) {
                                 Text("Wi-Fi LAN", fontSize = 10.sp, color = CyberSecondary)
-                            }
-                            OutlinedButton(
-                                onClick = { tempUrl = "http://10.0.2.2:3000" },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
-                            ) {
-                                Text("Emulator", fontSize = 10.sp, color = CyberYellow)
                             }
                         }
                         Button(
