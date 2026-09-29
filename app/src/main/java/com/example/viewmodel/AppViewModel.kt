@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.*
+import com.example.data.api.UserDto
 import com.example.utils.NotificationHelper
 import com.example.utils.SoundPlayer
 import kotlinx.coroutines.delay
@@ -310,17 +311,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Xóa sạch toàn bộ dữ liệu cục bộ trên máy để cô lập phiên làm việc giữa các tài khoản (Session Isolation).
+     * Xóa sạch toàn bộ dữ liệu cục bộ trên máy để cô lập phiên làm việc giữa các tài khoản (Session Isolation),
+     * hoặc khởi tạo trạng thái với thông tin tài khoản vừa đăng nhập từ Server (Gems, XP, Hearts, Streak).
      */
-    suspend fun resetLocalUserData() {
+    suspend fun resetLocalUserData(initialUser: UserDto? = null) {
         userProgressRepo.saveUserProgress(
             UserProgress(
                 id = 1,
-                xp = 0,
-                hearts = 10,
-                streak = 0,
-                lastActiveDate = "",
-                currentLanguage = "Python"
+                xp = initialUser?.xp ?: 0,
+                gems = initialUser?.gems ?: 100,
+                hearts = initialUser?.hearts ?: 10,
+                streak = initialUser?.streak ?: 0,
+                lastActiveDate = initialUser?.lastActiveDate ?: "",
+                currentLanguage = if (!initialUser?.currentLanguage.isNullOrBlank()) initialUser!!.currentLanguage else "Python"
             )
         )
         lessonRepo.clearLessonProgress()
@@ -334,8 +337,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             authRepo.signUpWithEmail(cleanEmail, pass, displayName) { success, err ->
                 if (success) {
+                    val initialUser = authRepo.latestUserDto
                     viewModelScope.launch {
-                        resetLocalUserData()
+                        resetLocalUserData(initialUser)
                         syncWithCloud()
                     }
                 }
@@ -348,8 +352,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             authRepo.signInWithEmail(email, pass) { success, err ->
                 if (success) {
+                    val initialUser = authRepo.latestUserDto
                     viewModelScope.launch {
-                        resetLocalUserData()
+                        resetLocalUserData(initialUser)
                         syncWithCloud()
                     }
                 }

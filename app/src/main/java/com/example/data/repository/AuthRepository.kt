@@ -7,6 +7,7 @@ import com.example.data.AppUser
 import com.example.data.api.ApiClient
 import com.example.data.api.LoginRequest
 import com.example.data.api.RegisterRequest
+import com.example.data.api.UserDto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,9 @@ class AuthRepository(private val context: Context? = null) {
     private val prefs: SharedPreferences? by lazy {
         context?.getSharedPreferences("auth_session_prefs", Context.MODE_PRIVATE)
     }
+
+    var latestUserDto: UserDto? = null
+        private set
 
     private val _currentUserFlow = MutableStateFlow<AppUser?>(null)
     val currentUserFlow: StateFlow<AppUser?> = _currentUserFlow.asStateFlow()
@@ -116,6 +120,7 @@ class AuthRepository(private val context: Context? = null) {
             if (res.isSuccessful && res.body()?.success == true) {
                 val body = res.body()!!
                 ApiClient.setAuthToken(ctx, body.token)
+                latestUserDto = body.user
 
                 val user = AppUser(
                     uid = body.user?.id ?: "u_${System.currentTimeMillis()}",
@@ -158,6 +163,7 @@ class AuthRepository(private val context: Context? = null) {
             if (res.isSuccessful && res.body()?.success == true) {
                 val body = res.body()!!
                 ApiClient.setAuthToken(ctx, body.token)
+                latestUserDto = body.user
 
                 val user = AppUser(
                     uid = body.user?.id ?: "u_${System.currentTimeMillis()}",
@@ -179,6 +185,7 @@ class AuthRepository(private val context: Context? = null) {
 
     /** Đăng nhập ẩn danh (Trải nghiệm ngay / Guest Mode) */
     suspend fun signInAnonymously(onResult: (Boolean, String?) -> Unit) {
+        latestUserDto = null
         val guestUser = AppUser(
             uid = "guest_${System.currentTimeMillis()}",
             email = null,
@@ -194,6 +201,7 @@ class AuthRepository(private val context: Context? = null) {
 
     /** Đăng xuất tài khoản */
     fun signOut() {
+        latestUserDto = null
         if (context != null) {
             ApiClient.setAuthToken(context, null)
         }

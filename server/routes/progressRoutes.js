@@ -166,4 +166,37 @@ router.delete('/mistakes/:questionId', verifyToken, async (req, res) => {
   }
 });
 
+/**
+ * 5. CẬP NHẬT TRẠNG THÁI TIẾN ĐỘ USER (Gems, Hearts, XP, Streak)
+ * POST /api/progress/state
+ */
+router.post('/state', verifyToken, async (req, res) => {
+  const userId = req.user.id;
+  const { gems, hearts, xp, streak } = req.body;
+
+  try {
+    const updateRes = await query(
+      `UPDATE users 
+       SET gems = COALESCE($1, gems),
+           hearts = COALESCE($2, hearts),
+           xp = COALESCE($3, xp),
+           streak = COALESCE($4, streak)
+       WHERE id = $5
+       RETURNING id, xp, gems, hearts, streak, last_active_date`,
+      [
+        gems !== undefined ? gems : null,
+        hearts !== undefined ? hearts : null,
+        xp !== undefined ? xp : null,
+        streak !== undefined ? streak : null,
+        userId
+      ]
+    );
+
+    res.json({ success: true, user: updateRes.rows[0] });
+  } catch (err) {
+    console.error('[Progress Error - State]:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 module.exports = router;

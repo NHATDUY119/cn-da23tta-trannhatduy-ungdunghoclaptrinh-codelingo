@@ -48,6 +48,12 @@ interface ApiService {
     @DELETE("progress/mistakes/{questionId}")
     suspend fun removeMistake(@Path("questionId") questionId: String): Response<BaseApiResponse>
 
+    @GET("progress/summary")
+    suspend fun getProgressSummary(): Response<ProgressSummaryResponse>
+
+    @POST("progress/state")
+    suspend fun updateUserState(@Body request: UpdateUserStateRequest): Response<BaseApiResponse>
+
     // ── 5. AI TUTOR & INTERACTIVE COMPILER ──
 
     @POST("ai/explain")

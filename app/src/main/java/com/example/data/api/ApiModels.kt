@@ -121,6 +121,29 @@ data class BaseApiResponse(
     val error: String? = null
 )
 
+@JsonClass(generateAdapter = true)
+data class UpdateUserStateRequest(
+    val gems: Int? = null,
+    val hearts: Int? = null,
+    val xp: Int? = null,
+    val streak: Int? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class CompletedLessonSummaryDto(
+    @Json(name = "lesson_id") val lessonId: String,
+    @Json(name = "is_completed") val isCompleted: Boolean = true,
+    @Json(name = "best_score") val bestScore: Int = 100
+)
+
+@JsonClass(generateAdapter = true)
+data class ProgressSummaryResponse(
+    val success: Boolean,
+    val user: UserDto? = null,
+    val completedLessons: List<CompletedLessonSummaryDto> = emptyList(),
+    val error: String? = null
+)
+
 // ── 5. AI TUTOR & COMPILER DTOS ──
 
 @JsonClass(generateAdapter = true)

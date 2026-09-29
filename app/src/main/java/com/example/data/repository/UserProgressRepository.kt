@@ -10,9 +10,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+import com.example.data.api.ApiClient
+import com.example.data.api.UpdateUserStateRequest
+
 // ============================================================================
 // FILE: UserProgressRepository.kt
-// MÔ TẢ: Repository quản lý toàn bộ dữ liệu tiến độ người dùng (XP, Hearts, Streak)
+// MÔ TẢ: Repository quản lý toàn bộ dữ liệu tiến độ người dùng (XP, Hearts, Streak, Gems)
 //        và các cài đặt SharedPreferences (Dark Mode, Sound, Daily Quests).
 //        KIẾN TRÚC 3 TẦNG: Lưu trữ Room DB và đồng bộ Node.js REST API & PostgreSQL 100%
 // ============================================================================
@@ -31,6 +34,28 @@ class UserProgressRepository(
     suspend fun saveUserProgress(progress: UserProgress, userId: String? = null, isGuest: Boolean = false) {
         // [1] Luôn luôn lưu vào SQLite Room Database cục bộ (Local-First SSOT)
         userProgressDao.saveUserProgress(progress)
+
+        // [2] Đẩy tiến độ (Gems, Hearts, XP, Streak) lên Cloud nếu đã đăng nhập tài khoản
+        if (!userId.isNullOrBlank() && !isGuest && !userId.startsWith("guest_")) {
+            try {
+                val apiService = ApiClient.getService(context)
+                val response = apiService.updateUserState(
+                    UpdateUserStateRequest(
+                        gems = progress.gems,
+                        hearts = progress.hearts,
+                        xp = progress.xp,
+                        streak = progress.streak
+                    )
+                )
+                if (response.isSuccessful && response.body()?.success == true) {
+                    Log.d("UserProgressRepo", "Đã đồng bộ trạng thái lên Cloud: Gems=${progress.gems}, XP=${progress.xp}, Hearts=${progress.hearts}")
+                } else {
+                    Log.w("UserProgressRepo", "Đồng bộ trạng thái Cloud cảnh báo (HTTP ${response.code()})")
+                }
+            } catch (e: Exception) {
+                Log.w("UserProgressRepo", "Ngoại tuyến: Chưa thể đẩy trạng thái lên Cloud (${e.localizedMessage})")
+            }
+        }
     }
 
     /**
@@ -41,11 +66,42 @@ class UserProgressRepository(
     }
 
     /**
-     * Đồng bộ tiến độ 2 chiều
+     * Đồng bộ tiến độ 2 chiều với Cloud Serverless & PostgreSQL
      */
     suspend fun syncWithCloud(userId: String, displayName: String = "", isGuest: Boolean = false): Result<UserProgress> {
-        val current = getUserProgressDirect() ?: UserProgress(id = 1, xp = 0, hearts = 10, streak = 0)
-        return Result.success(current)
+        val local = getUserProgressDirect() ?: UserProgress(id = 1, xp = 0, hearts = 10, streak = 0)
+
+        if (userId.isBlank() || isGuest || userId.startsWith("guest_")) {
+            return Result.success(local)
+        }
+
+        return try {
+            val apiService = ApiClient.getService(context)
+            val res = apiService.getProgressSummary()
+            if (res.isSuccessful && res.body()?.success == true) {
+                val cloudUser = res.body()?.user
+                if (cloudUser != null) {
+                    val merged = local.copy(
+                        gems = cloudUser.gems,
+                        hearts = cloudUser.hearts,
+                        xp = maxOf(local.xp, cloudUser.xp),
+                        streak = maxOf(local.streak, cloudUser.streak),
+                        currentLanguage = if (!cloudUser.currentLanguage.isNullOrBlank()) cloudUser.currentLanguage else local.currentLanguage
+                    )
+                    userProgressDao.saveUserProgress(merged)
+                    Log.d("UserProgressRepo", "Đã kéo tiến độ Cloud về: Gems=${merged.gems}, Hearts=${merged.hearts}, XP=${merged.xp}, Streak=${merged.streak}")
+                    Result.success(merged)
+                } else {
+                    Result.success(local)
+                }
+            } else {
+                Log.w("UserProgressRepo", "Không thể lấy tóm tắt tiến độ từ Cloud: HTTP ${res.code()}")
+                Result.success(local)
+            }
+        } catch (e: Exception) {
+            Log.w("UserProgressRepo", "Lỗi mạng khi kéo tiến độ từ Cloud: ${e.localizedMessage}")
+            Result.success(local)
+        }
     }
 
     // ╔══════════════════════════════════════════════════════════════════════╗

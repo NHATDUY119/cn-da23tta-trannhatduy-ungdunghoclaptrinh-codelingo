@@ -46,7 +46,29 @@ class LessonRepository(
     }
 
     suspend fun syncLessonsWithCloud(userId: String): Result<List<LessonProgress>> {
-        // Với kiến trúc 3 tầng, dữ liệu trên máy học viên được lưu trong Room DB
+        val ctx = context
+        if (ctx != null && !userId.isBlank() && !userId.startsWith("guest_")) {
+            try {
+                val apiService = ApiClient.getService(ctx)
+                val summaryRes = apiService.getProgressSummary()
+                if (summaryRes.isSuccessful && summaryRes.body()?.success == true) {
+                    val completed = summaryRes.body()?.completedLessons ?: emptyList()
+                    for (item in completed) {
+                        lessonProgressDao.saveLessonProgress(
+                            LessonProgress(
+                                lessonId = item.lessonId,
+                                isCompleted = item.isCompleted,
+                                lastScorePercent = item.bestScore
+                            )
+                        )
+                    }
+                    Log.d(tag, "Đã kéo ${completed.size} bài học hoàn thành từ PostgreSQL Cloud về Room DB!")
+                }
+            } catch (e: Exception) {
+                Log.w(tag, "Không thể kéo bài học hoàn thành từ Cloud (${e.localizedMessage})")
+            }
+        }
+
         return try {
             val localLessons = lessonProgressDao.getAllLessonProgressDirect()
             Result.success(localLessons)
