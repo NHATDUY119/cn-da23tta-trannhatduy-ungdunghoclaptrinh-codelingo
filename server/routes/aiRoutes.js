@@ -1,4 +1,5 @@
 const express = require('express');
+const { verifyToken, requireRole } = require('../middleware/authMiddleware');
 require('dotenv').config();
 
 const router = express.Router();
@@ -10,8 +11,9 @@ const router = express.Router();
 
 /**
  * SINH CÂU HỎI TỰ ĐỘNG BẰNG GOOGLE GEMINI AI (POST /api/ai/generate-question)
+ * Yêu cầu quyền ADMIN
  */
-router.post('/generate-question', async (req, res) => {
+router.post('/generate-question', verifyToken, requireRole('ADMIN'), async (req, res) => {
   const { language = 'Python', topic, difficulty = 'Trung bình', questionType = 'MULTIPLE_CHOICE' } = req.body;
 
   if (!topic) {

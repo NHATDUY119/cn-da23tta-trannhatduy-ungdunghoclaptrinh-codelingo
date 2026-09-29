@@ -10,384 +10,435 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Header chính tối giản & trực quan -->
-  <header class="navbar">
-    <div class="nav-left">
-      <div class="brand-logo">
-        <div class="logo-mark">⚡</div>
-        <div class="brand-info">
-          <span class="logo-text">CodeLingo</span>
-          <span class="badge-cms">Quản Trị Hệ Thống</span>
-        </div>
-      </div>
-      <!-- Tab Điều hướng Chính (Segmented Control) -->
-      <nav class="nav-main-tabs">
-        <button class="nav-tab-btn active" id="btnNavCurriculum" onclick="switchMainView('curriculum')">
-          <span class="nav-tab-icon">📚</span>
-          <span>Giáo Trình</span>
-        </button>
-        <button class="nav-tab-btn" id="btnNavAnalytics" onclick="switchMainView('analytics')">
-          <span class="nav-tab-icon">👥</span>
-          <span>Học Viên</span>
-        </button>
-        <button class="nav-tab-btn" id="btnNavAi" onclick="switchMainView('ai')">
-          <span class="nav-tab-icon">✨</span>
-          <span>Trợ Lý Tạo Đề AI</span>
-        </button>
-      </nav>
-    </div>
-
-    <div class="nav-right">
-      <!-- Nút chuyển đổi Giao diện Sáng / Tối (Theme Toggle) -->
-      <button class="theme-toggle-btn" id="btnThemeToggle" onclick="toggleTheme()" title="Chuyển đổi giao diện Sáng / Tối">
-        <span id="themeIcon">🌙</span>
-        <span id="themeText">Tối</span>
-      </button>
-
-      <div class="server-status" id="serverStatusBadge">
-        <span class="status-dot"></span>
-        <span class="status-text">Trực tuyến • Cổng 3000</span>
-      </div>
-      <div class="live-clock" id="liveClock">00:00:00</div>
-      <button class="btn-publish-main" id="btnPublishTop" onclick="saveAndPublish()">
-        <span class="btn-icon">🚀</span>
-        <span>Đồng Bộ Lên Máy Chủ</span>
-      </button>
-    </div>
-  </header>
 
   <!-- ========================================================================= -->
-  <!-- VIEW 1: QUẢN TRỊ GIÁO TRÌNH & BÀI HỌC (CURRICULUM VIEW)                   -->
+  <!-- MÀN HÌNH ĐĂNG NHẬP XÁC THỰC QUẢN TRỊ VIÊN (ADMIN AUTH GATEWAY)           -->
   <!-- ========================================================================= -->
-  <main class="container main-view active" id="viewCurriculum">
-    <!-- SECTION 1: DASHBOARD STATS OVERVIEW -->
-    <section class="stats-grid">
-      <!-- Card Python -->
-      <div class="stat-card" id="cardPython">
-        <div class="card-header">
-          <div class="lang-avatar py-theme">🐍</div>
-          <div class="card-title-group">
-            <h3>Giáo Trình Python</h3>
-            <p class="subtitle">Lưu trữ cơ sở dữ liệu PostgreSQL</p>
-          </div>
-          <span class="version-badge" id="pyVersionBadge">v1</span>
-        </div>
-        <div class="card-body">
-          <div class="stat-item">
-            <span class="stat-num" id="pyChaptersCount">0</span>
-            <span class="stat-label">Chương học</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-num" id="pyLessonsCount">0</span>
-            <span class="stat-label">Bài học</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-num" id="pyQuestionsCount">0</span>
-            <span class="stat-label">Câu hỏi</span>
-          </div>
-        </div>
+  <div class="admin-login-screen" id="adminLoginScreen">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo-mark">⚡</div>
+        <h2>CodeLingo Admin</h2>
+        <span class="login-badge">🛡️ Khu Vực Bảo Mật Quản Trị</span>
+        <p class="login-desc">Hệ thống yêu cầu xác thực tài khoản có quyền Quản Trị Viên (ADMIN) để truy cập bảng điều khiển đào tạo.</p>
       </div>
 
-      <!-- Card C -->
-      <div class="stat-card" id="cardC">
-        <div class="card-header">
-          <div class="lang-avatar c-theme">⚡</div>
-          <div class="card-title-group">
-            <h3>Giáo Trình Ngôn Ngữ C</h3>
-            <p class="subtitle">Lập trình hệ thống & cấp phát bộ nhớ</p>
-          </div>
-          <span class="version-badge" id="cVersionBadge">v1</span>
-        </div>
-        <div class="card-body">
-          <div class="stat-item">
-            <span class="stat-num" id="cChaptersCount">0</span>
-            <span class="stat-label">Chương học</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-num" id="cLessonsCount">0</span>
-            <span class="stat-label">Bài học</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-num" id="cQuestionsCount">0</span>
-            <span class="stat-label">Câu hỏi</span>
-          </div>
-        </div>
-      </div>
+      <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="login-form">
+        <div class="login-error-box" id="loginErrorBox" style="display: none;"></div>
 
-      <!-- Card Cổng Kết Nối Máy Chủ -->
-      <div class="stat-card connection-card">
-        <div class="card-header">
-          <div class="lang-avatar api-theme">🌐</div>
-          <div class="card-title-group">
-            <h3>Cổng Kết Nối Máy Chủ</h3>
-            <p class="subtitle">REST API & Ứng dụng di động</p>
-          </div>
-          <span class="status-chip online">Đang hoạt động</span>
-        </div>
-        <div class="connection-body">
-          <div class="ip-display">
-            <span class="ip-label">Địa chỉ API máy chủ:</span>
-            <code class="ip-code" id="serverIpAddress">http://127.0.0.1:3000</code>
-          </div>
-          <p class="ip-hint">Hỗ trợ ứng dụng di động CodeLingo kết nối và đồng bộ tiến độ học tập thời gian thực.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 2: CURRICULUM EDITOR WORKSPACE -->
-    <section class="editor-workspace">
-      <!-- Thanh chuyển Tab Ngôn ngữ -->
-      <div class="workspace-header">
-        <div class="lang-tabs">
-          <button class="tab-btn active" id="tabPython" onclick="switchLanguage('python')">
-            <span class="tab-dot"></span>
-            <span>🐍 Python 3</span>
-          </button>
-          <button class="tab-btn" id="tabC" onclick="switchLanguage('c')">
-            <span class="tab-dot"></span>
-            <span>⚡ Ngôn Ngữ C</span>
-          </button>
-        </div>
-        <div class="workspace-actions">
-          <span class="unsaved-indicator" id="unsavedIndicator">● Đã đồng bộ với máy chủ</span>
-          <button class="btn-action btn-add-chapter" onclick="openAddChapterModal()">
-            <span>➕ Thêm Chương Mới</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Bố cục 2 Cột: Sidebar Cây Bài Học & Khung Soạn Thảo Câu Hỏi -->
-      <div class="editor-layout">
-        <!-- CỘT TRÁI: DANH SÁCH CHƯƠNG & BÀI HỌC -->
-        <aside class="sidebar-tree">
-          <div class="tree-header">
-            <h4>Cây Nội Dung Khóa Học</h4>
-            <span class="tree-count" id="treeLessonCount">0 bài học</span>
-          </div>
-          <div class="tree-list" id="curriculumTree">
-            <!-- Danh sách chương & bài học được render bằng JavaScript -->
-          </div>
-        </aside>
-
-        <!-- CỘT PHẢI: CHI TIẾT BÀI HỌC & SOẠN THẢO CÂU HỎI -->
-        <div class="editor-main">
-          <!-- Header của bài học đang chọn -->
-          <div class="lesson-meta-box" id="lessonMetaBox">
-            <div class="meta-header">
-              <div>
-                <span class="meta-sub" id="currentChapterSubtitle">Vui lòng chọn bài học</span>
-                <h2 class="meta-title" id="currentLessonTitle">Chọn một bài học từ danh sách bên trái để chỉnh sửa</h2>
-              </div>
-              <div class="meta-actions" id="lessonActions" style="display: none;">
-                <button class="btn-action btn-ai-quick" onclick="openAiModalForCurrentLesson()">
-                  <span>✨ AI Tạo Câu Hỏi Nhanh</span>
-                </button>
-                <button class="btn-action btn-add-question" onclick="addNewQuestion()">
-                  <span>➕ Thêm Câu Hỏi Mới</span>
-                </button>
-              </div>
-            </div>
-            <p class="meta-desc" id="currentLessonDesc">Biên soạn câu hỏi trắc nghiệm, đoạn mã ví dụ và thiết lập đáp án chính xác cho học viên.</p>
-          </div>
-
-          <!-- Danh sách câu hỏi trong bài học -->
-          <div class="questions-container" id="questionsContainer">
-            <div class="empty-state">
-              <span class="empty-icon">📂</span>
-              <p>Vui lòng chọn một bài học ở danh sách bên trái để bắt đầu chỉnh sửa</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ========================================================================= -->
-  <!-- VIEW 2: QUẢN LÝ HỌC VIÊN & THỐNG KÊ (STUDENT ANALYTICS VIEW)               -->
-  <!-- ========================================================================= -->
-  <main class="container main-view" id="viewAnalytics" style="display: none;">
-    <!-- Metric Cards -->
-    <section class="analytics-metrics-grid">
-      <div class="metric-card">
-        <div class="metric-icon metric-icon-users">👥</div>
-        <div class="metric-content">
-          <span class="metric-value" id="analyticTotalUsers">0</span>
-          <span class="metric-title">Tổng Số Học Viên</span>
-        </div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-icon metric-icon-xp">⭐</div>
-        <div class="metric-content">
-          <span class="metric-value" id="analyticAvgXp">0</span>
-          <span class="metric-title">Điểm Kinh Nghiệm (XP) TB</span>
-        </div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-icon metric-icon-lessons">🏆</div>
-        <div class="metric-content">
-          <span class="metric-value" id="analyticCompletedLessons">0</span>
-          <span class="metric-title">Lượt Hoàn Thành Bài</span>
-        </div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-icon metric-icon-mistakes">⚠️</div>
-        <div class="metric-content">
-          <span class="metric-value" id="analyticActiveMistakes">0</span>
-          <span class="metric-title">Số Lỗi Cần Khắc Phục</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Student Table Section -->
-    <section class="student-management-section">
-      <div class="section-toolbar">
-        <div class="toolbar-left">
-          <h3>Bảng Xếp Hạng & Tiến Độ Học Tập</h3>
-          <span class="toolbar-sub">Dữ liệu quan hệ thời gian thực từ cơ sở dữ liệu Supabase</span>
-        </div>
-        <div class="toolbar-right">
-          <div class="search-box">
-            <span class="search-icon">🔍</span>
-            <input type="text" id="studentSearchInput" placeholder="Tìm theo họ tên hoặc email học viên..." oninput="filterStudents()">
-          </div>
-          <button class="btn-action" onclick="fetchStudentsList()">
-            <span>🔄 Làm mới</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="table-responsive">
-        <table class="cyber-table" id="studentsTable">
-          <thead>
-            <tr>
-              <th>Thứ Hạng</th>
-              <th>Học Viên</th>
-              <th>Quyền Hạn</th>
-              <th>Điểm XP</th>
-              <th>Kim Cương</th>
-              <th>Chuỗi Ngày Học</th>
-              <th>Bài Đã Học</th>
-              <th>Lần Học Gần Nhất</th>
-              <th>Trạng Thái</th>
-              <th>Thao Tác</th>
-            </tr>
-          </thead>
-          <tbody id="studentsTableBody">
-            <!-- Render động bằng JavaScript -->
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <!-- ========================================================================= -->
-  <!-- VIEW 3: TRỢ LÝ SOẠN BÀI AI (GEMINI AI QUIZ STUDIO VIEW)                    -->
-  <!-- ========================================================================= -->
-  <main class="container main-view" id="viewAiStudio" style="display: none;">
-    <section class="ai-studio-container">
-      <div class="ai-studio-header">
-        <div class="ai-badge">✨ Tích Hợp Google Gemini 1.5 Flash AI</div>
-        <h2>Trợ Lý Biên Soạn Đề Lập Trình Thông Minh</h2>
-        <p>Tự động tạo câu hỏi trắc nghiệm, bài tập điền từ hoặc viết code chuẩn test case trong vài giây.</p>
-      </div>
-
-      <div class="ai-studio-layout">
-        <!-- Bảng điều khiển Prompt -->
-        <div class="ai-form-card">
-          <h3>⚙️ Thiết Lập Tham Số Đề Bài</h3>
-          
-          <div class="form-group">
-            <label>Ngôn Ngữ Lập Trình</label>
-            <select id="aiLangSelect">
-              <option value="Python">Python 3</option>
-              <option value="C">Ngôn ngữ C</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Chủ Đề / Khái Niệm Kiến Thức</label>
-            <input type="text" id="aiTopicInput" placeholder="Ví dụ: Vòng lặp While, Đệ quy, Mảng 1 chiều, Con trỏ...">
-          </div>
-
-          <div class="form-row">
-            <div class="form-group half">
-              <label>Mức Độ Khó</label>
-              <select id="aiDifficultySelect">
-                <option value="Dễ">Dễ (Cơ bản)</option>
-                <option value="Trung bình" selected>Trung bình</option>
-                <option value="Khó">Nâng cao (Khó)</option>
-              </select>
-            </div>
-            <div class="form-group half">
-              <label>Dạng Bài Tập</label>
-              <select id="aiQuestionTypeSelect">
-                <option value="MULTIPLE_CHOICE">Trắc nghiệm (4 lựa chọn)</option>
-                <option value="FILL_BLANK">Điền từ hoặc mã còn thiếu</option>
-                <option value="CODE_RUN">Thực hành viết code (Test Cases)</option>
-              </select>
-            </div>
-          </div>
-
-          <button class="btn-generate-ai" id="btnTriggerAi" onclick="generateAiQuestion()">
-            <span>✨ Sinh Đề Bằng AI</span>
-          </button>
-        </div>
-
-        <!-- Khung Xem Trước Kết Quả (Preview Card) -->
-        <div class="ai-preview-card" id="aiPreviewCard">
-          <div class="preview-header">
-            <h3>👁️ Xem Trước Câu Hỏi Mới Tạo</h3>
-            <span class="preview-status" id="previewStatusBadge">Sẵn sàng tạo đề</span>
-          </div>
-
-          <div class="preview-body" id="aiPreviewContent">
-            <div class="ai-placeholder">
-              <span class="ai-placeholder-icon">🤖</span>
-              <p>Chọn các thông số bên trái và bấm <strong>"Sinh Đề Bằng AI"</strong> để xem trước kết quả trực quan tại đây.</p>
-            </div>
-          </div>
-
-          <div class="preview-footer" id="aiPreviewFooter" style="display: none;">
-            <div class="target-lesson-selector">
-              <label>Chèn câu hỏi này vào:</label>
-              <select id="aiTargetLessonSelect"></select>
-            </div>
-            <button class="btn-action btn-insert-question" onclick="insertAiQuestionToLesson()">
-              <span>📥 Chèn Vào Bài Học & Lưu Lại</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- MODAL THÊM CHƯƠNG MỚI -->
-  <div class="modal-overlay" id="addChapterModal">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3>Thêm Chương Học Mới</h3>
-        <button class="modal-close" onclick="closeModal('addChapterModal')">✕</button>
-      </div>
-      <div class="modal-body">
         <div class="form-group">
-          <label>Mã định danh chương (Ví dụ: py_ch5)</label>
-          <input type="text" id="newChapterId" placeholder="py_chX">
+          <label class="form-label">Email Quản Trị Viên</label>
+          <input type="email" id="loginEmail" class="form-input" placeholder="admin@codelingo.edu.vn hoặc email của bạn" required autocomplete="username">
         </div>
+
         <div class="form-group">
-          <label>Tên chương học</label>
-          <input type="text" id="newChapterTitle" placeholder="Chương X: Lập trình Hướng đối tượng">
+          <label class="form-label">Mật Khẩu</label>
+          <input type="password" id="loginPassword" class="form-input" placeholder="••••••••" required autocomplete="current-password">
         </div>
-        <div class="form-group">
-          <label>Mô tả tóm tắt</label>
-          <input type="text" id="newChapterSubtitle" placeholder="OOP, Class & Objects">
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-secondary" onclick="closeModal('addChapterModal')">Hủy bỏ</button>
-        <button class="btn-primary" onclick="confirmAddChapter()">Tạo Chương Mới</button>
+
+        <button type="submit" class="btn-login-submit" id="btnLoginSubmit">
+          <span>🔒 Đăng Nhập Quản Trị</span>
+        </button>
+      </form>
+
+      <div class="login-footer-hint">
+        <p>💡 <strong>Tài khoản mẫu:</strong> <code>admin@codelingo.edu.vn</code> (Mật khẩu: <code>123456</code>) hoặc tài khoản quản trị viên cá nhân.</p>
       </div>
     </div>
   </div>
+
+  <!-- ========================================================================= -->
+  <!-- TOÀN BỘ BẢNG ĐIỀU KHIỂN CHÍNH (CHỈ HIỂN THỊ KHI ĐÃ ĐĂNG NHẬP ADMIN)      -->
+  <!-- ========================================================================= -->
+  <div class="admin-app-container" id="adminAppContainer" style="display: none;">
+    <!-- Header chính tối giản & trực quan -->
+    <header class="navbar">
+      <div class="nav-left">
+        <div class="brand-logo">
+          <div class="logo-mark">⚡</div>
+          <div class="brand-info">
+            <span class="logo-text">CodeLingo</span>
+            <span class="badge-cms">Quản Trị Hệ Thống</span>
+          </div>
+        </div>
+        <!-- Tab Điều hướng Chính (Segmented Control) -->
+        <nav class="nav-main-tabs">
+          <button class="nav-tab-btn active" id="btnNavCurriculum" onclick="switchMainView('curriculum')">
+            <span class="nav-tab-icon">📚</span>
+            <span>Giáo Trình</span>
+          </button>
+          <button class="nav-tab-btn" id="btnNavAnalytics" onclick="switchMainView('analytics')">
+            <span class="nav-tab-icon">👥</span>
+            <span>Học Viên</span>
+          </button>
+          <button class="nav-tab-btn" id="btnNavAi" onclick="switchMainView('ai')">
+            <span class="nav-tab-icon">✨</span>
+            <span>Trợ Lý Tạo Đề AI</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="nav-right">
+        <!-- Nút chuyển đổi Giao diện Sáng / Tối (Theme Toggle) -->
+        <button class="theme-toggle-btn" id="btnThemeToggle" onclick="toggleTheme()" title="Chuyển đổi giao diện Sáng / Tối">
+          <span id="themeIcon">🌙</span>
+          <span id="themeText">Tối</span>
+        </button>
+
+        <div class="server-status" id="serverStatusBadge">
+          <span class="status-dot"></span>
+          <span class="status-text">Trực tuyến • Cổng 3000</span>
+        </div>
+
+        <div class="live-clock" id="liveClock">00:00:00</div>
+
+        <button class="btn-publish-main" id="btnPublishTop" onclick="saveAndPublish()">
+          <span class="btn-icon">🚀</span>
+          <span>Đồng Bộ Lên Máy Chủ</span>
+        </button>
+
+        <!-- Thông tin Admin đang đăng nhập & Nút Đăng Xuất -->
+        <div class="admin-profile-badge" id="adminProfileBadge">
+          <span class="admin-badge-icon">🛡️</span>
+          <span class="admin-badge-name" id="adminUserFullName">Quản Trị Viên</span>
+          <button class="btn-logout" onclick="handleAdminLogout()" title="Đăng xuất khỏi hệ thống">Đăng xuất</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 1: QUẢN TRỊ GIÁO TRÌNH & BÀI HỌC (CURRICULUM VIEW)                   -->
+    <!-- ========================================================================= -->
+    <main class="container main-view active" id="viewCurriculum">
+      <!-- SECTION 1: DASHBOARD STATS OVERVIEW -->
+      <section class="stats-grid">
+        <!-- Card Python -->
+        <div class="stat-card" id="cardPython">
+          <div class="card-header">
+            <div class="lang-avatar py-theme">🐍</div>
+            <div class="card-title-group">
+              <h3>Giáo Trình Python</h3>
+              <p class="subtitle">Lưu trữ cơ sở dữ liệu PostgreSQL</p>
+            </div>
+            <span class="version-badge" id="pyVersionBadge">v1</span>
+          </div>
+          <div class="card-body">
+            <div class="stat-item">
+              <span class="stat-num" id="pyChaptersCount">0</span>
+              <span class="stat-label">Chương học</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-num" id="pyLessonsCount">0</span>
+              <span class="stat-label">Bài học</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-num" id="pyQuestionsCount">0</span>
+              <span class="stat-label">Câu hỏi</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card C -->
+        <div class="stat-card" id="cardC">
+          <div class="card-header">
+            <div class="lang-avatar c-theme">⚡</div>
+            <div class="card-title-group">
+              <h3>Giáo Trình Ngôn Ngữ C</h3>
+              <p class="subtitle">Lập trình hệ thống & cấp phát bộ nhớ</p>
+            </div>
+            <span class="version-badge" id="cVersionBadge">v1</span>
+          </div>
+          <div class="card-body">
+            <div class="stat-item">
+              <span class="stat-num" id="cChaptersCount">0</span>
+              <span class="stat-label">Chương học</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-num" id="cLessonsCount">0</span>
+              <span class="stat-label">Bài học</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-num" id="cQuestionsCount">0</span>
+              <span class="stat-label">Câu hỏi</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Cổng Kết Nối Máy Chủ -->
+        <div class="stat-card connection-card">
+          <div class="card-header">
+            <div class="lang-avatar api-theme">🌐</div>
+            <div class="card-title-group">
+              <h3>Cổng Kết Nối Máy Chủ</h3>
+              <p class="subtitle">REST API & Ứng dụng di động</p>
+            </div>
+            <span class="status-chip online">Đang hoạt động</span>
+          </div>
+          <div class="connection-body">
+            <div class="ip-display">
+              <span class="ip-label">Địa chỉ API máy chủ:</span>
+              <code class="ip-code" id="serverIpAddress">http://127.0.0.1:3000</code>
+            </div>
+            <p class="ip-hint">Hỗ trợ ứng dụng di động CodeLingo kết nối và đồng bộ tiến độ học tập thời gian thực.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: CURRICULUM EDITOR WORKSPACE -->
+      <section class="editor-workspace">
+        <!-- Thanh chuyển Tab Ngôn ngữ -->
+        <div class="workspace-header">
+          <div class="lang-tabs">
+            <button class="tab-btn active" id="tabPython" onclick="switchLanguage('python')">
+              <span class="tab-dot"></span>
+              <span>🐍 Python 3</span>
+            </button>
+            <button class="tab-btn" id="tabC" onclick="switchLanguage('c')">
+              <span class="tab-dot"></span>
+              <span>⚡ Ngôn Ngữ C</span>
+            </button>
+          </div>
+          <div class="workspace-actions">
+            <span class="unsaved-indicator" id="unsavedIndicator">● Đã đồng bộ với máy chủ</span>
+            <button class="btn-action btn-add-chapter" onclick="openAddChapterModal()">
+              <span>➕ Thêm Chương Mới</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bố cục 2 Cột: Sidebar Cây Bài Học & Khung Soạn Thảo Câu Hỏi -->
+        <div class="editor-layout">
+          <!-- CỘT TRÁI: DANH SÁCH CHƯƠNG & BÀI HỌC -->
+          <aside class="sidebar-tree">
+            <div class="tree-header">
+              <h4>Cây Nội Dung Khóa Học</h4>
+              <span class="tree-count" id="treeLessonCount">0 bài học</span>
+            </div>
+            <div class="tree-list" id="curriculumTree">
+              <!-- Danh sách chương & bài học được render bằng JavaScript -->
+            </div>
+          </aside>
+
+          <!-- CỘT PHẢI: CHI TIẾT BÀI HỌC & SOẠN THẢO CÂU HỎI -->
+          <div class="editor-main">
+            <!-- Header của bài học đang chọn -->
+            <div class="lesson-meta-box" id="lessonMetaBox">
+              <div class="meta-header">
+                <div>
+                  <span class="meta-sub" id="currentChapterSubtitle">Vui lòng chọn bài học</span>
+                  <h2 class="meta-title" id="currentLessonTitle">Chọn một bài học từ danh sách bên trái để chỉnh sửa</h2>
+                </div>
+                <div class="meta-actions" id="lessonActions" style="display: none;">
+                  <button class="btn-action btn-ai-quick" onclick="openAiModalForCurrentLesson()">
+                    <span>✨ AI Tạo Câu Hỏi Nhanh</span>
+                  </button>
+                  <button class="btn-action btn-add-question" onclick="addNewQuestion()">
+                    <span>➕ Thêm Câu Hỏi Mới</span>
+                  </button>
+                </div>
+              </div>
+              <p class="meta-desc" id="currentLessonDesc">Biên soạn câu hỏi trắc nghiệm, đoạn mã ví dụ và thiết lập đáp án chính xác cho học viên.</p>
+            </div>
+
+            <!-- Danh sách câu hỏi trong bài học -->
+            <div class="questions-container" id="questionsContainer">
+              <div class="empty-state">
+                <span class="empty-icon">📂</span>
+                <p>Vui lòng chọn một bài học ở danh sách bên trái để bắt đầu chỉnh sửa</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 2: QUẢN LÝ HỌC VIÊN & THỐNG KÊ (STUDENT ANALYTICS VIEW)               -->
+    <!-- ========================================================================= -->
+    <main class="container main-view" id="viewAnalytics" style="display: none;">
+      <!-- Metric Cards -->
+      <section class="analytics-metrics-grid">
+        <div class="metric-card">
+          <div class="metric-icon metric-icon-users">👥</div>
+          <div class="metric-content">
+            <span class="metric-value" id="analyticTotalUsers">0</span>
+            <span class="metric-title">Tổng Số Học Viên</span>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon metric-icon-xp">⭐</div>
+          <div class="metric-content">
+            <span class="metric-value" id="analyticAvgXp">0</span>
+            <span class="metric-title">Điểm Kinh Nghiệm (XP) TB</span>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon metric-icon-lessons">🏆</div>
+          <div class="metric-content">
+            <span class="metric-value" id="analyticCompletedLessons">0</span>
+            <span class="metric-title">Lượt Hoàn Thành Bài</span>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon metric-icon-mistakes">⚠️</div>
+          <div class="metric-content">
+            <span class="metric-value" id="analyticActiveMistakes">0</span>
+            <span class="metric-title">Số Lỗi Cần Khắc Phục</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Student Table Section -->
+      <section class="student-management-section">
+        <div class="section-toolbar">
+          <div class="toolbar-left">
+            <h3>Bảng Xếp Hạng & Tiến Độ Học Tập</h3>
+            <span class="toolbar-sub">Dữ liệu quan hệ thời gian thực từ cơ sở dữ liệu Supabase</span>
+          </div>
+          <div class="toolbar-right">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="studentSearchInput" placeholder="Tìm theo họ tên hoặc email học viên..." oninput="filterStudents()">
+            </div>
+            <button class="btn-action" onclick="fetchStudentsList()">
+              <span>🔄 Làm mới</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="cyber-table" id="studentsTable">
+            <thead>
+              <tr>
+                <th>Thứ Hạng</th>
+                <th>Học Viên</th>
+                <th>Quyền Hạn</th>
+                <th>Điểm XP</th>
+                <th>Kim Cương</th>
+                <th>Chuỗi Ngày Học</th>
+                <th>Bài Đã Học</th>
+                <th>Lần Học Gần Nhất</th>
+                <th>Trạng Thái</th>
+                <th>Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTableBody">
+              <!-- Render động bằng JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 3: TRỢ LÝ SOẠN BÀI AI (GEMINI AI QUIZ STUDIO VIEW)                    -->
+    <!-- ========================================================================= -->
+    <main class="container main-view" id="viewAiStudio" style="display: none;">
+      <section class="ai-studio-container">
+        <div class="ai-studio-header">
+          <div class="ai-badge">✨ Tích Hợp Google Gemini 1.5 Flash AI</div>
+          <h2>Trợ Lý Biên Soạn Đề Lập Trình Thông Minh</h2>
+          <p>Tự động tạo câu hỏi trắc nghiệm, bài tập điền từ hoặc viết code chuẩn test case trong vài giây.</p>
+        </div>
+
+        <div class="ai-studio-layout">
+          <!-- Bảng điều khiển Prompt -->
+          <div class="ai-form-card">
+            <h3>⚙️ Thiết Lập Tham Số Đề Bài</h3>
+            
+            <div class="form-group">
+              <label>Ngôn Ngữ Lập Trình</label>
+              <select id="aiLangSelect">
+                <option value="Python">Python 3</option>
+                <option value="C">Ngôn ngữ C</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Chủ Đề / Khái Niệm Kiến Thức</label>
+              <input type="text" id="aiTopicInput" placeholder="Ví dụ: Vòng lặp While, Đệ quy, Mảng 1 chiều, Con trỏ...">
+            </div>
+
+            <div class="form-row">
+              <div class="form-group half">
+                <label>Mức Độ Khó</label>
+                <select id="aiDifficultySelect">
+                  <option value="Dễ">Dễ (Cơ bản)</option>
+                  <option value="Trung bình" selected>Trung bình</option>
+                  <option value="Khó">Nâng cao (Khó)</option>
+                </select>
+              </div>
+              <div class="form-group half">
+                <label>Dạng Bài Tập</label>
+                <select id="aiQuestionTypeSelect">
+                  <option value="MULTIPLE_CHOICE">Trắc nghiệm (4 lựa chọn)</option>
+                  <option value="FILL_BLANK">Điền từ hoặc mã còn thiếu</option>
+                  <option value="CODE_RUN">Thực hành viết code (Test Cases)</option>
+                </select>
+              </div>
+            </div>
+
+            <button class="btn-generate-ai" id="btnTriggerAi" onclick="generateAiQuestion()">
+              <span>✨ Sinh Đề Bằng AI</span>
+            </button>
+          </div>
+
+          <!-- Khung Xem Trước Kết Quả (Preview Card) -->
+          <div class="ai-preview-card" id="aiPreviewCard">
+            <div class="preview-header">
+              <h3>👁️ Xem Trước Câu Hỏi Mới Tạo</h3>
+              <span class="preview-status" id="previewStatusBadge">Sẵn sàng tạo đề</span>
+            </div>
+
+            <div class="preview-body" id="aiPreviewContent">
+              <div class="ai-placeholder">
+                <span class="ai-placeholder-icon">🤖</span>
+                <p>Chọn các thông số bên trái và bấm <strong>"Sinh Đề Bằng AI"</strong> để xem trước kết quả trực quan tại đây.</p>
+              </div>
+            </div>
+
+            <div class="preview-footer" id="aiPreviewFooter" style="display: none;">
+              <div class="target-lesson-selector">
+                <label>Chèn câu hỏi này vào:</label>
+                <select id="aiTargetLessonSelect"></select>
+              </div>
+              <button class="btn-action btn-insert-question" onclick="insertAiQuestionToLesson()">
+                <span>📥 Chèn Vào Bài Học & Lưu Lại</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MODAL THÊM CHƯƠNG MỚI -->
+    <div class="modal-overlay" id="addChapterModal">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3>Thêm Chương Học Mới</h3>
+          <button class="modal-close" onclick="closeModal('addChapterModal')">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Mã định danh chương (Ví dụ: py_ch5)</label>
+            <input type="text" id="newChapterId" placeholder="py_chX">
+          </div>
+          <div class="form-group">
+            <label>Tên chương học</label>
+            <input type="text" id="newChapterTitle" placeholder="Chương X: Lập trình Hướng đối tượng">
+          </div>
+          <div class="form-group">
+            <label>Mô tả tóm tắt</label>
+            <input type="text" id="newChapterSubtitle" placeholder="OOP, Class & Objects">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" onclick="closeModal('addChapterModal')">Hủy bỏ</button>
+          <button class="btn-primary" onclick="confirmAddChapter()">Tạo Chương Mới</button>
+        </div>
+      </div>
+    </div>
+  </div> <!-- HẾT admin-app-container -->
 
   <!-- TOAST THÔNG BÁO -->
   <div class="toast-container" id="toastContainer"></div>

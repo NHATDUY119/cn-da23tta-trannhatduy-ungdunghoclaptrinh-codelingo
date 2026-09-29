@@ -2,6 +2,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const { query, pool } = require('../db');
+const { verifyToken, requireRole } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
@@ -211,9 +212,9 @@ router.get('/curriculum/:language', async (req, res) => {
 
 /**
  * 5. XUẤT BẢN / CẬP NHẬT GIÁO TRÌNH TỪ WEB ADMIN VÀO POSTGRESQL (POST /api/curriculum/:language)
- * Sử dụng Transaction ACID đảm bảo an toàn tuyệt đối!
+ * Yêu cầu quyền ADMIN để bảo vệ toàn vẹn dữ liệu
  */
-router.post('/curriculum/:language', async (req, res) => {
+router.post('/curriculum/:language', verifyToken, requireRole('ADMIN'), async (req, res) => {
   const { language } = req.params;
   const courseId = language.toLowerCase().trim();
   const { chapters } = req.body;

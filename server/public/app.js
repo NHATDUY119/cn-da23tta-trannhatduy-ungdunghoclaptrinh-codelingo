@@ -1,8 +1,8 @@
 // ============================================================================
 // FILE: app.js
 // MÔ TẢ: Client-side Logic cho Hệ Thống Quản Lý Đào Tạo CodeLingo
-//        Hỗ trợ: Nền Trắng Mặc Định, Dark Mode, Quản Trị Giáo Trình,
-//                Quản Trị Học Viên & Trợ Lý Tạo Đề AI
+//        Hỗ trợ: Xác thực Quản trị viên (Admin Auth Gateway), Nền Trắng Mặc Định,
+//                Dark Mode, Quản Trị Giáo Trình, Quản Trị Học Viên & Trợ Lý Tạo Đề AI
 // ============================================================================
 
 let currentLanguage = 'python';
@@ -13,16 +13,138 @@ let hasUnsavedChanges = false;
 let allStudentsList = [];
 let currentAiGeneratedQuestion = null;
 
+// Thông tin phiên xác thực Quản trị viên
+let adminToken = localStorage.getItem('codelingo_admin_token') || null;
+let adminUser = null;
+try {
+  adminUser = JSON.parse(localStorage.getItem('codelingo_admin_user') || 'null');
+} catch (e) {
+  adminUser = null;
+}
+
 // Khởi chạy khi tải xong trang web
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   startClock();
   fetchServerStatus();
-  fetchStats();
-  loadCurriculum(currentLanguage);
+  checkAdminAuth();
 });
 
-// ── 0. QUẢN LÝ GIAO DIỆN SÁNG / TỐI (THEME MANAGER) ──
+// ── 0. QUẢN LÝ XÁC THỰC QUẢN TRỊ VIÊN (ADMIN AUTH GATEWAY) ──
+function checkAdminAuth() {
+  const loginScreen = document.getElementById('adminLoginScreen');
+  const appContainer = document.getElementById('adminAppContainer');
+  const profileName = document.getElementById('adminUserFullName');
+
+  // Kiểm tra token và role
+  if (!adminToken || !adminUser || adminUser.role !== 'ADMIN') {
+    // Chưa xác thực -> Hiện màn hình đăng nhập, ẩn toàn bộ app
+    if (loginScreen) loginScreen.style.display = 'flex';
+    if (appContainer) appContainer.style.display = 'none';
+  } else {
+    // Đã xác thực thành công -> Mở bảng điều khiển
+    if (loginScreen) loginScreen.style.display = 'none';
+    if (appContainer) appContainer.style.display = 'block';
+    if (profileName) {
+      profileName.textContent = adminUser.full_name || adminUser.email;
+    }
+
+    // Nạp dữ liệu
+    fetchStats();
+    loadCurriculum(currentLanguage);
+  }
+}
+
+async function handleAdminLogin(event) {
+  event.preventDefault();
+
+  const emailInput = document.getElementById('loginEmail');
+  const passwordInput = document.getElementById('loginPassword');
+  const submitBtn = document.getElementById('btnLoginSubmit');
+  const errorBox = document.getElementById('loginErrorBox');
+
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
+  if (!email || !password) {
+    errorBox.textContent = 'Vui lòng điền đầy đủ email và mật khẩu!';
+    errorBox.style.display = 'block';
+    return;
+  }
+
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = `<span>⏳</span> Đang xác thực quyền quản trị...`;
+  errorBox.style.display = 'none';
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Email hoặc mật khẩu không chính xác!');
+    }
+
+    // KIỂM TRA PHÂN QUYỀN: Bắt buộc tài khoản phải có vai trò 'ADMIN'
+    if (data.user.role !== 'ADMIN') {
+      throw new Error('⛔ Quyền truy cập bị từ chối: Tài khoản này là Học viên, không có thẩm quyền Quản trị viên (ADMIN)!');
+    }
+
+    // Đăng nhập thành công
+    adminToken = data.token;
+    adminUser = data.user;
+    localStorage.setItem('codelingo_admin_token', adminToken);
+    localStorage.setItem('codelingo_admin_user', JSON.stringify(adminUser));
+
+    showToast(`🛡️ Xin chào Quản Trị Viên: ${adminUser.full_name}!`);
+    checkAdminAuth();
+  } catch (err) {
+    errorBox.textContent = err.message;
+    errorBox.style.display = 'block';
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = `<span>🔒</span> Đăng Nhập Quản Trị`;
+  }
+}
+
+function handleAdminLogout() {
+  if (confirm('Bạn có chắc chắn muốn đăng xuất khỏi trang quản trị không?')) {
+    adminToken = null;
+    adminUser = null;
+    localStorage.removeItem('codelingo_admin_token');
+    localStorage.removeItem('codelingo_admin_user');
+
+    showToast('Đã đăng xuất khỏi tài khoản quản trị.');
+    checkAdminAuth();
+  }
+}
+
+// Helper sinh HTTP Headers đính kèm JWT Bearer Token
+function getAuthHeaders() {
+  const headers = {
+    'Content-Type': 'application/json'
+  };
+  if (adminToken) {
+    headers['Authorization'] = `Bearer ${adminToken}`;
+  }
+  return headers;
+}
+
+// Xử lý khi Token hết hạn hoặc bị từ chối quyền
+function handleAuthExpired() {
+  showToast('⚠️ Phiên làm việc của Quản trị viên đã hết hạn. Vui lòng đăng nhập lại!', 'var(--rose)');
+  adminToken = null;
+  adminUser = null;
+  localStorage.removeItem('codelingo_admin_token');
+  localStorage.removeItem('codelingo_admin_user');
+  checkAdminAuth();
+}
+
+// ── 1. QUẢN LÝ GIAO DIỆN SÁNG / TỐI (THEME MANAGER) ──
 function initTheme() {
   // Mặc định là 'light' (Nền trắng) nếu người dùng chưa chọn trước đó
   const savedTheme = localStorage.getItem('codelingo_theme') || 'light';
@@ -51,7 +173,7 @@ function applyTheme(theme) {
   }
 }
 
-// ── 1. ĐỒNG HỒ THỜI GIAN THỰC ──
+// ── 2. ĐỒNG HỒ THỜI GIAN THỰC ──
 function startClock() {
   const clockEl = document.getElementById('liveClock');
   setInterval(() => {
@@ -60,7 +182,7 @@ function startClock() {
   }, 1000);
 }
 
-// ── 2. TRẠNG THÁI MÁY CHỦ & THỐNG KÊ TỔNG QUAN ──
+// ── 3. TRẠNG THÁI MÁY CHỦ & THỐNG KÊ TỔNG QUAN ──
 async function fetchServerStatus() {
   try {
     const res = await fetch('/api/status');
@@ -105,7 +227,7 @@ async function fetchStats() {
   }
 }
 
-// ── 3. CHUYỂN ĐỔI NGÔN NGỮ GIÁO TRÌNH (PYTHON / C) ──
+// ── 4. CHUYỂN ĐỔI NGÔN NGỮ GIÁO TRÌNH (PYTHON / C) ──
 function switchLanguage(lang) {
   if (hasUnsavedChanges) {
     if (!confirm('Bạn có thay đổi chưa đồng bộ. Bạn có chắc muốn chuyển ngôn ngữ không?')) {
@@ -124,7 +246,7 @@ function switchLanguage(lang) {
   loadCurriculum(lang);
 }
 
-// ── 4. TẢI DỮ LIỆU GIÁO TRÌNH TỪ SERVER ──
+// ── 5. TẢI DỮ LIỆU GIÁO TRÌNH TỪ SERVER ──
 async function loadCurriculum(lang) {
   try {
     const res = await fetch(`/api/curriculum/${lang}`);
@@ -137,7 +259,7 @@ async function loadCurriculum(lang) {
   }
 }
 
-// ── 5. HIỂN THỊ CÂY BÀI HỌC (SIDEBAR TREE) ──
+// ── 6. HIỂN THỊ CÂY BÀI HỌC (SIDEBAR TREE) ──
 function renderTree() {
   const treeContainer = document.getElementById('curriculumTree');
   treeContainer.innerHTML = '';
@@ -180,7 +302,7 @@ function renderTree() {
   document.getElementById('treeLessonCount').textContent = `${totalLessonsCount} bài học`;
 }
 
-// ── 6. CHỌN BÀI HỌC ĐỂ CHỈNH SỬA ──
+// ── 7. CHỌN BÀI HỌC ĐỂ CHỈNH SỬA ──
 function selectLesson(chapterId, lessonId) {
   selectedChapterId = chapterId;
   selectedLessonId = lessonId;
@@ -214,7 +336,7 @@ function resetEditorView() {
   `;
 }
 
-// ── 7. HIỂN THỊ DANH SÁCH CÂU HỎI TRONG BÀI ──
+// ── 8. HIỂN THỊ DANH SÁCH CÂU HỎI TRONG BÀI ──
 function renderQuestions(lesson) {
   const container = document.getElementById('questionsContainer');
   container.innerHTML = '';
@@ -280,7 +402,7 @@ function renderQuestions(lesson) {
   });
 }
 
-// ── 8. CẬP NHẬT DỮ LIỆU CÂU HỎI ──
+// ── 9. CẬP NHẬT DỮ LIỆU CÂU HỎI ──
 function getActiveLesson() {
   const chapter = (currentCurriculum.chapters || []).find(c => c.id === selectedChapterId);
   if (!chapter) return null;
@@ -356,7 +478,7 @@ function deleteQuestion(qIdx) {
   }
 }
 
-// ── 9. THÊM CÂU HỎI MỚI ──
+// ── 10. THÊM CÂU HỎI MỚI ──
 function addNewQuestion() {
   const lesson = getActiveLesson();
   if (!lesson) return;
@@ -379,7 +501,7 @@ function addNewQuestion() {
   showToast('➕ Đã thêm câu hỏi mới. Vui lòng chỉnh sửa nội dung bên dưới!');
 }
 
-// ── 10. THÊM BÀI HỌC MỚI VÀO CHƯƠNG ──
+// ── 11. THÊM BÀI HỌC MỚI VÀO CHƯƠNG ──
 function addNewLessonToChapter(chapterId) {
   const chapter = (currentCurriculum.chapters || []).find(c => c.id === chapterId);
   if (!chapter) return;
@@ -403,7 +525,7 @@ function addNewLessonToChapter(chapterId) {
   showToast(`✅ Đã tạo bài học "${lessonTitle}"`);
 }
 
-// ── 11. THÊM CHƯƠNG MỚI (MODAL) ──
+// ── 12. THÊM CHƯƠNG MỚI (MODAL) ──
 function openAddChapterModal() {
   document.getElementById('newChapterId').value = `${currentLanguage === 'c' ? 'c' : 'py'}_ch${(currentCurriculum.chapters || []).length + 1}`;
   document.getElementById('newChapterTitle').value = `Chương ${(currentCurriculum.chapters || []).length + 1}: Chủ đề mới`;
@@ -441,7 +563,7 @@ function confirmAddChapter() {
   showToast(`🎉 Đã tạo chương mới: ${title}`);
 }
 
-// ── 12. ĐỒNG BỘ LÊN MÁY CHỦ (PUBLISH) ──
+// ── 13. ĐỒNG BỘ LÊN MÁY CHỦ (PUBLISH) ──
 async function saveAndPublish() {
   const btn = document.getElementById('btnPublishTop');
   btn.disabled = true;
@@ -454,11 +576,14 @@ async function saveAndPublish() {
 
     const res = await fetch(`/api/curriculum/${currentLanguage}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(payload)
     });
+
+    if (res.status === 401 || res.status === 403) {
+      handleAuthExpired();
+      return;
+    }
 
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'Lỗi từ máy chủ');
@@ -475,7 +600,7 @@ async function saveAndPublish() {
   }
 }
 
-// ── 13. TIỆN ÍCH HIỂN THỊ THÔNG BÁO (TOAST) ──
+// ── 14. TIỆN ÍCH HIỂN THỊ THÔNG BÁO (TOAST) ──
 function showToast(msg, borderColor = 'var(--primary)') {
   const container = document.getElementById('toastContainer');
   const toast = document.createElement('div');
@@ -506,7 +631,7 @@ function escapeHtml(text) {
 // ĐIỀU HƯỚNG VIEW, QUẢN LÝ HỌC VIÊN & TRỢ LÝ TẠO ĐỀ AI
 // ============================================================================
 
-// ── 14. CHUYỂN ĐỔI GIỮA CÁC MÀN HÌNH CHÍNH ──
+// ── 15. CHUYỂN ĐỔI GIỮA CÁC MÀN HÌNH CHÍNH ──
 function switchMainView(viewName) {
   document.getElementById('btnNavCurriculum').classList.toggle('active', viewName === 'curriculum');
   document.getElementById('btnNavAnalytics').classList.toggle('active', viewName === 'analytics');
@@ -524,10 +649,18 @@ function switchMainView(viewName) {
   }
 }
 
-// ── 15. TẢI THỐNG KÊ HỌC VIÊN TỪ CƠ SỞ DỮ LIỆU ──
+// ── 16. TẢI THỐNG KÊ HỌC VIÊN TỪ CƠ SỞ DỮ LIỆU ──
 async function fetchAnalytics() {
   try {
-    const res = await fetch('/api/admin/analytics');
+    const res = await fetch('/api/admin/analytics', {
+      headers: getAuthHeaders()
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      handleAuthExpired();
+      return;
+    }
+
     const data = await res.json();
     if (data.success && data.summary) {
       document.getElementById('analyticTotalUsers').textContent = data.summary.totalUsers || 0;
@@ -540,13 +673,21 @@ async function fetchAnalytics() {
   }
 }
 
-// ── 16. TẢI VÀ KẺ BẢNG DANH SÁCH HỌC VIÊN ──
+// ── 17. TẢI VÀ KẺ BẢNG DANH SÁCH HỌC VIÊN ──
 async function fetchStudentsList() {
   const tbody = document.getElementById('studentsTableBody');
   tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-secondary); padding: 24px;">⏳ Đang tải dữ liệu từ máy chủ cơ sở dữ liệu...</td></tr>`;
 
   try {
-    const res = await fetch('/api/admin/users');
+    const res = await fetch('/api/admin/users', {
+      headers: getAuthHeaders()
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      handleAuthExpired();
+      return;
+    }
+
     const data = await res.json();
 
     if (data.success && data.users) {
@@ -631,8 +772,15 @@ function filterStudents() {
 async function toggleStudentStatus(userId) {
   try {
     const res = await fetch(`/api/admin/users/${userId}/toggle-status`, {
-      method: 'PATCH'
+      method: 'PATCH',
+      headers: getAuthHeaders()
     });
+
+    if (res.status === 401 || res.status === 403) {
+      handleAuthExpired();
+      return;
+    }
+
     const data = await res.json();
     if (data.success) {
       showToast(`🛡️ ${data.message}`);
@@ -645,7 +793,7 @@ async function toggleStudentStatus(userId) {
   }
 }
 
-// ── 17. TRỢ LÝ TẠO ĐỀ THÔNG MINH (GEMINI AI QUIZ STUDIO) ──
+// ── 18. TRỢ LÝ TẠO ĐỀ THÔNG MINH (GEMINI AI QUIZ STUDIO) ──
 function populateAiTargetLessons(preselectLessonId = null) {
   const select = document.getElementById('aiTargetLessonSelect');
   select.innerHTML = '';
@@ -715,9 +863,14 @@ async function generateAiQuestion() {
   try {
     const res = await fetch('/api/ai/generate-question', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ language: lang, topic, difficulty, questionType: qType })
     });
+
+    if (res.status === 401 || res.status === 403) {
+      handleAuthExpired();
+      return;
+    }
 
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Lỗi khi tạo câu hỏi');

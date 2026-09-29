@@ -1,12 +1,16 @@
 const express = require('express');
 const { query } = require('../db');
+const { verifyToken, requireRole } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 // ============================================================================
 // FILE: adminRoutes.js
-// MÔ TẢ: API Quản trị viên & Giảng viên (Student Analytics & Account Management)
+// MÔ TẢ: API Quản trị viên (Chỉ tài khoản có quyền ADMIN mới được truy cập)
 // ============================================================================
+
+// Bắt buộc xác thực JWT Token và chỉ cho phép vai trò 'ADMIN'
+router.use(verifyToken, requireRole('ADMIN'));
 
 /**
  * 1. LẤY DANH SÁCH TOÀN BỘ SINH VIÊN KÈM TIẾN ĐỘ (GET /api/admin/users)
