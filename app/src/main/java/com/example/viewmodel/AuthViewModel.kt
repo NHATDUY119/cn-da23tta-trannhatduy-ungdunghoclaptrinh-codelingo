@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 // ============================================================================
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val apiService = ApiClient.getService(application)
+    private val apiService get() = ApiClient.getService(getApplication())
 
     private val _currentUser = MutableStateFlow<UserDto?>(null)
     val currentUser: StateFlow<UserDto?> = _currentUser.asStateFlow()

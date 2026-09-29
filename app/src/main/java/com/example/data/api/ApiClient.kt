@@ -20,8 +20,8 @@ object ApiClient {
     private const val KEY_TOKEN = "jwt_auth_token"
     private const val KEY_BASE_URL = "api_base_url"
 
-    // Mặc định: 10.0.2.2 trỏ về localhost cho Android Emulator, hoặc IP LAN cho máy thật
-    const val DEFAULT_BASE_URL = "http://10.0.2.2:3000/api/"
+    // Mặc định: Kết nối thẳng tới máy chủ Vercel Cloud 24/7 chính thức
+    const val DEFAULT_BASE_URL = "https://codelingo-server.vercel.app/api/"
 
     private var currentBaseUrl: String = DEFAULT_BASE_URL
     private var apiServiceInstance: ApiService? = null
@@ -46,9 +46,14 @@ object ApiClient {
         getPrefs(context).edit().putString(KEY_TOKEN, token).apply()
     }
 
-    /** Lấy Base URL hiện tại */
+    /** Lấy Base URL hiện tại (Tự động ưu tiên Vercel Cloud nếu đang lưu IP LAN 192.168.* hoặc localhost cũ) */
     fun getBaseUrl(context: Context): String {
-        return getPrefs(context).getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL
+        val saved = getPrefs(context).getString(KEY_BASE_URL, null)
+        if (saved.isNullOrBlank() || saved.contains("192.168.") || saved.contains("10.0.2.2") || saved.contains("localhost") || !saved.startsWith("https://")) {
+            setBaseUrl(context, DEFAULT_BASE_URL)
+            return DEFAULT_BASE_URL
+        }
+        return saved
     }
 
     /** Cập nhật Base URL máy chủ mới (ví dụ khi kết nối qua IP Wi-Fi) */

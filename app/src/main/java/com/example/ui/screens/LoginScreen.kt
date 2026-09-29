@@ -60,18 +60,35 @@ fun LoginScreen(viewModel: AppViewModel) {
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        // ── NÚT CẤU HÌNH SERVER NHANH TRÊN MÀN HÌNH ĐĂNG NHẬP ──
-        IconButton(
+        // ── NÚT CẤU HÌNH SERVER RÕ RÀNG TRÊN MÀN HÌNH ĐĂNG NHẬP ──
+        Surface(
             onClick = { showServerConfigDialog = true },
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 16.dp, end = 8.dp)
+                .padding(top = 16.dp, end = 8.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = CyberSurfaceLight.copy(alpha = 0.85f),
+            border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
         ) {
-            Icon(
-                imageVector = Icons.Default.Dns,
-                contentDescription = "Cấu hình Server",
-                tint = CyberSecondary
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Cloud,
+                    contentDescription = "Cấu hình Server",
+                    tint = CyberYellow,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "Máy chủ Cloud",
+                    color = CyberYellow,
+                    fontSize = 11.sp,
+                    fontFamily = JetBrainsMonoFont,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
         Column(
             modifier = Modifier

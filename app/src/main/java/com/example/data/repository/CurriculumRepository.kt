@@ -161,9 +161,14 @@ class CurriculumRepository(
         prefs.edit().putString("server_mode", mode).apply()
     }
 
-    /** Lấy địa chỉ máy chủ riêng đã lưu */
+    /** Lấy địa chỉ máy chủ riêng đã lưu (Tự động chuyển IP LAN sang Vercel Cloud) */
     fun getCustomServerUrl(): String {
-        return prefs.getString("custom_server_url", "http://10.0.2.2:3000") ?: "http://10.0.2.2:3000"
+        val saved = prefs.getString("custom_server_url", null)
+        if (saved.isNullOrBlank() || saved.contains("192.168.") || saved.contains("10.0.2.2") || saved.contains("localhost") || !saved.startsWith("https://")) {
+            setCustomServerUrl("https://codelingo-server.vercel.app")
+            return "https://codelingo-server.vercel.app"
+        }
+        return saved
     }
 
     /** Lưu địa chỉ máy chủ riêng */
