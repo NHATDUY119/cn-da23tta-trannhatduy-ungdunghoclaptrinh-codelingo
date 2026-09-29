@@ -80,6 +80,10 @@ fun ShopScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            val now = System.currentTimeMillis()
+            val isBoosterActive = progress.doubleXpEndTimeMillis > now
+            val boosterMinutes = if (isBoosterActive) ((progress.doubleXpEndTimeMillis - now) / 60000L + 1) else 0L
+
             // ── HEADER CHÀO MỪNG & VÍ KIM CƯƠNG ──
             Box(
                 modifier = Modifier
@@ -123,12 +127,67 @@ fun ShopScreen(
                         }
                     }
                     Text(
-                        text = "Chào mừng tới trạm sạc ngoại tuyến! Bạn có thể tự do dùng Kim Cương (💎) để mua sinh mạng hoặc mở rương mà không sợ bị trừ điểm XP hay tụt hạng Leaderboard! 📡",
+                        text = "Chào mừng tới trạm sạc ngoại tuyến! Bạn có thể tự do dùng Kim Cương (💎) để nạp mạng, trang bị bảo hiểm chuỗi ngày hoặc gia tốc kinh nghiệm! 📡",
                         color = CyberText,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
                         modifier = Modifier.padding(top = 8.dp)
                     )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Thanh hiển thị nhanh trạng thái túi đồ (Inventory Status)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Thẻ Streak Freeze đang có
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = CyberSecondary.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.4f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text("❄️", fontSize = 11.sp)
+                                Text(
+                                    text = "${progress.streakFreezeCount}/2 Đóng Băng",
+                                    color = CyberSecondary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFamily = JetBrainsMonoFont
+                                )
+                            }
+                        }
+
+                        // Thẻ 2X XP Booster nếu đang bật
+                        if (isBoosterActive) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = CyberYellow.copy(alpha = 0.15f),
+                                border = BorderStroke(1.dp, CyberYellow)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text("⚡", fontSize = 11.sp)
+                                    Text(
+                                        text = "2X XP (${boosterMinutes}p)",
+                                        color = CyberYellow,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = JetBrainsMonoFont
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -167,6 +226,28 @@ fun ShopScreen(
                 icon = Icons.Default.CardGiftcard,
                 iconTint = CyberPink,
                 onPurchase = { viewModel.openLuckyChest() }
+            )
+
+            // Sản phẩm 4: Đóng Băng Chuỗi Ngày (Streak Freeze)
+            ShopProductItem(
+                title = "Đóng Băng Chuỗi Ngày (Streak Freeze)",
+                description = "Tự động kích hoạt khi bạn lỡ quên học 1 ngày, giúp bảo toàn toàn bộ chuỗi Streak! (Tối đa dự trữ 2 lượt).",
+                cost = "50 💎",
+                costMet = progress.gems >= 50 && progress.streakFreezeCount < 2,
+                icon = Icons.Default.AcUnit,
+                iconTint = CyberSecondary,
+                onPurchase = { viewModel.buyStreakFreeze() }
+            )
+
+            // Sản phẩm 5: Kích hoạt 2X XP Booster 15 Phút
+            ShopProductItem(
+                title = "Nhân Đôi Kinh Nghiệm (2X XP Booster)",
+                description = "Nhân đôi toàn bộ điểm XP kiếm được từ mọi bài học hoàn thành trong vòng 15 phút!",
+                cost = "45 💎",
+                costMet = progress.gems >= 45,
+                icon = Icons.Default.Bolt,
+                iconTint = CyberYellow,
+                onPurchase = { viewModel.buyDoubleXpBooster() }
             )
 
             // Khoảng trống cuối trang để nội dung không bị che bởi BottomNavigationBar

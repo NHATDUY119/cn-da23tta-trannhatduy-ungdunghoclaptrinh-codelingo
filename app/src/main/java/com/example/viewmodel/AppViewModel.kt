@@ -791,10 +791,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             viewModelScope.launch {
                 val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
                 
+                // Hiệu ứng 2X XP Booster nếu vẫn còn hạn
+                val now = System.currentTimeMillis()
+                if (progress.doubleXpEndTimeMillis > now) {
+                    lessonXPEarned *= 2
+                }
+
                 // ── Logic cập nhật Streak ──
                 // Streak chỉ được cập nhật KHI HOÀN THÀNH bài học (không phải khi mở app)
                 val today = getTodayDate()
                 var newStreak = progress.streak
+                var newStreakFreeze = progress.streakFreezeCount
                 
                 if (progress.lastActiveDate != today) {
                     val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
@@ -802,14 +809,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         try {
                             val d1 = sdf.parse(progress.lastActiveDate)
                             val d2 = sdf.parse(today)
-                            val diffDays = (d2.time - d1.time) / (24 * 60 * 60 * 1000)
-                            
-                            if (diffDays == 1L) {
-                                newStreak += 1   // Học liên tiếp ngày hôm qua → nối chuỗi
-                            } else if (diffDays > 1L) {
-                                newStreak = 1     // Bỏ lỡ ≥ 2 ngày → bắt đầu chuỗi mới
-                            } else if (diffDays == 0L && newStreak == 0) {
-                                newStreak = 1     // Cùng ngày + streak = 0 → khởi tạo chuỗi
+                            if (d1 != null && d2 != null) {
+                                val diffDays = (d2.time - d1.time) / (24 * 60 * 60 * 1000)
+                                
+                                if (diffDays == 1L) {
+                                    newStreak += 1   // Học liên tiếp ngày hôm qua → nối chuỗi
+                                } else if (diffDays > 1L) {
+                                    if (progress.streakFreezeCount > 0 && diffDays == 2L) {
+                                        // Bỏ lỡ đúng 1 ngày hôm qua nhưng có Streak Freeze -> Tiêu thụ 1 lượt và nối chuỗi!
+                                        newStreak += 1
+                                        newStreakFreeze = progress.streakFreezeCount - 1
+                                    } else {
+                                        newStreak = 1     // Bỏ lỡ ≥ 2 ngày → bắt đầu chuỗi mới
+                                    }
+                                } else if (diffDays == 0L && newStreak == 0) {
+                                    newStreak = 1     // Cùng ngày + streak = 0 → khởi tạo chuỗi
+                                }
                             }
                         } catch (e: Exception) {
                             newStreak = 1
@@ -824,6 +839,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     xp = progress.xp + lessonXPEarned,
                     gems = progress.gems + lessonGemsEarned,
                     streak = newStreak,
+                    streakFreezeCount = newStreakFreeze,
                     lastActiveDate = today
                 ), authRepo.getCurrentUserId())
 
@@ -857,6 +873,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
             // [4] Cập nhật quest "Chăm chỉ" (id=1): hoàn thành +1 bài
             updateQuestProgress(1, 1)
+            // Cập nhật quest "Thợ săn kho báu" (id=4): nếu đạt 100% điểm hoàn hảo
+            if (isPerfect) {
+                updateQuestProgress(4, 1)
+            }
             showLessonFinishedScreen = true
         }
     }
@@ -1069,15 +1089,58 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Mua Đóng Băng Chuỗi Ngày (Streak Freeze) với giá 50 Kim Cương 💎 (tối đa dự trữ 2 lượt) */
+    fun buyStreakFreeze() {
+        viewModelScope.launch {
+            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
+            if (progress.gems < 50) {
+                SoundPlayer.playIncorrect()
+                shopMessage = "Bạn không đủ 50 Kim Cương 💎 để mua Đóng Băng Chuỗi Ngày!"
+            } else if (progress.streakFreezeCount >= 2) {
+                SoundPlayer.playIncorrect()
+                shopMessage = "Túi đồ của bạn đã có tối đa 2 lượt Đóng Băng Chuỗi Ngày! Hãy sử dụng trước khi mua thêm."
+            } else {
+                SoundPlayer.playCorrect()
+                userProgressRepo.saveUserProgress(progress.copy(
+                    gems = progress.gems - 50,
+                    streakFreezeCount = progress.streakFreezeCount + 1
+                ), authRepo.getCurrentUserId())
+                shopMessage = "Đã trang bị ❄️ Đóng Băng Chuỗi Ngày! Bạn được bảo vệ nếu lỡ quên học 1 ngày."
+            }
+        }
+    }
+
+    /** Mua Nhân Đôi Kinh Nghiệm (2X XP Booster 15 Phút) với giá 45 Kim Cương 💎 */
+    fun buyDoubleXpBooster() {
+        viewModelScope.launch {
+            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
+            if (progress.gems < 45) {
+                SoundPlayer.playIncorrect()
+                shopMessage = "Bạn không đủ 45 Kim Cương 💎 để kích hoạt Nhân Đôi XP!"
+            } else {
+                val now = System.currentTimeMillis()
+                val currentEnd = if (progress.doubleXpEndTimeMillis > now) progress.doubleXpEndTimeMillis else now
+                val newEnd = currentEnd + (15 * 60 * 1000L) // +15 phút
+                SoundPlayer.playCorrect()
+                userProgressRepo.saveUserProgress(progress.copy(
+                    gems = progress.gems - 45,
+                    doubleXpEndTimeMillis = newEnd
+                ), authRepo.getCurrentUserId())
+                shopMessage = "⚡ Đã kích hoạt 2X XP Booster trong 15 phút! Hoàn thành bài học để nhân đôi kinh nghiệm!"
+            }
+        }
+    }
+
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║           HỆ THỐNG NHIỆM VỤ HÀNG NGÀY (Daily Quests)              ║
     // ║                                                                    ║
-    // ║  3 nhiệm vụ mặc định, reset mỗi ngày mới.                        ║
+    // ║  4 nhiệm vụ mặc định, reset mỗi ngày mới.                        ║
     // ║  Tiến độ lưu trong SharedPreferences (không dùng Room).           ║
     // ║  Mapping questId:                                                  ║
     // ║    1 = "Chăm chỉ"         → Hoàn thành bài học                    ║
     // ║    2 = "Học giả"           → Trả lời đúng câu hỏi                ║
     // ║    3 = "Thợ sửa ống nước" → Sửa lỗi sai trong Sổ lỗi            ║
+    // ║    4 = "Thợ săn kho báu"  → Đạt điểm 100% bài học (Thưởng Gems)   ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     /**
@@ -1094,7 +1157,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val defaultQuests = listOf(
                 DailyQuest(1, "Chăm chỉ", "Hoàn thành 2 bài học", 2, 0, false, "HEART", 1),
                 DailyQuest(2, "Học giả", "Trả lời chính xác 10 câu hỏi", 10, 0, false, "XP", 10),
-                DailyQuest(3, "Thợ sửa ống nước", "Sửa thành công 2 lỗi sai", 2, 0, false, "XP", 5)
+                DailyQuest(3, "Thợ sửa ống nước", "Sửa thành công 2 lỗi sai", 2, 0, false, "XP", 5),
+                DailyQuest(4, "Thợ săn kho báu", "Đạt điểm 100% một bài học bất kỳ", 1, 0, false, "GEMS", 20)
             )
             dailyQuests = defaultQuests
             saveDailyQuests(defaultQuests, today)
@@ -1106,11 +1170,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val q2Claimed = prefs.getBoolean("quest_2_claimed", false)
             val q3Prog = prefs.getInt("quest_3_prog", 0)
             val q3Claimed = prefs.getBoolean("quest_3_claimed", false)
+            val q4Prog = prefs.getInt("quest_4_prog", 0)
+            val q4Claimed = prefs.getBoolean("quest_4_claimed", false)
             
             dailyQuests = listOf(
                 DailyQuest(1, "Chăm chỉ", "Hoàn thành 2 bài học", 2, q1Prog, q1Claimed, "HEART", 1),
                 DailyQuest(2, "Học giả", "Trả lời chính xác 10 câu hỏi", 10, q2Prog, q2Claimed, "XP", 10),
-                DailyQuest(3, "Thợ sửa ống nước", "Sửa thành công 2 lỗi sai", 2, q3Prog, q3Claimed, "XP", 5)
+                DailyQuest(3, "Thợ sửa ống nước", "Sửa thành công 2 lỗi sai", 2, q3Prog, q3Claimed, "XP", 5),
+                DailyQuest(4, "Thợ săn kho báu", "Đạt điểm 100% một bài học bất kỳ", 1, q4Prog, q4Claimed, "GEMS", 20)
             )
         }
     }
@@ -1130,7 +1197,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /**
      * Cập nhật tiến độ nhiệm vụ (được gọi từ checkAnswer, nextQuestion, checkMistakeAnswer).
      *
-     * @param questId ID nhiệm vụ cần cập nhật (1, 2, hoặc 3)
+     * @param questId ID nhiệm vụ cần cập nhật (1, 2, 3, hoặc 4)
      * @param amount Số lượng tiến độ cần cộng thêm
      */
     private fun updateQuestProgress(questId: Int, amount: Int = 1) {
@@ -1151,7 +1218,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * Nhận phần thưởng nhiệm vụ khi đã hoàn thành mục tiêu.
      *
      * Điều kiện: progress >= target VÀ chưa nhận (isClaimed = false).
-     * Phần thưởng tùy loại: XP (cộng vào tổng XP) hoặc HEART (cộng mạng, tối đa 10).
+     * Phần thưởng tùy loại: XP, HEART, hoặc GEMS (Kim cương 💎).
      */
     fun claimQuestReward(questId: Int) {
         val q = dailyQuests.find { it.id == questId } ?: return
@@ -1168,10 +1235,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // Cộng phần thưởng vào DB
             viewModelScope.launch {
                 val progress = userProgressRepo.getUserProgressDirect() ?: return@launch
-                if (q.rewardType == "XP") {
-                    userProgressRepo.saveUserProgress(progress.copy(xp = progress.xp + q.rewardAmount), authRepo.getCurrentUserId())
-                } else if (q.rewardType == "HEART") {
-                    userProgressRepo.saveUserProgress(progress.copy(hearts = minOf(10, progress.hearts + q.rewardAmount)), authRepo.getCurrentUserId())
+                when (q.rewardType) {
+                    "XP" -> {
+                        userProgressRepo.saveUserProgress(progress.copy(xp = progress.xp + q.rewardAmount), authRepo.getCurrentUserId())
+                    }
+                    "HEART" -> {
+                        userProgressRepo.saveUserProgress(progress.copy(hearts = minOf(10, progress.hearts + q.rewardAmount)), authRepo.getCurrentUserId())
+                    }
+                    "GEMS" -> {
+                        userProgressRepo.saveUserProgress(progress.copy(gems = progress.gems + q.rewardAmount), authRepo.getCurrentUserId())
+                    }
                 }
             }
         }

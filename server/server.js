@@ -146,17 +146,22 @@ app.get('/', (req, res) => {
   res.redirect('/admin');
 });
 
-// ── KHỞI ĐỘNG SERVER ──
-app.listen(PORT, '0.0.0.0', async () => {
-  const localIp = getLocalIpAddress();
-  const dbCheck = await testConnection();
+// ── KHỞI ĐỘNG SERVER (Chỉ khi chạy cục bộ / Không nằm trong môi trường Vercel Serverless) ──
+if (!process.env.VERCEL) {
+  app.listen(PORT, '0.0.0.0', async () => {
+    const localIp = getLocalIpAddress();
+    const dbCheck = await testConnection();
 
-  console.log('╔══════════════════════════════════════════════════════════════════╗');
-  console.log('║       CODELINGO BACKEND REST API & WEB ADMIN CMS ONLINE!        ║');
-  console.log('╠══════════════════════════════════════════════════════════════════╣');
-  console.log(`║ • Local Web Admin:   http://localhost:${PORT}/admin              ║`);
-  console.log(`║ • Network Web Admin: http://${localIp}:${PORT}/admin             ║`);
-  console.log(`║ • RESTful API Root:  http://${localIp}:${PORT}/api               ║`);
-  console.log(`║ • Cloud PostgreSQL:  ${dbCheck.success ? 'KẾT NỐI THÀNH CÔNG (ONLINE) 🟢' : 'CHƯA KẾT NỐI (OFFLINE) 🔴'}  ║`);
-  console.log('╚══════════════════════════════════════════════════════════════════╝');
-});
+    console.log('╔══════════════════════════════════════════════════════════════════╗');
+    console.log('║       CODELINGO BACKEND REST API & WEB ADMIN CMS ONLINE!        ║');
+    console.log('╠══════════════════════════════════════════════════════════════════╣');
+    console.log(`║ • Local Web Admin:   http://localhost:${PORT}/admin              ║`);
+    console.log(`║ • Network Web Admin: http://${localIp}:${PORT}/admin             ║`);
+    console.log(`║ • RESTful API Root:  http://${localIp}:${PORT}/api               ║`);
+    console.log(`║ • Cloud PostgreSQL:  ${dbCheck.success ? 'KẾT NỐI THÀNH CÔNG (ONLINE) 🟢' : 'CHƯA KẾT NỐI (OFFLINE) 🔴'}  ║`);
+    console.log('╚══════════════════════════════════════════════════════════════════╝');
+  });
+}
+
+// Xuất khẩu Express app cho Vercel Serverless Functions
+module.exports = app;

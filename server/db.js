@@ -18,7 +18,7 @@ const pool = new Pool({
   ssl: {
     rejectUnauthorized: false // Bắt buộc cho kết nối SSL của Supabase Cloud
   },
-  max: 20, // Số kết nối tối đa trong pool
+  max: process.env.VERCEL ? 3 : 20, // Tối ưu số kết nối cho Serverless (tránh quá tải Supabase)
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
 });

@@ -98,8 +98,18 @@ class UserProgressRepository(
             if (lastDate != null && todayDate != null) {
                 val diffDays = (todayDate.time - lastDate.time) / (24 * 60 * 60 * 1000)
                 if (diffDays > 1L) {
-                    // Quá 1 ngày không học -> Reset streak về 0
-                    saveUserProgress(progress.copy(streak = 0))
+                    if (progress.streakFreezeCount > 0 && diffDays == 2L) {
+                        // Bỏ lỡ đúng 1 ngày nhưng có Streak Freeze -> Tiêu thụ 1 lượt, bảo vệ streak
+                        Log.d("UserProgressRepo", "Streak Freeze used! Preserved streak: ${progress.streak}")
+                        val yesterday = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(java.util.Date(todayDate.time - 24 * 60 * 60 * 1000))
+                        saveUserProgress(progress.copy(
+                            streakFreezeCount = progress.streakFreezeCount - 1,
+                            lastActiveDate = yesterday
+                        ))
+                    } else {
+                        // Quá 1 ngày không học và không có Streak Freeze -> Reset streak về 0
+                        saveUserProgress(progress.copy(streak = 0))
+                    }
                 }
             }
         } catch (e: Exception) {

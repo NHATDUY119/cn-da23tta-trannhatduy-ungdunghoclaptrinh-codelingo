@@ -48,7 +48,9 @@ data class UserProgress(
     val lastHeartLostTimeMillis: Long = 0,  // Timestamp lần cuối mất mạng (dùng cho hồi mạng tự động)
     val currentLanguage: String = "Python", // Ngôn ngữ đang học hiện tại
     val streak: Int = 0,                    // Chuỗi ngày học liên tiếp
-    val lastActiveDate: String = ""         // Ngày hoạt động cuối cùng (ISO: "yyyy-MM-dd")
+    val lastActiveDate: String = "",        // Ngày hoạt động cuối cùng (ISO: "yyyy-MM-dd")
+    val streakFreezeCount: Int = 0,         // Số lượt Đóng Băng Chuỗi Ngày đang sở hữu (tối đa 2)
+    val doubleXpEndTimeMillis: Long = 0L    // Mốc thời gian kết thúc hiệu ứng 2X XP Booster (0 = không kích hoạt)
 )
 
 /**

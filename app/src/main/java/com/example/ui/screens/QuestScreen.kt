@@ -99,9 +99,19 @@ fun QuestScreen(viewModel: AppViewModel) {
             // glowColor: nếu đã xong nhưng chưa nhận thưởng → phát sáng xanh để thu hút chú ý
             val glowColor = if (isCompleted && !quest.isClaimed) CyberPrimary else Color.Transparent
 
-            // Xác định icon và màu theo loại phần thưởng (XP hoặc Heart)
-            val iconObj = if (quest.rewardType == "XP") Icons.Default.Star else Icons.Default.Favorite
-            val iconTint = if (quest.rewardType == "XP") CyberYellow else CyberAccent
+            // Xác định icon và màu theo loại phần thưởng (XP, Heart, hoặc Gems)
+            val iconObj = when (quest.rewardType) {
+                "XP" -> Icons.Default.Star
+                "HEART" -> Icons.Default.Favorite
+                "GEMS" -> Icons.Default.MonetizationOn
+                else -> Icons.Default.Star
+            }
+            val iconTint = when (quest.rewardType) {
+                "XP" -> CyberYellow
+                "HEART" -> CyberAccent
+                "GEMS" -> CyberPrimary
+                else -> CyberPrimary
+            }
 
             Box(
                 modifier = Modifier
@@ -197,7 +207,15 @@ fun QuestScreen(viewModel: AppViewModel) {
                             // Label nút thay đổi theo 3 trạng thái: CHƯA XONG / NHẬN THƯỞNG / ĐÃ NHẬN
                             Text(
                                 text = if (quest.isClaimed) "ĐÃ NHẬN"
-                                       else if (isCompleted) "NHẬN ${quest.rewardAmount} ${if(quest.rewardType == "XP") "XP" else "❤️"}"
+                                       else if (isCompleted) {
+                                           val unit = when (quest.rewardType) {
+                                               "XP" -> "XP"
+                                               "HEART" -> "❤️"
+                                               "GEMS" -> "💎"
+                                               else -> ""
+                                           }
+                                           "NHẬN ${quest.rewardAmount} $unit"
+                                       }
                                        else "CHƯA XONG",
                                 color = if (quest.isClaimed) CyberMuted else if (isCompleted) CyberBlack else CyberMuted,
                                 fontWeight = FontWeight.Bold,

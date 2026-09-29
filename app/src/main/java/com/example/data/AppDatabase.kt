@@ -35,7 +35,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LessonProgress::class,  // Bảng trạng thái bài học (đã hoàn thành, điểm...)
         MistakeEntity::class    // Bảng sổ lỗi (câu hỏi trả lời sai)
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -58,6 +58,19 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * Migration từ Version 2 lên Version 3:
+         * Bổ sung tính năng Gamification nâng cao:
+         * - `streakFreezeCount`: Số lượt Đóng Băng Chuỗi Ngày (mặc định 0).
+         * - `doubleXpEndTimeMillis`: Timestamp kết thúc 2X XP Booster (mặc định 0L).
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_progress ADD COLUMN streakFreezeCount INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE user_progress ADD COLUMN doubleXpEndTimeMillis INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /**
          * @Volatile: Đảm bảo giá trị của INSTANCE luôn được đọc từ bộ nhớ chính (main memory),
          * không bị cache lại trong từng thread riêng.
          */
@@ -74,7 +87,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "codelingo_database"
                 )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance
