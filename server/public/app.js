@@ -1,6 +1,8 @@
 // ============================================================================
 // FILE: app.js
-// MÔ TẢ: Client-side Logic cho Web Admin CMS CodeLingo
+// MÔ TẢ: Client-side Logic cho Hệ Thống Quản Lý Đào Tạo CodeLingo
+//        Hỗ trợ: Nền Trắng Mặc Định, Dark Mode, Quản Trị Giáo Trình,
+//                Quản Trị Học Viên & Trợ Lý Tạo Đề AI
 // ============================================================================
 
 let currentLanguage = 'python';
@@ -8,14 +10,46 @@ let currentCurriculum = { version: 1, chapters: [] };
 let selectedChapterId = null;
 let selectedLessonId = null;
 let hasUnsavedChanges = false;
+let allStudentsList = [];
+let currentAiGeneratedQuestion = null;
 
-// Khởi chạy khi tải trang
+// Khởi chạy khi tải xong trang web
 document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
   startClock();
   fetchServerStatus();
   fetchStats();
   loadCurriculum(currentLanguage);
 });
+
+// ── 0. QUẢN LÝ GIAO DIỆN SÁNG / TỐI (THEME MANAGER) ──
+function initTheme() {
+  // Mặc định là 'light' (Nền trắng) nếu người dùng chưa chọn trước đó
+  const savedTheme = localStorage.getItem('codelingo_theme') || 'light';
+  applyTheme(savedTheme);
+}
+
+function toggleTheme() {
+  const currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  applyTheme(newTheme);
+  localStorage.setItem('codelingo_theme', newTheme);
+}
+
+function applyTheme(theme) {
+  const iconEl = document.getElementById('themeIcon');
+  const textEl = document.getElementById('themeText');
+
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    if (iconEl) iconEl.textContent = '☀️';
+    if (textEl) textEl.textContent = 'Sáng';
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    if (iconEl) iconEl.textContent = '🌙';
+    if (textEl) textEl.textContent = 'Tối';
+  }
+}
 
 // ── 1. ĐỒNG HỒ THỜI GIAN THỰC ──
 function startClock() {
@@ -26,7 +60,7 @@ function startClock() {
   }, 1000);
 }
 
-// ── 2. TRẠNG THÁI MÁY CHỦ & STATS ──
+// ── 2. TRẠNG THÁI MÁY CHỦ & THỐNG KÊ TỔNG QUAN ──
 async function fetchServerStatus() {
   try {
     const res = await fetch('/api/status');
@@ -34,14 +68,14 @@ async function fetchServerStatus() {
     if (data.status === 'online') {
       document.getElementById('serverStatusBadge').innerHTML = `
         <span class="status-dot"></span>
-        <span class="status-text">Online • Port ${data.port}</span>
+        <span class="status-text">Trực tuyến • Cổng ${data.port}</span>
       `;
       document.getElementById('serverIpAddress').textContent = `http://${data.localIp}:${data.port}`;
     }
   } catch (err) {
     document.getElementById('serverStatusBadge').innerHTML = `
       <span class="status-dot" style="background: var(--rose); box-shadow: 0 0 8px var(--rose);"></span>
-      <span class="status-text" style="color: var(--rose);">Mất kết nối server</span>
+      <span class="status-text" style="color: var(--rose);">Mất kết nối máy chủ</span>
     `;
   }
 }
@@ -53,28 +87,28 @@ async function fetchStats() {
     if (json.success && json.stats) {
       const py = json.stats.python;
       if (py) {
-        document.getElementById('pyVersionBadge').textContent = `v${py.version}`;
+        document.getElementById('pyVersionBadge').textContent = `Bản v${py.version}`;
         document.getElementById('pyChaptersCount').textContent = py.totalChapters;
         document.getElementById('pyLessonsCount').textContent = py.totalLessons;
         document.getElementById('pyQuestionsCount').textContent = py.totalQuestions;
       }
       const c = json.stats.c;
       if (c) {
-        document.getElementById('cVersionBadge').textContent = `v${c.version}`;
+        document.getElementById('cVersionBadge').textContent = `Bản v${c.version}`;
         document.getElementById('cChaptersCount').textContent = c.totalChapters;
         document.getElementById('cLessonsCount').textContent = c.totalLessons;
         document.getElementById('cQuestionsCount').textContent = c.totalQuestions;
       }
     }
   } catch (err) {
-    console.error('Lỗi tải stats:', err);
+    console.error('Lỗi khi tải thông số thống kê:', err);
   }
 }
 
-// ── 3. CHUYỂN TAB NGÔN NGỮ ──
+// ── 3. CHUYỂN ĐỔI NGÔN NGỮ GIÁO TRÌNH (PYTHON / C) ──
 function switchLanguage(lang) {
   if (hasUnsavedChanges) {
-    if (!confirm('Bạn có thay đổi chưa xuất bản. Bạn có chắc muốn đổi ngôn ngữ không?')) {
+    if (!confirm('Bạn có thay đổi chưa đồng bộ. Bạn có chắc muốn chuyển ngôn ngữ không?')) {
       return;
     }
   }
@@ -90,7 +124,7 @@ function switchLanguage(lang) {
   loadCurriculum(lang);
 }
 
-// ── 4. NẠP GIÁO TRÌNH TỪ SERVER ──
+// ── 4. TẢI DỮ LIỆU GIÁO TRÌNH TỪ SERVER ──
 async function loadCurriculum(lang) {
   try {
     const res = await fetch(`/api/curriculum/${lang}`);
@@ -99,11 +133,11 @@ async function loadCurriculum(lang) {
     renderTree();
     resetEditorView();
   } catch (err) {
-    showToast('❌ Lỗi nạp giáo trình: ' + err.message, '#ff4444');
+    showToast('❌ Lỗi tải dữ liệu giáo trình: ' + err.message, 'var(--rose)');
   }
 }
 
-// ── 5. RENDER CÂY BÀI HỌC (SIDEBAR TREE) ──
+// ── 5. HIỂN THỊ CÂY BÀI HỌC (SIDEBAR TREE) ──
 function renderTree() {
   const treeContainer = document.getElementById('curriculumTree');
   treeContainer.innerHTML = '';
@@ -121,7 +155,7 @@ function renderTree() {
     titleRow.className = 'chapter-title-row';
     titleRow.innerHTML = `
       <span class="chapter-name">${escapeHtml(chapter.title || 'Chương ' + (chIdx + 1))}</span>
-      <button class="btn-action" style="padding: 2px 8px; font-size: 10px;" onclick="addNewLessonToChapter('${chapter.id}')">➕ Bài</button>
+      <button class="btn-action" style="padding: 2px 8px; font-size: 11px;" onclick="addNewLessonToChapter('${chapter.id}')">➕ Bài</button>
     `;
 
     const lessonsList = document.createElement('div');
@@ -132,7 +166,7 @@ function renderTree() {
       lessonItem.className = 'lesson-item' + (lesson.id === selectedLessonId ? ' active' : '');
       lessonItem.innerHTML = `
         <span>${escapeHtml(lesson.title || 'Bài học')}</span>
-        <span style="font-size: 10px; color: var(--text-muted);">${(lesson.questions || []).length} câu</span>
+        <span style="font-size: 11px; color: var(--text-muted);">${(lesson.questions || []).length} câu</span>
       `;
       lessonItem.onclick = () => selectLesson(chapter.id, lesson.id);
       lessonsList.appendChild(lessonItem);
@@ -143,34 +177,34 @@ function renderTree() {
     treeContainer.appendChild(chapterNode);
   });
 
-  document.getElementById('treeLessonCount').textContent = `${totalLessonsCount} bài`;
+  document.getElementById('treeLessonCount').textContent = `${totalLessonsCount} bài học`;
 }
 
-// ── 6. CHỌN BÀI HỌC ĐỂ SOẠN THẢO ──
+// ── 6. CHỌN BÀI HỌC ĐỂ CHỈNH SỬA ──
 function selectLesson(chapterId, lessonId) {
   selectedChapterId = chapterId;
   selectedLessonId = lessonId;
 
-  renderTree(); // Cập nhật active class ở sidebar
+  renderTree(); // Cập nhật trạng thái active ở cột danh sách
 
   const chapter = (currentCurriculum.chapters || []).find(c => c.id === chapterId);
   if (!chapter) return;
   const lesson = (chapter.lessons || []).find(l => l.id === lessonId);
   if (!lesson) return;
 
-  // Cập nhật Meta Header
+  // Cập nhật thông tin tiêu đề bài học
   document.getElementById('currentChapterSubtitle').textContent = chapter.title;
   document.getElementById('currentLessonTitle').textContent = lesson.title;
-  document.getElementById('currentLessonDesc').textContent = lesson.description || 'Chưa có mô tả';
+  document.getElementById('currentLessonDesc').textContent = lesson.description || 'Chưa có mô tả cho bài học này';
   document.getElementById('lessonActions').style.display = 'flex';
 
   renderQuestions(lesson);
 }
 
 function resetEditorView() {
-  document.getElementById('currentChapterSubtitle').textContent = 'Chưa chọn bài học';
-  document.getElementById('currentLessonTitle').textContent = 'Chọn một bài học từ danh sách bên trái';
-  document.getElementById('currentLessonDesc').textContent = 'Chọn bài học để xem trước và chỉnh sửa câu hỏi trắc nghiệm, code mẫu hoặc đáp án đúng.';
+  document.getElementById('currentChapterSubtitle').textContent = 'Vui lòng chọn bài học';
+  document.getElementById('currentLessonTitle').textContent = 'Chọn một bài học từ danh sách bên trái để chỉnh sửa';
+  document.getElementById('currentLessonDesc').textContent = 'Biên soạn câu hỏi trắc nghiệm, đoạn mã ví dụ và thiết lập đáp án chính xác cho học viên.';
   document.getElementById('lessonActions').style.display = 'none';
   document.getElementById('questionsContainer').innerHTML = `
     <div class="empty-state">
@@ -180,7 +214,7 @@ function resetEditorView() {
   `;
 }
 
-// ── 7. RENDER DANH SÁCH CÂU HỎI ──
+// ── 7. HIỂN THỊ DANH SÁCH CÂU HỎI TRONG BÀI ──
 function renderQuestions(lesson) {
   const container = document.getElementById('questionsContainer');
   container.innerHTML = '';
@@ -191,7 +225,7 @@ function renderQuestions(lesson) {
     container.innerHTML = `
       <div class="empty-state">
         <span class="empty-icon">📝</span>
-        <p>Bài học này chưa có câu hỏi nào. Bấm "+ Thêm Câu Hỏi Mới" để bắt đầu soạn bài!</p>
+        <p>Bài học này chưa có câu hỏi nào. Nhấn "+ Thêm Câu Hỏi Mới" hoặc "AI Tạo Nhanh" để bắt đầu!</p>
       </div>
     `;
     return;
@@ -200,8 +234,6 @@ function renderQuestions(lesson) {
   questions.forEach((q, qIdx) => {
     const card = document.createElement('div');
     card.className = 'question-card';
-
-    const isTextInput = q.correctAnswerIdx === -1;
 
     card.innerHTML = `
       <div class="q-header">
@@ -218,15 +250,15 @@ function renderQuestions(lesson) {
         <textarea class="form-textarea" rows="2" oninput="updateQuestionText(${qIdx}, this.value)">${escapeHtml(q.questionText || '')}</textarea>
       </div>
 
-      <!-- Code mẫu -->
+      <!-- Mã code mẫu -->
       <div class="form-group">
-        <label class="form-label">Đoạn code snippet mẫu (tùy chọn):</label>
+        <label class="form-label">Đoạn mã lập trình mẫu (nếu có):</label>
         <textarea class="form-textarea code-editor" rows="3" oninput="updateCodeSnippet(${qIdx}, this.value)">${escapeHtml(q.codeSnippet || '')}</textarea>
       </div>
 
       <!-- 4 Đáp án lựa chọn -->
       <div class="form-group">
-        <label class="form-label">Các đáp án lựa chọn (Chọn nút tròn để đánh dấu đáp án ĐÚNG):</label>
+        <label class="form-label">Các phương án trả lời (Chọn nút tròn để đánh dấu đáp án ĐÚNG):</label>
         <div class="options-grid">
           ${(q.options || ['', '', '', '']).slice(0, 4).map((opt, optIdx) => `
             <div class="option-row ${q.correctAnswerIdx === optIdx ? 'correct' : ''}">
@@ -239,7 +271,7 @@ function renderQuestions(lesson) {
 
       <!-- Lời giải thích -->
       <div class="form-group">
-        <label class="form-label">Giải thích chi tiết (Hiển thị cho học viên sau khi nộp bài):</label>
+        <label class="form-label">Giải thích chi tiết (Hiển thị cho học viên sau khi hoàn thành câu hỏi):</label>
         <textarea class="form-textarea" rows="2" oninput="updateExplanation(${qIdx}, this.value)">${escapeHtml(q.explanation || '')}</textarea>
       </div>
     `;
@@ -263,7 +295,7 @@ function markModified() {
 function updateUnsavedIndicator() {
   const el = document.getElementById('unsavedIndicator');
   if (hasUnsavedChanges) {
-    el.textContent = '● Có thay đổi chưa xuất bản!';
+    el.textContent = '● Có thay đổi chưa đồng bộ!';
     el.className = 'unsaved-indicator modified';
   } else {
     el.textContent = '● Đã đồng bộ với máy chủ';
@@ -332,11 +364,11 @@ function addNewQuestion() {
   const newId = `${lesson.id}_q${(lesson.questions || []).length + 1}_${Date.now().toString().slice(-4)}`;
   const newQuestion = {
     id: newId,
-    questionText: "Nhập nội dung câu hỏi mới ở đây...",
-    codeSnippet: "# Ví dụ: print('CodeLingo')",
-    options: ["Đáp án đúng", "Đáp án sai 1", "Đáp án sai 2", "Đáp án sai 3"],
+    questionText: "Nhập nội dung câu hỏi trắc nghiệm tại đây...",
+    codeSnippet: "# Ví dụ: print('Xin chào CodeLingo')",
+    options: ["Đáp án chính xác", "Phương án sai 1", "Phương án sai 2", "Phương án sai 3"],
     correctAnswerIdx: 0,
-    explanation: "Giải thích tại sao đáp án trên là chính xác..."
+    explanation: "Giải thích chi tiết nguyên nhân đáp án trên là chính xác..."
   };
 
   if (!lesson.questions) lesson.questions = [];
@@ -344,7 +376,7 @@ function addNewQuestion() {
   markModified();
   renderQuestions(lesson);
   renderTree();
-  showToast('➕ Đã thêm câu hỏi mới. Hãy chỉnh sửa nội dung bên dưới!');
+  showToast('➕ Đã thêm câu hỏi mới. Vui lòng chỉnh sửa nội dung bên dưới!');
 }
 
 // ── 10. THÊM BÀI HỌC MỚI VÀO CHƯƠNG ──
@@ -352,7 +384,7 @@ function addNewLessonToChapter(chapterId) {
   const chapter = (currentCurriculum.chapters || []).find(c => c.id === chapterId);
   if (!chapter) return;
 
-  const lessonTitle = prompt('Nhập tiêu đề bài học mới:', `Bài ${chapter.lessons.length + 1}: Bài học mới`);
+  const lessonTitle = prompt('Nhập tên bài học mới:', `Bài ${chapter.lessons.length + 1}: Bài học mới`);
   if (!lessonTitle) return;
 
   const newLessonId = `${chapter.id}_l${chapter.lessons.length + 1}`;
@@ -375,7 +407,7 @@ function addNewLessonToChapter(chapterId) {
 function openAddChapterModal() {
   document.getElementById('newChapterId').value = `${currentLanguage === 'c' ? 'c' : 'py'}_ch${(currentCurriculum.chapters || []).length + 1}`;
   document.getElementById('newChapterTitle').value = `Chương ${(currentCurriculum.chapters || []).length + 1}: Chủ đề mới`;
-  document.getElementById('newChapterSubtitle').value = "Mô tả ngắn về chương này";
+  document.getElementById('newChapterSubtitle').value = "Mô tả tóm tắt nội dung chương này";
   document.getElementById('addChapterModal').classList.add('active');
 }
 
@@ -409,11 +441,11 @@ function confirmAddChapter() {
   showToast(`🎉 Đã tạo chương mới: ${title}`);
 }
 
-// ── 12. XUẤT BẢN LÊN MÁY CHỦ (PUBLISH) ──
+// ── 12. ĐỒNG BỘ LÊN MÁY CHỦ (PUBLISH) ──
 async function saveAndPublish() {
   const btn = document.getElementById('btnPublishTop');
   btn.disabled = true;
-  btn.innerHTML = `<span>⏳</span> ĐANG XUẤT BẢN...`;
+  btn.innerHTML = `<span>⏳</span> ĐANG ĐỒNG BỘ...`;
 
   try {
     const payload = {
@@ -433,18 +465,18 @@ async function saveAndPublish() {
 
     hasUnsavedChanges = false;
     updateUnsavedIndicator();
-    showToast(`🚀 ${json.message}`);
+    showToast(`🚀 Đã đồng bộ giáo trình lên máy chủ thành công!`);
     fetchStats();
   } catch (err) {
-    showToast(`❌ Xuất bản thất bại: ${err.message}`, '#ff4444');
+    showToast(`❌ Đồng bộ thất bại: ${err.message}`, 'var(--rose)');
   } finally {
     btn.disabled = false;
-    btn.innerHTML = `<span>🚀</span> XUẤT BẢN LÊN CLOUD`;
+    btn.innerHTML = `<span>🚀</span> Đồng Bộ Lên Máy Chủ`;
   }
 }
 
-// ── 13. TIỆN ÍCH HIỂN THỊ TOAST ──
-function showToast(msg, borderColor = '#00f2fe') {
+// ── 13. TIỆN ÍCH HIỂN THỊ THÔNG BÁO (TOAST) ──
+function showToast(msg, borderColor = 'var(--primary)') {
   const container = document.getElementById('toastContainer');
   const toast = document.createElement('div');
   toast.className = 'toast';
@@ -471,20 +503,15 @@ function escapeHtml(text) {
 }
 
 // ============================================================================
-// LOGIC MỚI: ĐIỀU HƯỚNG TAB CHÍNH, STUDENT ANALYTICS & AI QUIZ STUDIO
+// ĐIỀU HƯỚNG VIEW, QUẢN LÝ HỌC VIÊN & TRỢ LÝ TẠO ĐỀ AI
 // ============================================================================
 
-let allStudentsList = [];
-let currentAiGeneratedQuestion = null;
-
-// ── 14. CHUYỂN ĐỔI GIỮA CÁC VIEW CHÍNH ──
+// ── 14. CHUYỂN ĐỔI GIỮA CÁC MÀN HÌNH CHÍNH ──
 function switchMainView(viewName) {
-  // Cập nhật nút tab
   document.getElementById('btnNavCurriculum').classList.toggle('active', viewName === 'curriculum');
   document.getElementById('btnNavAnalytics').classList.toggle('active', viewName === 'analytics');
   document.getElementById('btnNavAi').classList.toggle('active', viewName === 'ai');
 
-  // Cập nhật màn hình hiển thị
   document.getElementById('viewCurriculum').style.display = viewName === 'curriculum' ? 'block' : 'none';
   document.getElementById('viewAnalytics').style.display = viewName === 'analytics' ? 'block' : 'none';
   document.getElementById('viewAiStudio').style.display = viewName === 'ai' ? 'block' : 'none';
@@ -497,7 +524,7 @@ function switchMainView(viewName) {
   }
 }
 
-// ── 15. TẢI THỐNG KÊ ANALYTICS TỪ POSTGRESQL ──
+// ── 15. TẢI THỐNG KÊ HỌC VIÊN TỪ CƠ SỞ DỮ LIỆU ──
 async function fetchAnalytics() {
   try {
     const res = await fetch('/api/admin/analytics');
@@ -509,14 +536,14 @@ async function fetchAnalytics() {
       document.getElementById('analyticActiveMistakes').textContent = data.summary.activeMistakes || 0;
     }
   } catch (err) {
-    console.error('Lỗi tải analytics:', err);
+    console.error('Lỗi tải dữ liệu thống kê học viên:', err);
   }
 }
 
-// ── 16. TẢI DANH SÁCH SINH VIÊN ──
+// ── 16. TẢI VÀ KẺ BẢNG DANH SÁCH HỌC VIÊN ──
 async function fetchStudentsList() {
   const tbody = document.getElementById('studentsTableBody');
-  tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 24px;">⏳ Đang tải dữ liệu từ Cloud PostgreSQL...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-secondary); padding: 24px;">⏳ Đang tải dữ liệu từ máy chủ cơ sở dữ liệu...</td></tr>`;
 
   try {
     const res = await fetch('/api/admin/users');
@@ -526,10 +553,10 @@ async function fetchStudentsList() {
       allStudentsList = data.users;
       renderStudentsTable(allStudentsList);
     } else {
-      tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: #ef4444; padding: 24px;">Không thể tải danh sách sinh viên</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--rose); padding: 24px;">Không thể tải danh sách học viên</td></tr>`;
     }
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: #ef4444; padding: 24px;">Lỗi kết nối: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--rose); padding: 24px;">Lỗi kết nối: ${err.message}</td></tr>`;
   }
 }
 
@@ -538,7 +565,7 @@ function renderStudentsTable(users) {
   tbody.innerHTML = '';
 
   if (users.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-secondary); padding: 32px;">Chưa có sinh viên nào phù hợp</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-secondary); padding: 32px;">Chưa có học viên nào phù hợp</td></tr>`;
     return;
   }
 
@@ -551,12 +578,13 @@ function renderStudentsTable(users) {
     else if (index === 2) rankClass = 'rank-3';
 
     const roleClass = u.role === 'ADMIN' ? 'role-admin' : 'role-student';
+    const roleText = u.role === 'ADMIN' ? 'Quản trị' : 'Học viên';
     const statusText = u.is_active ? 'Hoạt động' : 'Bị khóa';
     const statusClass = u.is_active ? 'status-active' : 'status-locked';
     const btnActionText = u.is_active ? 'Khóa' : 'Kích hoạt';
 
-    // Tạo chữ cái viết tắt avatar (2 chữ cái cuối)
-    const words = (u.full_name || 'User').trim().split(/\s+/);
+    // Tạo chữ cái viết tắt avatar (2 chữ cái)
+    const words = (u.full_name || 'Học viên').trim().split(/\s+/);
     const initials = words.length > 1
       ? (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase()
       : (words[0].slice(0, 2)).toUpperCase();
@@ -565,16 +593,16 @@ function renderStudentsTable(users) {
       <td><span class="rank-badge ${rankClass}">${index + 1}</span></td>
       <td>
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 32px; height: 32px; border-radius: 50%; background: #1e293b; color: #818cf8; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; border: 1px solid rgba(129, 140, 248, 0.25); flex-shrink: 0;">${escapeHtml(initials)}</div>
+          <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--bg-card-subtle); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; border: 1px solid var(--border-card); flex-shrink: 0;">${escapeHtml(initials)}</div>
           <div>
-            <div style="font-weight: 600; color: #ffffff;">${escapeHtml(u.full_name)}</div>
+            <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(u.full_name)}</div>
             <div style="font-size: 11px; color: var(--text-secondary);">${escapeHtml(u.email)}</div>
           </div>
         </div>
       </td>
-      <td><span class="role-pill ${roleClass}">${u.role}</span></td>
+      <td><span class="role-pill ${roleClass}">${roleText}</span></td>
       <td style="font-weight: 700; color: var(--amber);">${u.xp} XP</td>
-      <td style="color: #38bdf8; font-weight: 600;">💎 ${u.gems}</td>
+      <td style="color: var(--sky); font-weight: 600;">💎 ${u.gems}</td>
       <td style="color: #f97316; font-weight: 600;">🔥 ${u.streak} ngày</td>
       <td><span style="color: var(--emerald); font-weight: 600;">${u.completed_lessons_count || 0} bài</span></td>
       <td style="color: var(--text-secondary); font-size: 12px;">${u.last_active_date || 'Chưa học'}</td>
@@ -610,14 +638,14 @@ async function toggleStudentStatus(userId) {
       showToast(`🛡️ ${data.message}`);
       fetchStudentsList();
     } else {
-      showToast(`❌ ${data.error}`, '#ff4444');
+      showToast(`❌ ${data.error}`, 'var(--rose)');
     }
   } catch (err) {
-    showToast(`❌ Lỗi: ${err.message}`, '#ff4444');
+    showToast(`❌ Lỗi: ${err.message}`, 'var(--rose)');
   }
 }
 
-// ── 17. TRỢ LÝ SOẠN CÂU HỎI AI (GEMINI AI QUIZ STUDIO) ──
+// ── 17. TRỢ LÝ TẠO ĐỀ THÔNG MINH (GEMINI AI QUIZ STUDIO) ──
 function populateAiTargetLessons(preselectLessonId = null) {
   const select = document.getElementById('aiTargetLessonSelect');
   select.innerHTML = '';
@@ -639,17 +667,16 @@ function populateAiTargetLessons(preselectLessonId = null) {
   });
 
   if (!foundAny) {
-    select.innerHTML = '<option value="">(Chưa có bài học nào, hãy tạo bài học trước)</option>';
+    select.innerHTML = '<option value="">(Chưa có bài học nào, vui lòng tạo bài học trước)</option>';
   }
 }
 
 function openAiModalForCurrentLesson() {
   if (!selectedLessonId) {
-    showToast('⚠️ Vui lòng chọn một bài học ở danh sách bên trái trước!', '#ffe600');
+    showToast('⚠️ Vui lòng chọn một bài học ở danh sách bên trái trước!', 'var(--amber)');
     return;
   }
 
-  // Lấy tiêu đề bài học hiện tại để làm gợi ý chủ đề
   const lessonTitle = document.getElementById('currentLessonTitle').textContent;
   switchMainView('ai');
 
@@ -665,22 +692,22 @@ async function generateAiQuestion() {
   const qType = document.getElementById('aiQuestionTypeSelect').value;
 
   if (!topic) {
-    showToast('⚠️ Vui lòng nhập chủ đề kiến thức bạn muốn sinh!', '#ffe600');
+    showToast('⚠️ Vui lòng nhập chủ đề hoặc khái niệm kiến thức cần tạo đề!', 'var(--amber)');
     return;
   }
 
   const btn = document.getElementById('btnTriggerAi');
   btn.disabled = true;
-  btn.innerHTML = `<span>⏳</span> ĐANG XỬ LÝ PROMPT GEMINI AI...`;
+  btn.innerHTML = `<span>⏳</span> ĐANG BIÊN SOẠN BẰNG AI...`;
 
   const statusBadge = document.getElementById('previewStatusBadge');
-  statusBadge.textContent = 'AI đang suy nghĩ...';
-  statusBadge.style.color = 'var(--yellow-accent)';
+  statusBadge.textContent = 'AI đang biên soạn đề...';
+  statusBadge.style.color = 'var(--amber)';
 
   const previewContent = document.getElementById('aiPreviewContent');
   previewContent.innerHTML = `
     <div class="ai-placeholder">
-      <span class="ai-placeholder-icon" style="animation: spin 1s infinite linear;">⚡</span>
+      <span class="ai-placeholder-icon">⚡</span>
       <p>Trí tuệ nhân tạo Gemini đang biên soạn câu hỏi cho chủ đề <strong>"${escapeHtml(topic)}"</strong>...</p>
     </div>
   `;
@@ -693,26 +720,26 @@ async function generateAiQuestion() {
     });
 
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Lỗi sinh câu hỏi');
+    if (!res.ok) throw new Error(data.error || 'Lỗi khi tạo câu hỏi');
 
     currentAiGeneratedQuestion = data.question;
 
-    statusBadge.textContent = 'Đã sinh thành công ✨';
-    statusBadge.style.color = '#10b981';
+    statusBadge.textContent = 'Đã tạo đề thành công ✨';
+    statusBadge.style.color = 'var(--emerald)';
 
     renderAiQuestionPreview(currentAiGeneratedQuestion);
     document.getElementById('aiPreviewFooter').style.display = 'flex';
     populateAiTargetLessons(selectedLessonId);
 
-    showToast(`🤖 ${data.message || 'Sinh câu hỏi thành công!'}`);
+    showToast(`🤖 ${data.message || 'Tạo đề thành công!'}`);
   } catch (err) {
-    statusBadge.textContent = 'Thất bại ❌';
-    statusBadge.style.color = '#ef4444';
-    previewContent.innerHTML = `<div class="ai-placeholder" style="color: #ef4444;"><p>Lỗi: ${escapeHtml(err.message)}</p></div>`;
-    showToast(`❌ ${err.message}`, '#ff4444');
+    statusBadge.textContent = 'Tạo đề thất bại ❌';
+    statusBadge.style.color = 'var(--rose)';
+    previewContent.innerHTML = `<div class="ai-placeholder" style="color: var(--rose);"><p>Lỗi: ${escapeHtml(err.message)}</p></div>`;
+    showToast(`❌ ${err.message}`, 'var(--rose)');
   } finally {
     btn.disabled = false;
-    btn.innerHTML = `<span>✨</span> SINH CÂU HỎI BẰNG AI`;
+    btn.innerHTML = `<span>✨</span> Sinh Đề Bằng AI`;
   }
 }
 
@@ -723,12 +750,12 @@ function renderAiQuestionPreview(q) {
   if (q.questionType === 'MULTIPLE_CHOICE' && Array.isArray(q.options)) {
     optionsHtml = `
       <div style="margin-top: 14px;">
-        <label style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;">CÁC LỰA CHỌN TRẮC NGHIỆM:</label>
+        <label style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;">CÁC PHƯƠNG ÁN TRẮC NGHIỆM:</label>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
           ${q.options.map((opt, i) => `
-            <div style="padding: 10px 12px; background: var(--bg-main); border-radius: var(--radius-md); border: 1px solid ${i === q.correctAnswerIdx ? 'var(--emerald)' : 'var(--border-card)'}; font-size: 13px; display: flex; align-items: center; gap: 8px;">
+            <div style="padding: 10px 12px; background: var(--bg-card-subtle); border-radius: var(--radius-md); border: 1px solid ${i === q.correctAnswerIdx ? 'var(--emerald)' : 'var(--border-card)'}; font-size: 13px; display: flex; align-items: center; gap: 8px;">
               <span style="font-weight: 700; color: ${i === q.correctAnswerIdx ? 'var(--emerald)' : 'var(--text-secondary)'};">${String.fromCharCode(65 + i)}.</span>
-              <span style="color: #ffffff; flex: 1;">${escapeHtml(opt)}</span>
+              <span style="color: var(--text-main); flex: 1;">${escapeHtml(opt)}</span>
               ${i === q.correctAnswerIdx ? ' <span style="color: var(--emerald); font-size: 11px; font-weight: 600;">✓ Đáp án đúng</span>' : ''}
             </div>
           `).join('')}
@@ -737,7 +764,7 @@ function renderAiQuestionPreview(q) {
     `;
   } else if (q.questionType === 'FILL_BLANK') {
     optionsHtml = `
-      <div style="margin-top: 12px; padding: 10px 14px; background: rgba(16, 185, 129, 0.08); border-radius: var(--radius-md); border-left: 3px solid var(--emerald);">
+      <div style="margin-top: 12px; padding: 10px 14px; background: var(--emerald-light); border-radius: var(--radius-md); border-left: 3px solid var(--emerald);">
         <span style="font-size: 12px; color: var(--text-secondary);">Đáp án chuẩn điền từ:</span>
         <strong style="color: var(--emerald); margin-left: 8px; font-family: var(--font-code);">${escapeHtml(q.options?.[0] || '')}</strong>
       </div>
@@ -748,8 +775,8 @@ function renderAiQuestionPreview(q) {
   if (q.codeSnippet) {
     codeSnippetHtml = `
       <div style="margin-top: 12px;">
-        <label style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 6px;">CODE MINH HỌA:</label>
-        <pre style="background: #050811; border: 1px solid var(--border-card); padding: 12px; border-radius: var(--radius-md); font-family: var(--font-code); font-size: 12px; color: #38bdf8; overflow-x: auto; margin: 0;"><code>${escapeHtml(q.codeSnippet)}</code></pre>
+        <label style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 6px;">ĐOẠN MÃ MINH HỌA:</label>
+        <pre style="background: var(--code-bg); border: 1px solid var(--code-border); padding: 12px; border-radius: var(--radius-md); font-family: var(--font-code); font-size: 12px; color: var(--code-text); overflow-x: auto; margin: 0;"><code>${escapeHtml(q.codeSnippet)}</code></pre>
       </div>
     `;
   }
@@ -759,11 +786,11 @@ function renderAiQuestionPreview(q) {
       <div style="display: flex; align-items: center; justify-content: space-between;">
         <span class="role-pill role-student">${q.questionType}</span>
       </div>
-      <h4 style="font-size: 15px; color: #ffffff; line-height: 1.5; font-weight: 700;">${escapeHtml(q.questionText)}</h4>
+      <h4 style="font-size: 15px; color: var(--text-main); line-height: 1.5; font-weight: 700;">${escapeHtml(q.questionText)}</h4>
       ${codeSnippetHtml}
       ${optionsHtml}
-      <div style="margin-top: 12px; padding: 12px 14px; background: rgba(99, 102, 241, 0.06); border-radius: var(--radius-md); border: 1px solid rgba(99, 102, 241, 0.2); font-size: 13px;">
-        <strong style="color: #818cf8; display: block; margin-bottom: 4px;">💡 Lời giải thích:</strong>
+      <div style="margin-top: 12px; padding: 12px 14px; background: var(--primary-light); border-radius: var(--radius-md); border: 1px solid rgba(79, 70, 229, 0.15); font-size: 13px;">
+        <strong style="color: var(--primary); display: block; margin-bottom: 4px;">💡 Lời giải thích chi tiết:</strong>
         <p style="color: var(--text-secondary); line-height: 1.5; margin: 0;">${escapeHtml(q.explanation || '')}</p>
       </div>
     </div>
@@ -818,12 +845,11 @@ function insertAiQuestionToLesson() {
   targetLesson.questions.push(newQuestion);
   markModified();
 
-  showToast(`🎉 Đã thêm thành công câu hỏi do AI tạo vào bài: ${targetLesson.title}! Nhớ nhấn "Xuất bản lên Cloud" nhé.`);
+  showToast(`🎉 Đã thêm thành công câu hỏi do AI tạo vào bài: ${targetLesson.title}! Vui lòng nhấn "Đồng Bộ Lên Máy Chủ" để lưu lại.`);
 
-  // Quay lại view giáo trình và mở bài học đó ra
+  // Quay lại màn hình giáo trình và mở bài học đó ra
   switchMainView('curriculum');
   if (targetChapterId) {
     selectLesson(targetChapterId, targetLessonId);
   }
 }
-
