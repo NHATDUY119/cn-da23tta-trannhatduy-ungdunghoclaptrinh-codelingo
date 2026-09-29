@@ -29,9 +29,16 @@ app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Phục vụ thư mục Web Admin tĩnh (Cyberpunk CMS)
+// Phục vụ thư mục Web Admin tĩnh (Modern Slate Admin CMS)
 app.use('/admin', express.static(path.join(__dirname, 'public')));
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 
 // ── TIỆN ÍCH LẤY IP LAN MÁY TÍNH (CHO APP ANDROID KẾT NỐI LOCAL) ──
 function getLocalIpAddress() {
