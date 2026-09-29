@@ -276,8 +276,8 @@ function renderTree() {
     const titleRow = document.createElement('div');
     titleRow.className = 'chapter-title-row';
     titleRow.innerHTML = `
-      <span class="chapter-name">${escapeHtml(chapter.title || 'Chương ' + (chIdx + 1))}</span>
-      <button class="btn-action" style="padding: 2px 8px; font-size: 11px;" onclick="addNewLessonToChapter('${chapter.id}')">➕ Bài</button>
+      <span class="chapter-name" title="${escapeHtml(chapter.title || '')}">📁 ${escapeHtml(chapter.title || 'Chương ' + (chIdx + 1))}</span>
+      <button class="btn-sm-primary" style="padding: 2px 7px; font-size: 10px;" onclick="addNewLessonToChapter('${chapter.id}')" title="Thêm bài học vào chương này">➕ Bài</button>
     `;
 
     const lessonsList = document.createElement('div');
@@ -287,8 +287,8 @@ function renderTree() {
       const lessonItem = document.createElement('div');
       lessonItem.className = 'lesson-item' + (lesson.id === selectedLessonId ? ' active' : '');
       lessonItem.innerHTML = `
-        <span>${escapeHtml(lesson.title || 'Bài học')}</span>
-        <span style="font-size: 11px; color: var(--text-muted);">${(lesson.questions || []).length} câu</span>
+        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 6px;" title="${escapeHtml(lesson.title || '')}">📄 ${escapeHtml(lesson.title || 'Bài học')}</span>
+        <span style="font-size: 10px; color: var(--text-muted); font-weight: 600; flex-shrink: 0; background: var(--bg-card); padding: 1px 6px; border-radius: 8px; border: 1px solid var(--border-card);">${(lesson.questions || []).length} câu</span>
       `;
       lessonItem.onclick = () => selectLesson(chapter.id, lesson.id);
       lessonsList.appendChild(lessonItem);
@@ -637,7 +637,7 @@ function switchMainView(viewName) {
   document.getElementById('btnNavAnalytics').classList.toggle('active', viewName === 'analytics');
   document.getElementById('btnNavAi').classList.toggle('active', viewName === 'ai');
 
-  document.getElementById('viewCurriculum').style.display = viewName === 'curriculum' ? 'block' : 'none';
+  document.getElementById('viewCurriculum').style.display = viewName === 'curriculum' ? 'grid' : 'none';
   document.getElementById('viewAnalytics').style.display = viewName === 'analytics' ? 'block' : 'none';
   document.getElementById('viewAiStudio').style.display = viewName === 'ai' ? 'block' : 'none';
 
