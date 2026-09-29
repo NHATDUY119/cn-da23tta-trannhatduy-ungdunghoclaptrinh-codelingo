@@ -34,14 +34,14 @@ async function fetchServerStatus() {
     if (data.status === 'online') {
       document.getElementById('serverStatusBadge').innerHTML = `
         <span class="status-dot"></span>
-        <span class="status-text">SERVER: ONLINE (PORT ${data.port})</span>
+        <span class="status-text">Online • Port ${data.port}</span>
       `;
       document.getElementById('serverIpAddress').textContent = `http://${data.localIp}:${data.port}`;
     }
   } catch (err) {
     document.getElementById('serverStatusBadge').innerHTML = `
-      <span class="status-dot" style="background: #ff4444; box-shadow: 0 0 10px #ff4444;"></span>
-      <span class="status-text" style="color: #ff4444;">SERVER: MẤT KẾT NỐI</span>
+      <span class="status-dot" style="background: var(--rose); box-shadow: 0 0 8px var(--rose);"></span>
+      <span class="status-text" style="color: var(--rose);">Mất kết nối server</span>
     `;
   }
 }
@@ -538,7 +538,7 @@ function renderStudentsTable(users) {
   tbody.innerHTML = '';
 
   if (users.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 24px;">Chưa có sinh viên nào phù hợp</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-secondary); padding: 32px;">Chưa có sinh viên nào phù hợp</td></tr>`;
     return;
   }
 
@@ -555,18 +555,29 @@ function renderStudentsTable(users) {
     const statusClass = u.is_active ? 'status-active' : 'status-locked';
     const btnActionText = u.is_active ? 'Khóa' : 'Kích hoạt';
 
+    // Tạo chữ cái viết tắt avatar (2 chữ cái cuối)
+    const words = (u.full_name || 'User').trim().split(/\s+/);
+    const initials = words.length > 1
+      ? (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase()
+      : (words[0].slice(0, 2)).toUpperCase();
+
     tr.innerHTML = `
       <td><span class="rank-badge ${rankClass}">${index + 1}</span></td>
       <td>
-        <div style="font-weight: 600;">${escapeHtml(u.full_name)}</div>
-        <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(u.email)}</div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 50%; background: #1e293b; color: #818cf8; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; border: 1px solid rgba(129, 140, 248, 0.25); flex-shrink: 0;">${escapeHtml(initials)}</div>
+          <div>
+            <div style="font-weight: 600; color: #ffffff;">${escapeHtml(u.full_name)}</div>
+            <div style="font-size: 11px; color: var(--text-secondary);">${escapeHtml(u.email)}</div>
+          </div>
+        </div>
       </td>
       <td><span class="role-pill ${roleClass}">${u.role}</span></td>
-      <td style="font-family: var(--font-code); color: var(--yellow-accent); font-weight: 700;">${u.xp} XP</td>
-      <td style="color: var(--cyan-primary);">💎 ${u.gems}</td>
-      <td style="color: #ff6b6b; font-weight: 600;">🔥 ${u.streak} ngày</td>
-      <td><span style="color: #10b981; font-weight: 600;">${u.completed_lessons_count || 0} bài</span></td>
-      <td style="color: var(--text-muted); font-size: 12px;">${u.last_active_date || 'Chưa học'}</td>
+      <td style="font-weight: 700; color: var(--amber);">${u.xp} XP</td>
+      <td style="color: #38bdf8; font-weight: 600;">💎 ${u.gems}</td>
+      <td style="color: #f97316; font-weight: 600;">🔥 ${u.streak} ngày</td>
+      <td><span style="color: var(--emerald); font-weight: 600;">${u.completed_lessons_count || 0} bài</span></td>
+      <td style="color: var(--text-secondary); font-size: 12px;">${u.last_active_date || 'Chưa học'}</td>
       <td><span class="${statusClass}">● ${statusText}</span></td>
       <td>
         <button class="btn-sm-action" onclick="toggleStudentStatus('${u.id}')">${btnActionText}</button>
@@ -712,12 +723,13 @@ function renderAiQuestionPreview(q) {
   if (q.questionType === 'MULTIPLE_CHOICE' && Array.isArray(q.options)) {
     optionsHtml = `
       <div style="margin-top: 14px;">
-        <label style="font-size: 12px; color: var(--text-muted); font-weight: 600;">CÁC LỰA CHỌN TRẮC NGHIỆM:</label>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px;">
+        <label style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 8px;">CÁC LỰA CHỌN TRẮC NGHIỆM:</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
           ${q.options.map((opt, i) => `
-            <div style="padding: 10px; background: rgba(6, 9, 17, 0.7); border-radius: 8px; border: 1px solid ${i === q.correctAnswerIdx ? '#10b981' : 'var(--border-glow)'}; font-size: 13px;">
-              <strong style="color: ${i === q.correctAnswerIdx ? '#10b981' : 'var(--cyan-primary)'};">${String.fromCharCode(65 + i)}.</strong> ${escapeHtml(opt)}
-              ${i === q.correctAnswerIdx ? ' <span style="color: #10b981; font-size: 11px;">(Đáp án đúng)</span>' : ''}
+            <div style="padding: 10px 12px; background: var(--bg-main); border-radius: var(--radius-md); border: 1px solid ${i === q.correctAnswerIdx ? 'var(--emerald)' : 'var(--border-card)'}; font-size: 13px; display: flex; align-items: center; gap: 8px;">
+              <span style="font-weight: 700; color: ${i === q.correctAnswerIdx ? 'var(--emerald)' : 'var(--text-secondary)'};">${String.fromCharCode(65 + i)}.</span>
+              <span style="color: #ffffff; flex: 1;">${escapeHtml(opt)}</span>
+              ${i === q.correctAnswerIdx ? ' <span style="color: var(--emerald); font-size: 11px; font-weight: 600;">✓ Đáp án đúng</span>' : ''}
             </div>
           `).join('')}
         </div>
@@ -725,9 +737,9 @@ function renderAiQuestionPreview(q) {
     `;
   } else if (q.questionType === 'FILL_BLANK') {
     optionsHtml = `
-      <div style="margin-top: 12px; padding: 10px; background: rgba(6, 9, 17, 0.7); border-radius: 8px; border-left: 3px solid #10b981;">
-        <span style="font-size: 12px; color: var(--text-muted);">Đáp án chuẩn điền từ:</span>
-        <strong style="color: #10b981; margin-left: 6px;">${escapeHtml(q.options?.[0] || '')}</strong>
+      <div style="margin-top: 12px; padding: 10px 14px; background: rgba(16, 185, 129, 0.08); border-radius: var(--radius-md); border-left: 3px solid var(--emerald);">
+        <span style="font-size: 12px; color: var(--text-secondary);">Đáp án chuẩn điền từ:</span>
+        <strong style="color: var(--emerald); margin-left: 8px; font-family: var(--font-code);">${escapeHtml(q.options?.[0] || '')}</strong>
       </div>
     `;
   }
@@ -736,23 +748,23 @@ function renderAiQuestionPreview(q) {
   if (q.codeSnippet) {
     codeSnippetHtml = `
       <div style="margin-top: 12px;">
-        <label style="font-size: 12px; color: var(--text-muted); font-weight: 600;">CODE MINH HỌA:</label>
-        <pre style="background: rgba(0, 0, 0, 0.75); border: 1px solid var(--border-glow); padding: 12px; border-radius: 8px; font-family: var(--font-code); font-size: 13px; color: #a855f7; overflow-x: auto; margin-top: 4px;"><code>${escapeHtml(q.codeSnippet)}</code></pre>
+        <label style="font-size: 12px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 6px;">CODE MINH HỌA:</label>
+        <pre style="background: #050811; border: 1px solid var(--border-card); padding: 12px; border-radius: var(--radius-md); font-family: var(--font-code); font-size: 12px; color: #38bdf8; overflow-x: auto; margin: 0;"><code>${escapeHtml(q.codeSnippet)}</code></pre>
       </div>
     `;
   }
 
   container.innerHTML = `
-    <div style="display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; flex-direction: column; gap: 12px;">
       <div style="display: flex; align-items: center; justify-content: space-between;">
         <span class="role-pill role-student">${q.questionType}</span>
       </div>
-      <h4 style="font-size: 15px; color: var(--text-main); line-height: 1.5;">${escapeHtml(q.questionText)}</h4>
+      <h4 style="font-size: 15px; color: #ffffff; line-height: 1.5; font-weight: 700;">${escapeHtml(q.questionText)}</h4>
       ${codeSnippetHtml}
       ${optionsHtml}
-      <div style="margin-top: 14px; padding: 12px; background: rgba(0, 242, 254, 0.05); border-radius: 8px; border: 1px dashed var(--border-glow); font-size: 13px;">
-        <strong style="color: var(--cyan-primary);">💡 Giải thích chi tiết:</strong>
-        <p style="color: var(--text-muted); margin-top: 4px;">${escapeHtml(q.explanation || '')}</p>
+      <div style="margin-top: 12px; padding: 12px 14px; background: rgba(99, 102, 241, 0.06); border-radius: var(--radius-md); border: 1px solid rgba(99, 102, 241, 0.2); font-size: 13px;">
+        <strong style="color: #818cf8; display: block; margin-bottom: 4px;">💡 Lời giải thích:</strong>
+        <p style="color: var(--text-secondary); line-height: 1.5; margin: 0;">${escapeHtml(q.explanation || '')}</p>
       </div>
     </div>
   `;
@@ -760,22 +772,24 @@ function renderAiQuestionPreview(q) {
 
 function insertAiQuestionToLesson() {
   if (!currentAiGeneratedQuestion) {
-    showToast('⚠️ Chưa có câu hỏi nào được sinh ra!', '#ffe600');
+    showToast('⚠️ Chưa có câu hỏi nào được sinh ra!', 'var(--amber)');
     return;
   }
 
   const targetLessonId = document.getElementById('aiTargetLessonSelect').value;
   if (!targetLessonId) {
-    showToast('⚠️ Vui lòng chọn bài học cần chèn câu hỏi vào!', '#ffe600');
+    showToast('⚠️ Vui lòng chọn bài học cần chèn câu hỏi vào!', 'var(--amber)');
     return;
   }
 
-  // Tìm bài học trong currentCurriculum
+  // Tìm bài học và chương học trong currentCurriculum
   let targetLesson = null;
+  let targetChapterId = null;
   for (const ch of (currentCurriculum.chapters || [])) {
     for (const l of (ch.lessons || [])) {
       if (l.id === targetLessonId) {
         targetLesson = l;
+        targetChapterId = ch.id;
         break;
       }
     }
@@ -783,7 +797,7 @@ function insertAiQuestionToLesson() {
   }
 
   if (!targetLesson) {
-    showToast('❌ Không tìm thấy bài học tương ứng trong giáo trình!', '#ff4444');
+    showToast('❌ Không tìm thấy bài học tương ứng trong giáo trình!', 'var(--rose)');
     return;
   }
 
@@ -808,8 +822,8 @@ function insertAiQuestionToLesson() {
 
   // Quay lại view giáo trình và mở bài học đó ra
   switchMainView('curriculum');
-  selectedLessonId = targetLessonId;
-  renderTree();
-  openLesson(targetLessonId);
+  if (targetChapterId) {
+    selectLesson(targetChapterId, targetLessonId);
+  }
 }
 

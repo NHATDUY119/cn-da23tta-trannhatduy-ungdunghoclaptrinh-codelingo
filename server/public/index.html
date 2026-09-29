@@ -6,22 +6,21 @@
   <title>CodeLingo CMS - Hệ Thống Quản Trị Học Tập & Trợ Lý AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Nền hiệu ứng Cyber Mesh -->
-  <div class="cyber-grid"></div>
-
-  <!-- Header chính -->
+  <!-- Header chính tối giản & trực quan -->
   <header class="navbar">
     <div class="nav-left">
       <div class="brand-logo">
-        <span class="logo-icon">⚡</span>
-        <span class="logo-text">CODELINGO</span>
-        <span class="badge-cms">ENTERPRISE CMS</span>
+        <div class="logo-mark">⚡</div>
+        <div class="brand-info">
+          <span class="logo-text">CodeLingo</span>
+          <span class="badge-cms">Admin Console</span>
+        </div>
       </div>
-      <!-- Tab Điều hướng Chính (Navigation Tabs) -->
+      <!-- Tab Điều hướng Chính (Segmented Control) -->
       <nav class="nav-main-tabs">
         <button class="nav-tab-btn active" id="btnNavCurriculum" onclick="switchMainView('curriculum')">
           <span class="nav-tab-icon">📚</span>
@@ -29,25 +28,24 @@
         </button>
         <button class="nav-tab-btn" id="btnNavAnalytics" onclick="switchMainView('analytics')">
           <span class="nav-tab-icon">👥</span>
-          <span>Quản Lý Sinh Viên</span>
+          <span>Sinh Viên</span>
         </button>
         <button class="nav-tab-btn" id="btnNavAi" onclick="switchMainView('ai')">
-          <span class="nav-tab-icon">🤖</span>
-          <span>Trợ Lý Soạn Bài AI</span>
+          <span class="nav-tab-icon">✨</span>
+          <span>Trợ Lý AI</span>
         </button>
       </nav>
     </div>
-    <div class="nav-center">
+
+    <div class="nav-right">
       <div class="server-status" id="serverStatusBadge">
         <span class="status-dot"></span>
-        <span class="status-text">SERVER: ONLINE (PORT 3000)</span>
+        <span class="status-text">Online • Port 3000</span>
       </div>
-    </div>
-    <div class="nav-right">
       <div class="live-clock" id="liveClock">00:00:00</div>
       <button class="btn-publish-main" id="btnPublishTop" onclick="saveAndPublish()">
         <span class="btn-icon">🚀</span>
-        <span>XUẤT BẢN LÊN CLOUD</span>
+        <span>Xuất Bản Lên Cloud</span>
       </button>
     </div>
   </header>
@@ -61,10 +59,10 @@
       <!-- Card Python -->
       <div class="stat-card" id="cardPython">
         <div class="card-header">
-          <span class="lang-icon">🐍</span>
-          <div>
-            <h3>GIÁO TRÌNH PYTHON</h3>
-            <p class="subtitle">PostgreSQL Cloud Storage</p>
+          <div class="lang-avatar py-theme">🐍</div>
+          <div class="card-title-group">
+            <h3>Giáo Trình Python</h3>
+            <p class="subtitle">Cloud PostgreSQL Storage</p>
           </div>
           <span class="version-badge" id="pyVersionBadge">v1</span>
         </div>
@@ -87,10 +85,10 @@
       <!-- Card C -->
       <div class="stat-card" id="cardC">
         <div class="card-header">
-          <span class="lang-icon">⚡</span>
-          <div>
-            <h3>GIÁO TRÌNH C</h3>
-            <p class="subtitle">Lập trình hệ thống</p>
+          <div class="lang-avatar c-theme">⚡</div>
+          <div class="card-title-group">
+            <h3>Giáo Trình C</h3>
+            <p class="subtitle">Lập trình hệ thống & bộ nhớ</p>
           </div>
           <span class="version-badge" id="cVersionBadge">v1</span>
         </div>
@@ -113,18 +111,19 @@
       <!-- Card Kết nối App Di Động & AI -->
       <div class="stat-card connection-card">
         <div class="card-header">
-          <span class="lang-icon">📱</span>
-          <div>
-            <h3>KẾT NỐI APP ANDROID</h3>
-            <p class="subtitle">Địa chỉ IP Máy Chủ REST API</p>
+          <div class="lang-avatar api-theme">🌐</div>
+          <div class="card-title-group">
+            <h3>Kết Nối Ứng Dụng</h3>
+            <p class="subtitle">REST API & Mobile Client</p>
           </div>
+          <span class="status-chip online">Active</span>
         </div>
         <div class="connection-body">
           <div class="ip-display">
-            <span class="ip-label">API Endpoint:</span>
+            <span class="ip-label">API Root:</span>
             <code class="ip-code" id="serverIpAddress">http://127.0.0.1:3000</code>
           </div>
-          <p class="ip-hint">App Android kết nối qua Wi-Fi nội bộ hoặc mạng 4G để đồng bộ dữ liệu thời gian thực.</p>
+          <p class="ip-hint">Đồng bộ hai chiều dữ liệu học viên, tiến độ và rương báu thời gian thực.</p>
         </div>
       </div>
     </section>
@@ -135,14 +134,16 @@
       <div class="workspace-header">
         <div class="lang-tabs">
           <button class="tab-btn active" id="tabPython" onclick="switchLanguage('python')">
+            <span class="tab-dot"></span>
             <span>🐍 Python 3</span>
           </button>
           <button class="tab-btn" id="tabC" onclick="switchLanguage('c')">
-            <span>⚡ C Programming</span>
+            <span class="tab-dot"></span>
+            <span>⚡ C Language</span>
           </button>
         </div>
         <div class="workspace-actions">
-          <span class="unsaved-indicator" id="unsavedIndicator">● Chưa có thay đổi</span>
+          <span class="unsaved-indicator" id="unsavedIndicator">● Đã đồng bộ với máy chủ</span>
           <button class="btn-action btn-add-chapter" onclick="openAddChapterModal()">
             <span>➕ Thêm Chương Mới</span>
           </button>
@@ -154,8 +155,8 @@
         <!-- CỘT TRÁI: DANH SÁCH CHƯƠNG & BÀI HỌC -->
         <aside class="sidebar-tree">
           <div class="tree-header">
-            <h4>DANH SÁCH BÀI HỌC</h4>
-            <span class="tree-count" id="treeLessonCount">0 bài</span>
+            <h4>Cây Nội Dung Giáo Trình</h4>
+            <span class="tree-count" id="treeLessonCount">0 bài học</span>
           </div>
           <div class="tree-list" id="curriculumTree">
             <!-- Danh sách chương & bài học được render bằng JavaScript -->
@@ -168,19 +169,19 @@
           <div class="lesson-meta-box" id="lessonMetaBox">
             <div class="meta-header">
               <div>
-                <span class="meta-sub" id="currentChapterSubtitle">Chương 1</span>
+                <span class="meta-sub" id="currentChapterSubtitle">Chưa chọn bài học</span>
                 <h2 class="meta-title" id="currentLessonTitle">Chọn một bài học từ danh sách bên trái</h2>
               </div>
               <div class="meta-actions" id="lessonActions" style="display: none;">
                 <button class="btn-action btn-ai-quick" onclick="openAiModalForCurrentLesson()">
-                  <span>🤖 AI Soạn Câu Hỏi Nhanh</span>
+                  <span>✨ AI Soạn Câu Hỏi Nhanh</span>
                 </button>
                 <button class="btn-action btn-add-question" onclick="addNewQuestion()">
-                  <span>➕ Thêm Thủ Công</span>
+                  <span>➕ Thêm Câu Hỏi Mới</span>
                 </button>
               </div>
             </div>
-            <p class="meta-desc" id="currentLessonDesc">Chọn bài học để xem trước và chỉnh sửa câu hỏi trắc nghiệm, code mẫu hoặc đáp án đúng.</p>
+            <p class="meta-desc" id="currentLessonDesc">Chọn một bài học ở danh sách bên trái để chỉnh sửa câu hỏi trắc nghiệm, code mẫu hoặc đáp án đúng.</p>
           </div>
 
           <!-- Danh sách câu hỏi trong bài học -->
@@ -202,31 +203,31 @@
     <!-- Metric Cards -->
     <section class="analytics-metrics-grid">
       <div class="metric-card">
-        <div class="metric-icon">👥</div>
+        <div class="metric-icon metric-icon-users">👥</div>
         <div class="metric-content">
           <span class="metric-value" id="analyticTotalUsers">0</span>
           <span class="metric-title">Tổng Số Sinh Viên</span>
         </div>
       </div>
       <div class="metric-card">
-        <div class="metric-icon">⭐</div>
+        <div class="metric-icon metric-icon-xp">⭐</div>
         <div class="metric-content">
           <span class="metric-value" id="analyticAvgXp">0</span>
           <span class="metric-title">Điểm XP Trung Bình</span>
         </div>
       </div>
       <div class="metric-card">
-        <div class="metric-icon">🏆</div>
+        <div class="metric-icon metric-icon-lessons">🏆</div>
         <div class="metric-content">
           <span class="metric-value" id="analyticCompletedLessons">0</span>
           <span class="metric-title">Lượt Hoàn Thành Bài</span>
         </div>
       </div>
       <div class="metric-card">
-        <div class="metric-icon">⚠️</div>
+        <div class="metric-icon metric-icon-mistakes">⚠️</div>
         <div class="metric-content">
           <span class="metric-value" id="analyticActiveMistakes">0</span>
-          <span class="metric-title">Lỗi Sai Đang Ôn Tập</span>
+          <span class="metric-title">Lỗi Sai Cần Ôn Tập</span>
         </div>
       </div>
     </section>
@@ -235,13 +236,13 @@
     <section class="student-management-section">
       <div class="section-toolbar">
         <div class="toolbar-left">
-          <h3>DANH SÁCH SINH VIÊN & TIẾN ĐỘ HỌC TẬP</h3>
-          <span class="toolbar-sub">Dữ liệu quan hệ thời gian thực từ Cloud PostgreSQL</span>
+          <h3>Bảng Xếp Hạng & Tiến Độ Sinh Viên</h3>
+          <span class="toolbar-sub">Dữ liệu quan hệ thời gian thực từ Cloud PostgreSQL Supabase</span>
         </div>
         <div class="toolbar-right">
           <div class="search-box">
             <span class="search-icon">🔍</span>
-            <input type="text" id="studentSearchInput" placeholder="Tìm theo tên hoặc email..." oninput="filterStudents()">
+            <input type="text" id="studentSearchInput" placeholder="Tìm theo tên hoặc email sinh viên..." oninput="filterStudents()">
           </div>
           <button class="btn-action" onclick="fetchStudentsList()">
             <span>🔄 Làm mới</span>
@@ -257,12 +258,12 @@
               <th>Sinh Viên</th>
               <th>Vai Trò</th>
               <th>Điểm XP</th>
-              <th>Gems</th>
+              <th>Kim Cương</th>
               <th>Chuỗi Streak</th>
-              <th>Số Bài Đã Xong</th>
-              <th>Ngày Học Gần Nhất</th>
+              <th>Đã Hoàn Thành</th>
+              <th>Lần Học Gần Nhất</th>
               <th>Trạng Thái</th>
-              <th>Hành Động</th>
+              <th>Thao Tác</th>
             </tr>
           </thead>
           <tbody id="studentsTableBody">
@@ -279,15 +280,15 @@
   <main class="container main-view" id="viewAiStudio" style="display: none;">
     <section class="ai-studio-container">
       <div class="ai-studio-header">
-        <div class="ai-badge">✨ POWERED BY GOOGLE GEMINI 1.5 FLASH</div>
-        <h2>TRỢ LÝ BIÊN SOẠN BÀI TẬP LẬP TRÌNH THÔNG MINH</h2>
-        <p>Tự động tạo câu hỏi trắc nghiệm, bài tập điền từ hoặc bài tập gõ code thực tế chuẩn test case chỉ trong 1 giây.</p>
+        <div class="ai-badge">✨ Google Gemini 1.5 Flash AI Engine</div>
+        <h2>Trợ Lý Biên Soạn Bài Tập Lập Trình Thông Minh</h2>
+        <p>Tự động tạo câu hỏi trắc nghiệm, bài tập điền từ hoặc bài tập gõ code thực tế chuẩn test case chỉ trong tích tắc.</p>
       </div>
 
       <div class="ai-studio-layout">
         <!-- Bảng điều khiển Prompt -->
         <div class="ai-form-card">
-          <h3>⚙️ THIẾT LẬP THAM SỐ CÂU HỎI</h3>
+          <h3>⚙️ Thiết Lập Tham Số Đề Bài</h3>
           
           <div class="form-group">
             <label>Ngôn Ngữ Lập Trình</label>
@@ -298,13 +299,13 @@
           </div>
 
           <div class="form-group">
-            <label>Chủ Đề Kiến Thức</label>
+            <label>Chủ Đề / Khái Niệm Cần Biên Soạn</label>
             <input type="text" id="aiTopicInput" placeholder="Ví dụ: Vòng lặp While, Đệ quy, Mảng 1 chiều, Con trỏ...">
           </div>
 
           <div class="form-row">
             <div class="form-group half">
-              <label>Độ Khó</label>
+              <label>Mức Độ Khó</label>
               <select id="aiDifficultySelect">
                 <option value="Dễ">Dễ (Cơ bản)</option>
                 <option value="Trung bình" selected>Trung bình</option>
@@ -322,21 +323,21 @@
           </div>
 
           <button class="btn-generate-ai" id="btnTriggerAi" onclick="generateAiQuestion()">
-            <span>✨ SINH CÂU HỎI BẰNG AI</span>
+            <span>✨ Sinh Câu Hỏi Bằng AI</span>
           </button>
         </div>
 
         <!-- Khung Xem Trước Kết Quả (Preview Card) -->
         <div class="ai-preview-card" id="aiPreviewCard">
           <div class="preview-header">
-            <h3>👁️ XEM TRƯỚC CÂU HỎI VỪA SINH RA</h3>
+            <h3>👁️ Xem Trước Câu Hỏi Đã Tạo</h3>
             <span class="preview-status" id="previewStatusBadge">Sẵn sàng sinh đề</span>
           </div>
 
           <div class="preview-body" id="aiPreviewContent">
             <div class="ai-placeholder">
               <span class="ai-placeholder-icon">🤖</span>
-              <p>Chọn các thông số bên trái và bấm <strong>"Sinh câu hỏi bằng AI"</strong> để xem kết quả tại đây.</p>
+              <p>Chọn các thông số bên trái và bấm <strong>"Sinh Câu Hỏi Bằng AI"</strong> để xem trước kết quả trực quan tại đây.</p>
             </div>
           </div>
 
@@ -358,19 +359,25 @@
   <div class="modal-overlay" id="addChapterModal">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>THÊM CHƯƠNG MỚI</h3>
+        <h3>Thêm Chương Học Mới</h3>
         <button class="modal-close" onclick="closeModal('addChapterModal')">✕</button>
       </div>
       <div class="modal-body">
-        <label>Mã ID Chương (Ví dụ: py_ch5)</label>
-        <input type="text" id="newChapterId" placeholder="py_chX">
-        <label>Tiêu đề chương</label>
-        <input type="text" id="newChapterTitle" placeholder="Chương X: Lập trình Hướng đối tượng">
-        <label>Mô tả phụ</label>
-        <input type="text" id="newChapterSubtitle" placeholder="OOP, Class & Objects">
+        <div class="form-group">
+          <label>Mã ID Chương (Ví dụ: py_ch5)</label>
+          <input type="text" id="newChapterId" placeholder="py_chX">
+        </div>
+        <div class="form-group">
+          <label>Tiêu đề chương học</label>
+          <input type="text" id="newChapterTitle" placeholder="Chương X: Lập trình Hướng đối tượng">
+        </div>
+        <div class="form-group">
+          <label>Mô tả ngắn</label>
+          <input type="text" id="newChapterSubtitle" placeholder="OOP, Class & Objects">
+        </div>
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" onclick="closeModal('addChapterModal')">Hủy</button>
+        <button class="btn-secondary" onclick="closeModal('addChapterModal')">Hủy bỏ</button>
         <button class="btn-primary" onclick="confirmAddChapter()">Tạo Chương</button>
       </div>
     </div>
