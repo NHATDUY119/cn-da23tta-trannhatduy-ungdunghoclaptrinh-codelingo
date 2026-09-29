@@ -57,7 +57,7 @@ class LessonRepository(
                         lessonProgressDao.saveLessonProgress(
                             LessonProgress(
                                 lessonId = item.lessonId,
-                                isCompleted = item.isCompleted,
+                                completed = item.isCompleted,
                                 lastScorePercent = item.bestScore
                             )
                         )
