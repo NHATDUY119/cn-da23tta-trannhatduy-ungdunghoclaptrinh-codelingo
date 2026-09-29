@@ -26,10 +26,10 @@ data class LoginRequest(
 
 @JsonClass(generateAdapter = true)
 data class UserDto(
-    val id: String,
-    val email: String,
-    @Json(name = "full_name") val fullName: String,
-    val role: String,
+    val id: String = "",
+    val email: String = "",
+    @Json(name = "full_name") val fullName: String = "",
+    val role: String = "STUDENT",
     val xp: Int = 0,
     val gems: Int = 100,
     val hearts: Int = 10,

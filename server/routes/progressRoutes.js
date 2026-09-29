@@ -101,7 +101,7 @@ router.get('/summary', verifyToken, async (req, res) => {
     );
 
     const userRes = await query(
-      `SELECT id, email, full_name, xp, gems, hearts, streak, last_active_date, current_language
+      `SELECT id, email, full_name, role, xp, gems, hearts, streak, last_active_date, current_language
        FROM users WHERE id = $1`,
       [userId]
     );
