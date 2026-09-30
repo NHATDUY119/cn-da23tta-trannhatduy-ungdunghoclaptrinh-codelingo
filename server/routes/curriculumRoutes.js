@@ -159,8 +159,14 @@ router.get('/curriculum/:language', async (req, res) => {
 
         const questions = questionsRes.rows.map(q => {
           let ansIdx = 0;
-          if (q.question_type === 'FILL_BLANK') {
-            ansIdx = -1; // Chuẩn hóa dạng điền text
+          let options = Array.isArray(q.options) ? [...q.options] : [];
+          const isTextInputType = (q.question_type === 'FILL_BLANK' || q.question_type === 'CODE_RUN');
+
+          if (isTextInputType) {
+            ansIdx = -1; // Bắt buộc -1 để Android luôn mở Code Editor cho câu hỏi gõ mã / điền từ
+            if (options.length === 0 && q.correct_answer !== undefined && q.correct_answer !== null) {
+              options = [typeof q.correct_answer === 'object' ? JSON.stringify(q.correct_answer) : String(q.correct_answer)];
+            }
           } else if (typeof q.correct_answer === 'number') {
             ansIdx = q.correct_answer;
           } else {
@@ -170,8 +176,8 @@ router.get('/curriculum/:language', async (req, res) => {
           return {
             id: q.id,
             questionText: q.prompt,
-            codeSnippet: q.code_snippet || '',
-            options: Array.isArray(q.options) ? q.options : [],
+            codeSnippet: q.code_snippet || q.starter_code || '',
+            options: options,
             correctAnswerIdx: ansIdx,
             explanation: q.explanation || '',
             questionType: q.question_type,

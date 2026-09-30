@@ -22,6 +22,21 @@ router.post('/run', async (req, res) => {
   const isC = (langKey === 'c' || langKey === 'c_cpp');
   const wandboxCompiler = isC ? 'gcc-13.2.0-c' : 'cpython-3.12.7';
 
+  // Chuẩn hóa mã nguồn C: Tự động bổ sung template và xóa placeholder nếu người dùng chỉ gõ lệnh đơn (ví dụ printf)
+  let cleanCode = code;
+  if (isC) {
+    cleanCode = cleanCode.replace(/\.\.\./g, ''); // Xóa bỏ dấu ... nếu còn sót lại từ template
+    const hasMain = cleanCode.includes('main(') || cleanCode.includes('main (');
+    const hasInclude = cleanCode.includes('<stdio.h>');
+
+    if (!hasMain) {
+      // Người dùng chỉ gõ câu lệnh (ví dụ printf("codelingo");), tự động bọc vào main()
+      cleanCode = `#include <stdio.h>\n#include <stdlib.h>\n\nint main() {\n    ${cleanCode.trim()}\n    return 0;\n}\n`;
+    } else if (!hasInclude) {
+      cleanCode = `#include <stdio.h>\n${cleanCode}`;
+    }
+  }
+
   const startTime = Date.now();
 
   // 1. Thử thực thi thật qua Wandbox Cloud Sandbox Engine
@@ -31,7 +46,7 @@ router.post('/run', async (req, res) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         compiler: wandboxCompiler,
-        code: code,
+        code: cleanCode,
         stdin: stdin || ''
       }),
       signal: AbortSignal.timeout(10000) // Timeout tối đa 10s

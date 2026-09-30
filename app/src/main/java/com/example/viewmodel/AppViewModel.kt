@@ -697,8 +697,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         
         // Xác định đúng/sai tùy theo loại câu hỏi
         if (currentQuestion.isTextInput()) {
-            val correctAns = currentQuestion.getCorrectTextAnswer()
-            isCorrectAnswer = (inputTextAnswer.trim().equals(correctAns.trim(), ignoreCase = true))
+            val correctAns = currentQuestion.getCorrectTextAnswer().trim()
+            val userText = inputTextAnswer.trim()
+            val cleanUser = userText.replace("\\s+".toRegex(), "")
+            val cleanCorrect = correctAns.replace("\\s+".toRegex(), "")
+            isCorrectAnswer = userText.equals(correctAns, ignoreCase = true) || 
+                              (cleanCorrect.isNotBlank() && cleanUser.contains(cleanCorrect, ignoreCase = true))
         } else {
             val selectedIdx = selectedOptionIdx ?: return
             isCorrectAnswer = (selectedIdx == currentQuestion.correctAnswerIdx)

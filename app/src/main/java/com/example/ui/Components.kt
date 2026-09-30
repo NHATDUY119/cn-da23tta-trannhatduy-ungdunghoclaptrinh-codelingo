@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
@@ -551,6 +554,8 @@ fun IDELoadingProgressBar(
 fun TerminalCodeBlock(
     code: String,
     language: String = "Python",
+    isEditable: Boolean = false,
+    onCodeChange: ((String) -> Unit)? = null,
     onRunCode: (() -> Unit)? = null,
     isRunningCode: Boolean = false,
     output: String? = null,
@@ -565,7 +570,7 @@ fun TerminalCodeBlock(
         CodeHighlighter.highlightCode(code, language)
     }
     
-    // Blinking pixel cursor at the end
+    // Blinking pixel cursor at the end (khi ở chế độ đọc)
     val infiniteTransition = rememberInfiniteTransition(label = "blinker")
     val alpha by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -583,7 +588,7 @@ fun TerminalCodeBlock(
             .padding(vertical = 4.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)), // Nền Dark IDE chuẩn
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, CyberText.copy(alpha = 0.12f)) 
+        border = BorderStroke(1.dp, if (isEditable) CyberPrimary.copy(alpha = 0.4f) else CyberText.copy(alpha = 0.12f)) 
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // ── TOP HEADER BAR (Window controls + Lang badge + Run Button) ──
@@ -606,8 +611,9 @@ fun TerminalCodeBlock(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = if (language.lowercase() == "c") "main.c (C)" else "main.py (Python)",
-                        color = CyberMuted,
+                        color = if (isEditable) CyberPrimary else CyberMuted,
                         fontSize = 11.sp,
+                        fontWeight = if (isEditable) FontWeight.Bold else FontWeight.Normal,
                         fontFamily = JetBrainsMonoFont
                     )
                 }
@@ -674,29 +680,61 @@ fun TerminalCodeBlock(
                 }
             }
             
-            // ── CODE VIEW AREA ──
+            // ── CODE VIEW / EDIT AREA ──
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = highlightedText,
-                        color = Color(0xFFE2E8F0),
-                        fontSize = 13.sp,
-                        fontFamily = JetBrainsMonoFont,
-                        lineHeight = 18.sp,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    
-                    // The flashing cursor
-                    Box(
+                if (isEditable && onCodeChange != null) {
+                    // Chế độ gõ/sửa code trực tiếp trong Terminal IDE (Inline Interactive Code Editor)
+                    BasicTextField(
+                        value = code,
+                        onValueChange = onCodeChange,
                         modifier = Modifier
-                            .padding(start = 2.dp, top = 2.dp)
-                            .size(7.dp, 13.dp)
-                            .background(CyberPrimary.copy(alpha = alpha))
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 60.dp),
+                        textStyle = TextStyle(
+                            fontFamily = JetBrainsMonoFont,
+                            fontSize = 13.sp,
+                            color = Color(0xFFE2E8F0),
+                            lineHeight = 18.sp
+                        ),
+                        cursorBrush = SolidColor(CyberPrimary),
+                        decorationBox = { innerTextField ->
+                            Box {
+                                if (code.isEmpty()) {
+                                    Text(
+                                        text = if (language.lowercase() == "c") "// Gõ mã lệnh C của bạn tại đây (ví dụ: printf(\"Hello\");)..." else "# Gõ mã lệnh Python của bạn tại đây...",
+                                        color = CyberMuted.copy(alpha = 0.5f),
+                                        fontSize = 12.sp,
+                                        fontFamily = JetBrainsMonoFont
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
                     )
+                } else {
+                    // Chế độ chỉ đọc hiển thị highlight cú pháp (dành cho trắc nghiệm)
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = highlightedText,
+                            color = Color(0xFFE2E8F0),
+                            fontSize = 13.sp,
+                            fontFamily = JetBrainsMonoFont,
+                            lineHeight = 18.sp,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        
+                        // The flashing cursor
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 2.dp, top = 2.dp)
+                                .size(7.dp, 13.dp)
+                                .background(CyberPrimary.copy(alpha = alpha))
+                        )
+                    }
                 }
             }
 

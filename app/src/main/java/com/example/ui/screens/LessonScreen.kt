@@ -79,6 +79,15 @@ fun LessonScreen(
     val currentQuestion = activeLesson.questions.getOrNull(currentIdx) ?: return
     val focusManager = LocalFocusManager.current
     
+    // Tự động nạp mã mẫu (template code) vào Editor khi câu hỏi là dạng gõ/sửa code
+    LaunchedEffect(currentQuestion.id) {
+        if (currentQuestion.isTextInput() && viewModel.inputTextAnswer.isEmpty()) {
+            if (currentQuestion.codeSnippet.isNotBlank()) {
+                viewModel.updateInputTextAnswer(currentQuestion.codeSnippet)
+            }
+        }
+    }
+
     // State điều khiển Dialog cảnh báo thoát giữa chừng
     var showExitDialog by remember { mutableStateOf(false) }
 
@@ -247,39 +256,21 @@ fun LessonScreen(
                 }
             }
 
-            // ── KHỐI CODE MÔ TẢ & CHẠY THỬ SANDBOX TÍCH HỢP ──
-            // Tự động kích hoạt khi câu hỏi có code mẫu hoặc khi là dạng gõ code
-            if (currentQuestion.codeSnippet.isNotEmpty() || (currentQuestion.isTextInput() && viewModel.inputTextAnswer.isNotBlank())) {
-                val isBlankFilling = currentQuestion.codeSnippet.contains("____") || currentQuestion.codeSnippet.contains("___")
-                val chosenOption = if (viewModel.selectedOptionIdx != null) currentQuestion.options.getOrNull(viewModel.selectedOptionIdx!!) else null
+            // ── KHU VỰC BÀI TẬP & TRẢ LỜI (INLINE CODE EDITOR HOẶC TRẮC NGHIỆM) ──
+            if (currentQuestion.isTextInput()) {
+                // ══ DẠNG 1: GÕ VÀ SỬA CODE TRỰC TIẾP TRONG TERMINAL IDE ══
+                // Không dùng ô TextField rời rạc bên dưới nữa! Người dùng tương tác trực tiếp trên TerminalCodeBlock
+                val canRunCode = viewModel.inputTextAnswer.isNotBlank() && 
+                                 !viewModel.inputTextAnswer.contains("____") && 
+                                 !viewModel.inputTextAnswer.contains("...")
 
-                // [1] Đoạn code hiển thị trên giao diện:
-                // Nếu là câu điền khuyết và học viên đã chọn 1 từ -> tự động điền từ đó vào đoạn mã!
-                val displayCode = when {
-                    isBlankFilling && chosenOption != null -> {
-                        currentQuestion.codeSnippet.replace("____", chosenOption).replace("___", chosenOption)
-                    }
-                    currentQuestion.codeSnippet.isNotEmpty() -> currentQuestion.codeSnippet
-                    else -> viewModel.inputTextAnswer
-                }
-
-                // [2] Đoạn code để gửi lên máy chủ thực thi Sandbox:
-                val codeToRun = when {
-                    isBlankFilling -> if (chosenOption != null) displayCode else ""
-                    currentQuestion.isTextInput() -> if (viewModel.inputTextAnswer.isNotBlank()) viewModel.inputTextAnswer else currentQuestion.codeSnippet
-                    else -> currentQuestion.codeSnippet
-                }
-
-                // [3] Điều kiện được phép bấm Chạy thử:
-                // Mã phải có nội dung và không còn chỗ trống khuyết ____
-                val canRunCode = codeToRun.isNotBlank() && !codeToRun.contains("____") && !codeToRun.contains("___")
-
-                // TerminalCodeBlock: Khối Mini IDE hoàn chỉnh tích hợp liền mạch
                 TerminalCodeBlock(
-                    code = displayCode,
+                    code = viewModel.inputTextAnswer,
                     language = progress.currentLanguage,
+                    isEditable = !viewModel.isAnswerChecked,
+                    onCodeChange = { if (!viewModel.isAnswerChecked) viewModel.updateInputTextAnswer(it) },
                     onRunCode = if (canRunCode) {
-                        { viewModel.runCodeOnline(codeToRun, progress.currentLanguage) }
+                        { viewModel.runCodeOnline(viewModel.inputTextAnswer, progress.currentLanguage) }
                     } else null,
                     isRunningCode = viewModel.isRunningCode,
                     output = viewModel.codeRunOutput,
@@ -287,46 +278,40 @@ fun LessonScreen(
                     executionTimeMs = viewModel.codeRunExecutionTime,
                     isSuccess = viewModel.codeRunSuccess,
                     runButtonEnabled = canRunCode,
-                    runButtonTooltip = if (!canRunCode && isBlankFilling) "Chọn từ để chạy" else "Chạy thử"
+                    runButtonTooltip = if (!canRunCode) "Hoàn thiện code để chạy" else "Chạy thử"
                 )
-            }
+            } else {
+                // ══ DẠNG 2: TRẮC NGHIỆM VỚI KHỐI MÃ NGUỒN MINH HỌA (NẾU CÓ) ══
+                if (currentQuestion.codeSnippet.isNotEmpty()) {
+                    val isBlankFilling = currentQuestion.codeSnippet.contains("____") || currentQuestion.codeSnippet.contains("___")
+                    val chosenOption = if (viewModel.selectedOptionIdx != null) currentQuestion.options.getOrNull(viewModel.selectedOptionIdx!!) else null
 
-            // ── PHẦN TRẢ LỜI ──
-            if (currentQuestion.isTextInput()) {
-                // DẠNG TEXT INPUT: người dùng gõ đoạn code vào ô TextField
-                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text(
-                        text = "NHẬP CÂU TRẢ LỜI / MÃ NGUỒN CỦA BẠN:",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont,
-                        color = CyberSecondary,
-                        modifier = Modifier.padding(bottom = 6.dp)
-                    )
-                    OutlinedTextField(
-                        value = viewModel.inputTextAnswer,
-                        onValueChange = { if (!viewModel.isAnswerChecked) viewModel.updateInputTextAnswer(it) },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !viewModel.isAnswerChecked,
-                        textStyle = LocalTextStyle.current.copy(
-                            color = CyberPrimary,
-                            fontFamily = JetBrainsMonoFont,
-                            fontSize = 14.sp
-                        ),
-                        placeholder = { Text("Nhập đoạn mã hoặc từ khóa vào đây...", color = CyberMuted, fontFamily = JetBrainsMonoFont, fontSize = 12.sp) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = CyberPrimary,
-                            unfocusedBorderColor = CyberSecondary,
-                            disabledBorderColor = CyberSurfaceLight,
-                            focusedContainerColor = CyberSurfaceLight.copy(alpha = 0.5f),
-                            unfocusedContainerColor = CyberSurface
-                        ),
-                        shape = RoundedCornerShape(8.dp),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
+                    // Nếu câu hỏi có ô khuyết ____ và đã chọn đáp án -> Tự động điền vào khối code
+                    val displayCode = if (isBlankFilling && chosenOption != null) {
+                        currentQuestion.codeSnippet.replace("____", chosenOption).replace("___", chosenOption)
+                    } else {
+                        currentQuestion.codeSnippet
+                    }
+
+                    val canRunCode = displayCode.isNotBlank() && !displayCode.contains("____") && !displayCode.contains("___")
+
+                    TerminalCodeBlock(
+                        code = displayCode,
+                        language = progress.currentLanguage,
+                        isEditable = false,
+                        onRunCode = if (canRunCode) {
+                            { viewModel.runCodeOnline(displayCode, progress.currentLanguage) }
+                        } else null,
+                        isRunningCode = viewModel.isRunningCode,
+                        output = viewModel.codeRunOutput,
+                        onCloseOutput = { viewModel.clearCodeRunOutput() },
+                        executionTimeMs = viewModel.codeRunExecutionTime,
+                        isSuccess = viewModel.codeRunSuccess,
+                        runButtonEnabled = canRunCode,
+                        runButtonTooltip = if (!canRunCode && isBlankFilling) "Chọn từ để chạy" else "Chạy thử"
                     )
                 }
-            } else {
+
                 // DẠNG TRẮC NGHIỆM: hiển thị các lựa chọn dạng KeycapButton
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -357,7 +342,6 @@ fun LessonScreen(
                             onClick = { viewModel.selectLessonOption(idx) },
                             containerColor = btnBgColor,
                             accentColor = btnBorderColor,
-                            // Sau khi check → khóa tất cả nút (không cho chọn lại)
                             enabled = !isChecked
                         ) {
                             Text(
