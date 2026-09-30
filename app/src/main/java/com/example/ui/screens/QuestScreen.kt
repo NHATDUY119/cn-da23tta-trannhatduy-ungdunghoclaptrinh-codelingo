@@ -67,10 +67,11 @@ fun QuestScreen(viewModel: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // ── HEADER BẢNG NHIỆM VỤ ──
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = CyberSurface,
+            border = BorderStroke(1.dp, CyberSurfaceLight)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -96,9 +97,6 @@ fun QuestScreen(viewModel: AppViewModel) {
             // Kiểm tra trạng thái của quest này
             val isCompleted = quest.progress >= quest.target   // Đã đạt mục tiêu?
 
-            // glowColor: nếu đã xong nhưng chưa nhận thưởng → phát sáng xanh để thu hút chú ý
-            val glowColor = if (isCompleted && !quest.isClaimed) CyberPrimary else Color.Transparent
-
             // Xác định icon và màu theo loại phần thưởng (XP, Heart, hoặc Gems)
             val iconObj = when (quest.rewardType) {
                 "XP" -> Icons.Default.Star
@@ -113,17 +111,14 @@ fun QuestScreen(viewModel: AppViewModel) {
                 else -> CyberPrimary
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Glow sáng hơn khi quest đã xong nhưng chưa nhận để nhắc nhở người dùng
-                    .neonGlow(color = glowColor.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
-                    .glassmorphism(
-                        shape = RoundedCornerShape(24.dp),
-                        // Viền và nền đậm hơn khi quest sẵn sàng nhận thưởng
-                        borderAlpha = if (isCompleted && !quest.isClaimed) 0.6f else 0.3f,
-                        backgroundAlpha = if (isCompleted && !quest.isClaimed) 0.3f else 0.15f
-                    )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = CyberSurface,
+                border = BorderStroke(
+                    if (isCompleted && !quest.isClaimed) 1.5.dp else 1.dp,
+                    if (isCompleted && !quest.isClaimed) CyberPrimary else CyberSurfaceLight
+                )
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp).fillMaxWidth()
@@ -134,8 +129,7 @@ fun QuestScreen(viewModel: AppViewModel) {
                             modifier = Modifier
                                 .size(32.dp)
                                 .background(
-                                    // Nền icon sáng hơn khi quest đã hoàn thành
-                                    color = if (isCompleted) iconTint.copy(alpha = 0.15f) else CyberSurfaceLight,
+                                    color = if (isCompleted) iconTint.copy(alpha = 0.2f) else CyberSurfaceLight,
                                     shape = RoundedCornerShape(8.dp)
                                 ),
                             contentAlignment = Alignment.Center
@@ -150,10 +144,9 @@ fun QuestScreen(viewModel: AppViewModel) {
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = quest.title,
-                            // Màu xanh nổi bật khi đã xong nhưng chưa nhận, ngược lại màu trắng bình thường
                             color = if (isCompleted && !quest.isClaimed) CyberPrimary else CyberText,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                            fontSize = 14.sp
                         )
                     }
 
@@ -163,11 +156,11 @@ fun QuestScreen(viewModel: AppViewModel) {
                     Text(
                         text = quest.description,
                         color = CyberMuted,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
                     )
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     // ── DÒNG 3: THANH TIẾN ĐỘ + NÚT NHẬN THƯỞNG ──
                     Row(
@@ -175,37 +168,33 @@ fun QuestScreen(viewModel: AppViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Cột bên trái: Progress Bar + Text số tiến độ
-                        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                            // LinearProgressIndicator: thanh ngang thể hiện tiến độ
-                            // progress = (hiện tại / mục tiêu) ép vào khoảng [0f, 1f]
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                             LinearProgressIndicator(
                                 progress = (quest.progress.toFloat() / quest.target.toFloat()).coerceIn(0f, 1f),
                                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
                                 color = iconTint,
-                                trackColor = CyberBlack.copy(alpha = 0.5f),
+                                trackColor = CyberSurfaceLight,
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            // Hiển thị dạng "5 / 10"
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "${quest.progress} / ${quest.target}",
                                 color = if (isCompleted) iconTint else CyberMuted,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = JetBrainsMonoFont
                             )
                         }
 
                         // Cột bên phải: Nút Bấm Nhận Thưởng
-                        // enabled chỉ true khi: đã đạt mục tiêu VÀ chưa nhận thưởng
+                        val isDark = CyberBlack == Color(0xFF0A0B0D)
                         KeycapButton(
-                            modifier = Modifier.widthIn(min = 96.dp),
+                            modifier = Modifier.width(108.dp),
                             onClick = { viewModel.claimQuestReward(quest.id) },
-                            containerColor = if (quest.isClaimed) CyberSurfaceLight else if (isCompleted) CyberPrimary else CyberBlack,
-                            accentColor = if (quest.isClaimed) CyberSurfaceLight else if (isCompleted) CyberPrimary else CyberMuted,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            containerColor = if (quest.isClaimed) CyberSurfaceLight else if (isCompleted) CyberPrimary else CyberSurfaceLight,
+                            accentColor = if (isCompleted && !quest.isClaimed) CyberPrimary else CyberSurfaceLight,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                             enabled = isCompleted && !quest.isClaimed
                         ) {
-                            // Label nút thay đổi theo 3 trạng thái: CHƯA XONG / NHẬN THƯỞNG / ĐÃ NHẬN
                             Text(
                                 text = if (quest.isClaimed) "ĐÃ NHẬN"
                                        else if (isCompleted) {
@@ -215,12 +204,14 @@ fun QuestScreen(viewModel: AppViewModel) {
                                                "GEMS" -> "💎"
                                                else -> ""
                                            }
-                                           "NHẬN ${quest.rewardAmount} $unit"
+                                           "NHẬN $unit"
                                        }
                                        else "CHƯA XONG",
-                                color = if (quest.isClaimed) CyberMuted else if (isCompleted) CyberBlack else CyberMuted,
+                                color = if (quest.isClaimed) CyberMuted 
+                                       else if (isCompleted) (if (isDark) CyberBlack else Color.White) 
+                                       else CyberMuted,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 fontFamily = JetBrainsMonoFont,
                                 maxLines = 1,
                                 softWrap = false

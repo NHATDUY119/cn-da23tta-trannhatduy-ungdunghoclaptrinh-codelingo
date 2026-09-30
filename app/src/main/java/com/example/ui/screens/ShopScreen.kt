@@ -85,11 +85,11 @@ fun ShopScreen(
             val boosterMinutes = if (isBoosterActive) ((progress.doubleXpEndTimeMillis - now) / 60000L + 1) else 0L
 
             // ── HEADER CHÀO MỪNG & VÍ KIM CƯƠNG ──
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .neonGlow(color = CyberPrimary.copy(alpha = 0.2f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
-                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = CyberSurface,
+                border = BorderStroke(1.dp, CyberSurfaceLight)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -327,25 +327,23 @@ fun ShopProductItem(
     iconTint: Color,
     onPurchase: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            // Viền phát sáng màu của icon sản phẩm (mờ nhẹ, tạo chiều sâu)
-            .neonGlow(color = iconTint.copy(alpha = 0.1f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
-            .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = CyberSurface,
+        border = BorderStroke(1.dp, iconTint.copy(alpha = 0.3f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // ── HỘP ICON SẢN PHẨM ──
-            // Box tròn nhỏ với nền kính mờ chứa icon đại diện cho sản phẩm
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .glassmorphism(shape = RoundedCornerShape(50.dp), borderAlpha = 0.5f, backgroundAlpha = 0.2f),
+                    .background(iconTint.copy(alpha = 0.15f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -355,11 +353,9 @@ fun ShopProductItem(
                     modifier = Modifier.size(24.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             // ── PHẦN MÔ TẢ SẢN PHẨM ──
-            // weight(1f) giúp cột này chiếm phần còn lại của Row,
-            // đẩy nút mua sang phải
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -375,22 +371,19 @@ fun ShopProductItem(
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
-            // ── NÚT MUA (hiển thị giá XP) ──
-            // containerColor / accentColor thay đổi theo costMet:
-            //   true  → CyberSurfaceLight / CyberYellow (nổi bật, có thể mua)
-            //   false → CyberBlack / CyberMuted (mờ, thiếu XP)
+            // ── NÚT MUA (hiển thị giá Gems) ──
             KeycapButton(
                 onClick = onPurchase,
-                containerColor = if (costMet) CyberSurfaceLight else CyberBlack.copy(alpha = 0.5f),
-                accentColor = if (costMet) CyberYellow else CyberMuted,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                modifier = Modifier.widthIn(min = 76.dp)
+                containerColor = if (costMet) CyberYellow else CyberSurfaceLight,
+                accentColor = if (costMet) CyberYellow else CyberSurfaceLight,
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                modifier = Modifier.width(84.dp)
             ) {
                 Text(
                     text = cost,
-                    color = if (costMet) CyberYellow else CyberMuted,
+                    color = if (costMet) CyberBlack else CyberMuted,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
