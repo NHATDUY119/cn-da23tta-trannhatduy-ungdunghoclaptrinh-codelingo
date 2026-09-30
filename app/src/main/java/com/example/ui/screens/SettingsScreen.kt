@@ -223,47 +223,50 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 // Hàng thao tác: Đồng bộ ngay & Đăng xuất / Đăng ký
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
                         onClick = { viewModel.syncWithCloud() },
                         enabled = !isSyncing,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberPrimary),
                         border = BorderStroke(1.dp, CyberPrimary)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Sync,
                             contentDescription = "Sync",
-                            modifier = if (isSyncing) Modifier.size(16.dp).rotate(rotationAngle) else Modifier.size(16.dp)
+                            modifier = if (isSyncing) Modifier.size(15.dp).rotate(rotationAngle) else Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Đồng bộ", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Đồng bộ", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
 
                     if (isGuest) {
                         Button(
                             onClick = { viewModel.navigateTo(AppScreen.LOGIN) },
-                            modifier = Modifier.weight(1.2f),
+                            modifier = Modifier.weight(1.1f),
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CyberYellow)
                         ) {
-                            Icon(Icons.Default.Login, contentDescription = null, tint = CyberBlack, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Đăng ký", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = CyberBlack)
+                            Icon(Icons.Default.Login, contentDescription = null, tint = CyberBlack, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Đăng ký", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = CyberBlack, maxLines = 1, softWrap = false)
                         }
                     } else {
                         OutlinedButton(
                             onClick = { showSignOutConfirm = true },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberAccent),
                             border = BorderStroke(1.dp, CyberAccent)
                         ) {
-                            Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Đăng xuất", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Đăng xuất", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -325,21 +328,27 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "ĐÁNH GIÁ KỸ NĂNG TỔNG QUAN",
                             fontSize = 10.sp,
                             fontFamily = JetBrainsMonoFont,
-                            color = CyberMuted
+                            color = CyberMuted,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Text(
                             text = competency.overallLevel,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = JetBrainsMonoFont,
-                            color = CyberYellow
+                            color = CyberYellow,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Surface(
                         shape = RoundedCornerShape(8.dp),
@@ -361,7 +370,9 @@ fun SettingsScreen(viewModel: AppViewModel) {
                                 text = "Mạnh: ${competency.strongestSkill}",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = CyberPrimary
+                                color = CyberPrimary,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -414,11 +425,11 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     )
                 }
 
-                // Hộp gợi ý sư phạm cá nhân hóa
+                // Hộp gợi ý sư phạm cá nhân hóa (Thích ứng cả Light Mode & Dark Mode)
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF0F172A),
-                    border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.3f))
+                    color = CyberSurfaceLight,
+                    border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.35f))
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
@@ -654,12 +665,12 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             enabled = !isPinging,
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             if (isPinging) {
                                 CircularProgressIndicator(modifier = Modifier.size(12.dp), color = CyberBlack, strokeWidth = 2.dp)
                             } else {
-                                Text("Kiểm tra (Ping)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CyberBlack)
+                                Text("Kiểm tra", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CyberBlack, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -688,6 +699,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         enabled = !isSyncing,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary)
                     ) {
                         Icon(
@@ -698,10 +710,12 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "ĐỒNG BỘ GIÁO TRÌNH TỪ SERVER",
-                            fontSize = 12.sp,
+                            text = "ĐỒNG BỘ GIÁO TRÌNH (OTA)",
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = CyberBlack
+                            color = CyberBlack,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

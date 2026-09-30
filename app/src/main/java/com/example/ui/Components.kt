@@ -96,6 +96,7 @@ fun KeycapButton(
     accentColor: Color = CyberPrimary,
     enabled: Boolean = true,
     testTag: String = "",
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
     content: @Composable RowScope.() -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -159,7 +160,7 @@ fun KeycapButton(
                     ),
                     RoundedCornerShape(24.dp)
                 )
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(contentPadding)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -585,13 +586,23 @@ fun TerminalCodeBlock(
         label = "cursorAlpha"
     )
 
+    // Nhận diện Light Mode để bo viền nổi khối sắc sảo hơn
+    val isLight = (CyberText.red * 0.299f + CyberText.green * 0.587f + CyberText.blue * 0.114f) < 0.5f
+    val ideAccent = Color(0xFF00F0FF) // Cyan neon luôn rực rỡ trên nền tối của IDE
+    val ideSuccess = Color(0xFF00E676)
+    val ideError = Color(0xFFFF5252)
+    val ideMuted = Color(0xFF94A3B8)
+
     Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)), // Nền Dark IDE chuẩn
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, if (isEditable) CyberPrimary.copy(alpha = 0.4f) else CyberText.copy(alpha = 0.12f)) 
+        border = BorderStroke(
+            1.dp, 
+            if (isLight) Color(0xFF64748B).copy(alpha = 0.6f) else (if (isEditable) ideAccent.copy(alpha = 0.5f) else Color(0xFF334155))
+        ) 
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // ── TOP HEADER BAR (Window controls + Lang badge + Run Button) ──
@@ -614,10 +625,12 @@ fun TerminalCodeBlock(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = if (language.lowercase() == "c") "main.c (C)" else "main.py (Python)",
-                        color = if (isEditable) CyberPrimary else CyberMuted,
+                        color = if (isEditable) ideAccent else ideMuted,
                         fontSize = 11.sp,
                         fontWeight = if (isEditable) FontWeight.Bold else FontWeight.Normal,
-                        fontFamily = JetBrainsMonoFont
+                        fontFamily = JetBrainsMonoFont,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
@@ -628,9 +641,11 @@ fun TerminalCodeBlock(
                 ) {
                     Text(
                         text = if (language.lowercase() == "c") "GCC 13" else "Python 3.12",
-                        color = CyberMuted.copy(alpha = 0.7f),
+                        color = ideMuted.copy(alpha = 0.8f),
                         fontSize = 10.sp,
-                        fontFamily = JetBrainsMonoFont
+                        fontFamily = JetBrainsMonoFont,
+                        maxLines = 1,
+                        softWrap = false
                     )
 
                     if (onRunCode != null) {
@@ -638,44 +653,48 @@ fun TerminalCodeBlock(
                             onClick = onRunCode,
                             enabled = runButtonEnabled && !isRunningCode,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (runButtonEnabled) CyberPrimary.copy(alpha = 0.18f) else CyberSurfaceLight.copy(alpha = 0.3f),
-                                disabledContainerColor = CyberSurfaceLight.copy(alpha = 0.2f)
+                                containerColor = if (runButtonEnabled) ideAccent.copy(alpha = 0.22f) else Color(0xFF334155).copy(alpha = 0.35f),
+                                disabledContainerColor = Color(0xFF1E293B)
                             ),
                             border = BorderStroke(
                                 1.dp, 
-                                if (runButtonEnabled) CyberPrimary.copy(alpha = 0.7f) else CyberMuted.copy(alpha = 0.3f)
+                                if (runButtonEnabled) ideAccent else ideMuted.copy(alpha = 0.35f)
                             ),
                             shape = RoundedCornerShape(6.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            modifier = Modifier.height(24.dp)
+                            modifier = Modifier.height(28.dp)
                         ) {
                             if (isRunningCode) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(10.dp),
-                                    color = CyberPrimary,
+                                    color = ideAccent,
                                     strokeWidth = 1.5.dp
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     "Đang chạy...",
                                     fontSize = 9.sp,
-                                    color = CyberPrimary,
-                                    fontFamily = JetBrainsMonoFont
+                                    color = ideAccent,
+                                    fontFamily = JetBrainsMonoFont,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             } else {
                                 Icon(
                                     Icons.Default.PlayArrow,
                                     contentDescription = "Run code",
-                                    tint = if (runButtonEnabled) CyberPrimary else CyberMuted,
+                                    tint = if (runButtonEnabled) ideAccent else ideMuted,
                                     modifier = Modifier.size(12.dp)
                                 )
-                                Spacer(modifier = Modifier.width(2.dp))
+                                Spacer(modifier = Modifier.width(3.dp))
                                 Text(
                                     runButtonTooltip ?: "Chạy thử",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (runButtonEnabled) CyberPrimary else CyberMuted,
-                                    fontFamily = JetBrainsMonoFont
+                                    color = if (runButtonEnabled) ideAccent else ideMuted,
+                                    fontFamily = JetBrainsMonoFont,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -700,16 +719,16 @@ fun TerminalCodeBlock(
                         textStyle = TextStyle(
                             fontFamily = JetBrainsMonoFont,
                             fontSize = 13.sp,
-                            color = Color(0xFFE2E8F0),
+                            color = Color(0xFFF8FAFC),
                             lineHeight = 18.sp
                         ),
-                        cursorBrush = SolidColor(CyberPrimary),
+                        cursorBrush = SolidColor(ideAccent),
                         decorationBox = { innerTextField ->
                             Box {
                                 if (code.isEmpty()) {
                                     Text(
                                         text = if (language.lowercase() == "c") "// Gõ mã lệnh C của bạn tại đây (ví dụ: printf(\"Hello\");)..." else "# Gõ mã lệnh Python của bạn tại đây...",
-                                        color = CyberMuted.copy(alpha = 0.5f),
+                                        color = ideMuted.copy(alpha = 0.6f),
                                         fontSize = 12.sp,
                                         fontFamily = JetBrainsMonoFont
                                     )
@@ -723,7 +742,7 @@ fun TerminalCodeBlock(
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = highlightedText,
-                            color = Color(0xFFE2E8F0),
+                            color = Color(0xFFF8FAFC),
                             fontSize = 13.sp,
                             fontFamily = JetBrainsMonoFont,
                             lineHeight = 18.sp,
@@ -735,7 +754,7 @@ fun TerminalCodeBlock(
                             modifier = Modifier
                                 .padding(start = 2.dp, top = 2.dp)
                                 .size(7.dp, 13.dp)
-                                .background(CyberPrimary.copy(alpha = alpha))
+                                .background(ideAccent.copy(alpha = alpha))
                         )
                     }
                 }
@@ -767,9 +786,9 @@ fun TerminalCodeBlock(
                                     .size(7.dp)
                                     .background(
                                         when (isSuccess) {
-                                            true -> Color(0xFF00E676)
-                                            false -> Color(0xFFFF5252)
-                                            else -> CyberSecondary
+                                            true -> ideSuccess
+                                            false -> ideError
+                                            else -> ideAccent
                                         },
                                         CircleShape
                                     )
@@ -780,17 +799,21 @@ fun TerminalCodeBlock(
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = JetBrainsMonoFont,
                                 color = when (isSuccess) {
-                                    true -> Color(0xFF00E676)
+                                    true -> ideSuccess
                                     false -> Color(0xFFFF7B72)
-                                    else -> CyberSecondary
-                                }
+                                    else -> ideAccent
+                                },
+                                maxLines = 1,
+                                softWrap = false
                             )
                             if (executionTimeMs != null && executionTimeMs > 0) {
                                 Text(
                                     text = "⚡ ${executionTimeMs}ms",
                                     fontSize = 9.sp,
                                     fontFamily = JetBrainsMonoFont,
-                                    color = CyberMuted
+                                    color = ideMuted,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -803,7 +826,7 @@ fun TerminalCodeBlock(
                                 Icon(
                                     Icons.Default.Close,
                                     contentDescription = "Đóng Terminal Console",
-                                    tint = CyberMuted,
+                                    tint = ideMuted,
                                     modifier = Modifier.size(13.dp)
                                 )
                             }
@@ -823,7 +846,7 @@ fun TerminalCodeBlock(
                             text = output,
                             fontFamily = JetBrainsMonoFont,
                             fontSize = 11.sp,
-                            color = if (isSuccess == false) Color(0xFFFF7B72) else Color(0xFFE2E8F0),
+                            color = if (isSuccess == false) Color(0xFFFF7B72) else Color(0xFFF1F5F9),
                             lineHeight = 15.sp
                         )
                     }
@@ -1232,17 +1255,20 @@ fun CompetencyRadarChart(
     val primaryColor = CyberPrimary
     val secondaryColor = CyberSecondary
     val textColor = CyberText
-    val gridColor = Color(0xFF334155)
+    // Nhận biết Light Mode: khi textColor là màu sẫm (luminance < 0.5f)
+    val isLightMode = (textColor.red * 0.299f + textColor.green * 0.587f + textColor.blue * 0.114f) < 0.5f
+    // Ở Light Mode dùng màu Slate 600 rõ nét, Dark Mode dùng Slate 700
+    val gridColor = if (isLightMode) Color(0xFF64748B) else Color(0xFF334155)
 
     androidx.compose.foundation.Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(250.dp)
-            .padding(8.dp)
+            .height(260.dp)
+            .padding(horizontal = 4.dp, vertical = 6.dp)
     ) {
         val centerX = size.width / 2f
         val centerY = size.height / 2f
-        val maxRadius = (minOf(size.width, size.height) / 2f) - 34.dp.toPx()
+        val maxRadius = (minOf(size.width, size.height) / 2f) - 38.dp.toPx()
 
         val sides = 5
         val angleStep = (2 * Math.PI / sides).toFloat()
@@ -1262,7 +1288,7 @@ fun CompetencyRadarChart(
             gridPath.close()
             drawPath(
                 path = gridPath,
-                color = gridColor.copy(alpha = if (level == 1.0f) 0.6f else 0.25f),
+                color = gridColor.copy(alpha = if (level == 1.0f) (if (isLightMode) 0.85f else 0.65f) else (if (isLightMode) 0.45f else 0.3f)),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(
                     width = if (level == 1.0f) 1.5.dp.toPx() else 1.dp.toPx()
                 )
@@ -1275,7 +1301,7 @@ fun CompetencyRadarChart(
             val endX = centerX + maxRadius * kotlin.math.cos(angle)
             val endY = centerY + maxRadius * kotlin.math.sin(angle)
             drawLine(
-                color = gridColor.copy(alpha = 0.45f),
+                color = gridColor.copy(alpha = if (isLightMode) 0.6f else 0.45f),
                 start = androidx.compose.ui.geometry.Offset(centerX, centerY),
                 end = androidx.compose.ui.geometry.Offset(endX, endY),
                 strokeWidth = 1.dp.toPx()
@@ -1300,20 +1326,27 @@ fun CompetencyRadarChart(
         }
         dataPath.close()
 
-        // Tô màu nền đa giác dạng radial gradient neon
+        // Tô màu nền đa giác dạng radial gradient: ở Light Mode dùng tông màu tím thanh tao
         drawPath(
             path = dataPath,
             brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                colors = listOf(
-                    primaryColor.copy(alpha = 0.45f),
-                    secondaryColor.copy(alpha = 0.18f)
-                ),
+                colors = if (isLightMode) {
+                    listOf(
+                        primaryColor.copy(alpha = 0.28f),
+                        primaryColor.copy(alpha = 0.08f)
+                    )
+                } else {
+                    listOf(
+                        primaryColor.copy(alpha = 0.45f),
+                        secondaryColor.copy(alpha = 0.18f)
+                    )
+                },
                 center = androidx.compose.ui.geometry.Offset(centerX, centerY),
                 radius = maxRadius
             )
         )
 
-        // Viền neon rực rỡ
+        // Viền neon/đậm rực rỡ
         drawPath(
             path = dataPath,
             color = primaryColor,
@@ -1322,7 +1355,7 @@ fun CompetencyRadarChart(
             )
         )
 
-        // 4. Vẽ các chấm tròn neon tại 5 đỉnh dữ liệu
+        // 4. Vẽ các chấm tròn tại 5 đỉnh dữ liệu
         dataPoints.forEach { pt ->
             // Quầng sáng mờ
             drawCircle(
@@ -1346,16 +1379,16 @@ fun CompetencyRadarChart(
 
         // 5. Vẽ nhãn văn bản tại 5 góc
         val textPaint = android.graphics.Paint().apply {
-            color = textColor.toArgb()
-            textSize = 10.sp.toPx()
-            typeface = android.graphics.Typeface.MONOSPACE
+            color = if (isLightMode) android.graphics.Color.parseColor("#0F172A") else textColor.toArgb()
+            textSize = 10.5.sp.toPx()
+            typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
             isAntiAlias = true
             textAlign = android.graphics.Paint.Align.CENTER
         }
 
         val scorePaint = android.graphics.Paint().apply {
             color = primaryColor.toArgb()
-            textSize = 9.sp.toPx()
+            textSize = 9.5.sp.toPx()
             typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
             isAntiAlias = true
             textAlign = android.graphics.Paint.Align.CENTER
@@ -1363,15 +1396,31 @@ fun CompetencyRadarChart(
 
         for (i in 0 until sides) {
             val angle = startAngle + i * angleStep
-            val labelRadius = maxRadius + 18.dp.toPx()
+            val labelRadius = maxRadius + 20.dp.toPx()
             val lx = centerX + labelRadius * kotlin.math.cos(angle)
             val ly = centerY + labelRadius * kotlin.math.sin(angle)
 
             val name = labels[i].first
             val scoreText = "${labels[i].second.toInt()}%"
 
-            drawContext.canvas.nativeCanvas.drawText(name, lx, ly - 2.dp.toPx(), textPaint)
-            drawContext.canvas.nativeCanvas.drawText(scoreText, lx, ly + 10.dp.toPx(), scorePaint)
+            // Tùy theo vị trí đỉnh để bố trí chữ không bị đè vào đa giác
+            when (i) {
+                0 -> {
+                    // Đỉnh 12h: nhãn ở trên, điểm ở dưới
+                    drawContext.canvas.nativeCanvas.drawText(name, lx, ly - 5.dp.toPx(), textPaint)
+                    drawContext.canvas.nativeCanvas.drawText(scoreText, lx, ly + 8.dp.toPx(), scorePaint)
+                }
+                2, 3 -> {
+                    // Đỉnh 5h và 7h (dưới đáy): nhãn đẩy xuống nhẹ để tách bạch
+                    drawContext.canvas.nativeCanvas.drawText(name, lx, ly + 4.dp.toPx(), textPaint)
+                    drawContext.canvas.nativeCanvas.drawText(scoreText, lx, ly + 16.dp.toPx(), scorePaint)
+                }
+                else -> {
+                    // Đỉnh 2h và 10h (hai bên hông)
+                    drawContext.canvas.nativeCanvas.drawText(name, lx, ly - 2.dp.toPx(), textPaint)
+                    drawContext.canvas.nativeCanvas.drawText(scoreText, lx, ly + 10.dp.toPx(), scorePaint)
+                }
+            }
         }
     }
 }
@@ -1385,6 +1434,8 @@ fun CompetencyMetricBar(
     score: Float,
     accentColor: Color = CyberPrimary
 ) {
+    val isLightMode = (CyberText.red * 0.299f + CyberText.green * 0.587f + CyberText.blue * 0.114f) < 0.5f
+
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1396,14 +1447,18 @@ fun CompetencyMetricBar(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 fontFamily = JetBrainsMonoFont,
-                color = CyberText
+                color = CyberText,
+                maxLines = 1,
+                softWrap = false
             )
             Text(
                 text = "${score.toInt()}%",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = JetBrainsMonoFont,
-                color = accentColor
+                color = accentColor,
+                maxLines = 1,
+                softWrap = false
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
@@ -1412,7 +1467,7 @@ fun CompetencyMetricBar(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(Color(0xFF1E293B))
+                .background(if (isLightMode) Color(0xFFE2E8F0) else CyberSurfaceLight)
         ) {
             Box(
                 modifier = Modifier

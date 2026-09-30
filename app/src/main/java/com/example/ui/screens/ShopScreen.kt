@@ -385,14 +385,17 @@ fun ShopProductItem(
                 onClick = onPurchase,
                 containerColor = if (costMet) CyberSurfaceLight else CyberBlack.copy(alpha = 0.5f),
                 accentColor = if (costMet) CyberYellow else CyberMuted,
-                modifier = Modifier.width(80.dp)
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.widthIn(min = 76.dp)
             ) {
                 Text(
                     text = cost,
                     color = if (costMet) CyberYellow else CyberMuted,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

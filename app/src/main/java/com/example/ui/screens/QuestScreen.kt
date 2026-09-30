@@ -198,10 +198,11 @@ fun QuestScreen(viewModel: AppViewModel) {
                         // Cột bên phải: Nút Bấm Nhận Thưởng
                         // enabled chỉ true khi: đã đạt mục tiêu VÀ chưa nhận thưởng
                         KeycapButton(
-                            modifier = Modifier.width(110.dp),
+                            modifier = Modifier.widthIn(min = 96.dp),
                             onClick = { viewModel.claimQuestReward(quest.id) },
                             containerColor = if (quest.isClaimed) CyberSurfaceLight else if (isCompleted) CyberPrimary else CyberBlack,
                             accentColor = if (quest.isClaimed) CyberSurfaceLight else if (isCompleted) CyberPrimary else CyberMuted,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                             enabled = isCompleted && !quest.isClaimed
                         ) {
                             // Label nút thay đổi theo 3 trạng thái: CHƯA XONG / NHẬN THƯỞNG / ĐÃ NHẬN
@@ -219,8 +220,10 @@ fun QuestScreen(viewModel: AppViewModel) {
                                        else "CHƯA XONG",
                                 color = if (quest.isClaimed) CyberMuted else if (isCompleted) CyberBlack else CyberMuted,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                fontFamily = JetBrainsMonoFont
+                                fontSize = 10.5.sp,
+                                fontFamily = JetBrainsMonoFont,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }

@@ -181,10 +181,10 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { viewModel.navigateTo(AppScreen.PLAYGROUND) }
-                    .neonGlow(CyberSecondary.copy(alpha = 0.25f), radius = 10.dp, shape = RoundedCornerShape(16.dp)),
+                    .neonGlow(CyberSecondary.copy(alpha = 0.2f), radius = 10.dp, shape = RoundedCornerShape(16.dp)),
                 shape = RoundedCornerShape(16.dp),
-                color = Color(0xFF0F172A),
-                border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
+                color = CyberSurface,
+                border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.5f))
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
@@ -194,7 +194,7 @@ fun HomeScreen(
                         modifier = Modifier
                             .size(46.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Brush.linearGradient(listOf(CyberSecondary.copy(alpha = 0.3f), CyberPrimary.copy(alpha = 0.15f)))),
+                            .background(Brush.linearGradient(listOf(CyberSecondary.copy(alpha = 0.25f), CyberPrimary.copy(alpha = 0.15f)))),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -215,7 +215,9 @@ fun HomeScreen(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = JetBrainsMonoFont,
                                 color = CyberSecondary,
-                                letterSpacing = 0.5.sp
+                                letterSpacing = 0.5.sp,
+                                maxLines = 1,
+                                softWrap = false
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Surface(
@@ -229,7 +231,9 @@ fun HomeScreen(
                                     fontFamily = JetBrainsMonoFont,
                                     fontWeight = FontWeight.Bold,
                                     color = CyberYellow,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -237,7 +241,7 @@ fun HomeScreen(
                         Text(
                             text = "Tự do viết và chạy thử mã Python & C trực tiếp trên Cloud Wandbox!",
                             fontSize = 11.sp,
-                            color = CyberMuted,
+                            color = CyberText.copy(alpha = 0.8f),
                             lineHeight = 15.sp
                         )
                     }
