@@ -1640,3 +1640,28 @@ body {
 .btn-logout:hover {
   background: var(--rose-light);
 }
+
+/* Linh vật CodeLingo Mascot */
+.login-mascot-img {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--primary);
+  box-shadow: 0 0 16px rgba(79, 70, 229, 0.35);
+  margin: 0 auto 12px;
+  display: block;
+  background: #000;
+}
+
+.nav-mascot-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--primary);
+  box-shadow: 0 0 10px rgba(79, 70, 229, 0.3);
+  margin-right: 8px;
+  background: #000;
+}
+

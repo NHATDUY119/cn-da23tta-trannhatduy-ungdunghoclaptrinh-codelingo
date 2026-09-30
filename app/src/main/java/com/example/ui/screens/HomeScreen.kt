@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -103,56 +104,73 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // ── TERMINAL STATUS HEADER ──
-        // Thẻ giới thiệu lộ trình học theo phong cách terminal Linux
+        // ── MASCOT COMPANION & STATUS HEADER ──
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glassmorphism(shape = RoundedCornerShape(12.dp), borderAlpha = 0.4f, backgroundAlpha = 0.2f)
+                    .glassmorphism(shape = RoundedCornerShape(16.dp), borderAlpha = 0.4f, backgroundAlpha = 0.2f)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "systemctl status codelingo.service",
-                        color = CyberMuted,
-                        fontFamily = JetBrainsMonoFont,
-                        fontSize = 10.sp
-                    )
-                    Row(
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Linh vật mèo Cyber Coder
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .size(68.dp)
+                            .neonGlow(color = CyberPrimary.copy(alpha = 0.3f), radius = 10.dp, shape = CircleShape)
+                            .clip(CircleShape)
+                            .background(CyberBlack)
+                            .border(1.5.dp, Brush.linearGradient(listOf(CyberPrimary, CyberSecondary)), CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "● CODELINGO --- ACTIVE",
-                            color = CyberPrimary,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMonoFont
+                        Image(
+                            painter = painterResource(id = R.drawable.mascot_cyber_cat),
+                            contentDescription = "CodeLingo Mascot Companion",
+                            modifier = Modifier.size(66.dp),
+                            contentScale = ContentScale.Crop
                         )
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = CyberPrimary.copy(alpha = 0.15f),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f))
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "OTA v$curriculumVersion",
-                                fontSize = 9.sp,
-                                fontFamily = JetBrainsMonoFont,
-                                fontWeight = FontWeight.Bold,
+                                text = "LingoBot AI",
                                 color = CyberPrimary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = JetBrainsMonoFont
                             )
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = CyberPrimary.copy(alpha = 0.15f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f))
+                            ) {
+                                Text(
+                                    text = "OTA v$curriculumVersion",
+                                    fontSize = 8.sp,
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CyberPrimary,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                )
+                            }
                         }
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = "Chào mừng bạn! Hãy giải mã các thử thách $language và tích lũy XP cùng tôi hôm nay nhé! 🚀",
+                            color = CyberText,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp
+                        )
                     }
-                    Text(
-                        text = "Lộ trình học $language của bạn đã sẵn sàng ngoại tuyến. Chinh phục các bài học, tích lũy XP, và mài sắc tư duy thuật toán ngay hôm nay! 🔥",
-                        color = CyberText,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp
-                    )
                 }
             }
         }

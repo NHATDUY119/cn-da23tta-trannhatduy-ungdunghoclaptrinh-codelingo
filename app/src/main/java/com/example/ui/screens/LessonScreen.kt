@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -702,15 +703,37 @@ fun LessonCompleteView(viewModel: AppViewModel) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Icon sét (bolt) màu xanh cyber
-            Icon(
-                imageVector = Icons.Default.OfflineBolt,
-                contentDescription = "Complete bolt",
-                tint = CyberPrimary,
-                modifier = Modifier.size(72.dp)
+            // ── LINH VẬT CHÚC MỪNG HOÀN THÀNH BÀI HỌC ──
+            val infiniteTransition = rememberInfiniteTransition(label = "mascot_bounce")
+            val offsetY by infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = -10f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(1200, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "mascot_y"
             )
+
+            Box(
+                modifier = Modifier
+                    .offset(y = offsetY.dp)
+                    .size(126.dp)
+                    .neonGlow(color = CyberPrimary.copy(alpha = 0.4f), radius = 18.dp, shape = CircleShape)
+                    .clip(CircleShape)
+                    .background(CyberBlack)
+                    .border(2.5.dp, Brush.linearGradient(listOf(CyberPrimary, CyberYellow, CyberSecondary)), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.mascot_cyber_cat),
+                    contentDescription = "CodeLingo Mascot Victory",
+                    modifier = Modifier.size(120.dp),
+                    contentScale = ContentScale.Crop
+                )
+            }
             
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // Badge HOÀN HẢO! chỉ hiện khi perfect score
             if (isPerfect) {

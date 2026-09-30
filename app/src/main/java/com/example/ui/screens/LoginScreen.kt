@@ -99,19 +99,20 @@ fun LoginScreen(viewModel: AppViewModel) {
                 .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // ── LOGO BRANDING ──
+            // ── LINH VẬT CODELINGO (CYBER MASCOT) ──
             Box(
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(96.dp)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(CyberPrimary, CyberSecondary))),
+                    .border(2.dp, Brush.linearGradient(listOf(CyberPrimary, CyberSecondary)), CircleShape)
+                    .background(CyberBlack),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Code,
-                    contentDescription = "CodeLingo Logo",
-                    tint = CyberBlack,
-                    modifier = Modifier.size(40.dp)
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.mascot_cyber_cat),
+                    contentDescription = "CodeLingo Mascot",
+                    modifier = Modifier.size(92.dp),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
                 )
             }
 
