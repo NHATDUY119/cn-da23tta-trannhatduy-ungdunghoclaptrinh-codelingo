@@ -101,7 +101,7 @@ data class MistakeEntity(
  * Extension function kiểm tra câu hỏi trong Sổ lỗi có phải dạng điền text không.
  * Nếu [correctAnswerIdx] == -1 → dạng text input, người dùng phải gõ đáp án.
  */
-fun MistakeEntity.isTextInput(): Boolean = this.correctAnswerIdx == -1
+fun MistakeEntity.isTextInput(): Boolean = this.correctAnswerIdx == -1 || this.optionsJson.isBlank()
 
 /**
  * Extension function lấy đáp án đúng cho câu hỏi dạng điền text.
@@ -133,8 +133,8 @@ data class Question(
     val explanation: String                  // Giải thích tại sao đáp án đó đúng (hiển thị sau khi check)
 )
 
-/** Kiểm tra câu hỏi có phải dạng điền text không (correctAnswerIdx == -1) */
-fun Question.isTextInput(): Boolean = this.correctAnswerIdx == -1
+/** Kiểm tra câu hỏi có phải dạng điền text không (correctAnswerIdx == -1 hoặc options rỗng) */
+fun Question.isTextInput(): Boolean = this.correctAnswerIdx == -1 || this.options.isEmpty()
 
 /** Lấy đáp án đúng cho câu hỏi dạng điền text (phần tử đầu tiên trong options) */
 fun Question.getCorrectTextAnswer(): String = this.options.firstOrNull() ?: ""

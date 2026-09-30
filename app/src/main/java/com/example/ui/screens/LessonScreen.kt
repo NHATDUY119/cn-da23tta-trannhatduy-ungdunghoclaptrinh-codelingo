@@ -247,103 +247,85 @@ fun LessonScreen(
                 }
             }
 
-            // ── KHỐI CODE MÔ TẢ (nếu có) ──
-            // Chỉ hiển thị khi câu hỏi có đoạn code đính kèm
-            if (currentQuestion.codeSnippet.isNotEmpty()) {
-                // TerminalCodeBlock: hiển thị code với syntax highlighting theo ngôn ngữ
-                TerminalCodeBlock(code = currentQuestion.codeSnippet, language = progress.currentLanguage)
+            // ── KHỐI CODE MÔ TẢ & CHẠY THỬ SANDBOX TÍCH HỢP ──
+            // Tự động kích hoạt khi câu hỏi có code mẫu hoặc khi là dạng gõ code
+            if (currentQuestion.codeSnippet.isNotEmpty() || (currentQuestion.isTextInput() && viewModel.inputTextAnswer.isNotBlank())) {
+                val isBlankFilling = currentQuestion.codeSnippet.contains("____") || currentQuestion.codeSnippet.contains("___")
+                val chosenOption = if (viewModel.selectedOptionIdx != null) currentQuestion.options.getOrNull(viewModel.selectedOptionIdx!!) else null
 
-                // Nút Chạy thử Code trực tuyến (Interactive Sandbox Runner)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Button(
-                        onClick = { viewModel.runCodeOnline(currentQuestion.codeSnippet, progress.currentLanguage) },
-                        enabled = !viewModel.isRunningCode,
-                        colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary.copy(alpha = 0.15f)),
-                        border = BorderStroke(1.dp, CyberPrimary),
-                        shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        if (viewModel.isRunningCode) {
-                            CircularProgressIndicator(modifier = Modifier.size(14.dp), color = CyberPrimary, strokeWidth = 2.dp)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Đang biên dịch...", fontSize = 11.sp, color = CyberPrimary, fontFamily = JetBrainsMonoFont)
-                        } else {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = CyberPrimary, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Chạy thử Code (Sandbox)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CyberPrimary, fontFamily = JetBrainsMonoFont)
-                        }
+                // [1] Đoạn code hiển thị trên giao diện:
+                // Nếu là câu điền khuyết và học viên đã chọn 1 từ -> tự động điền từ đó vào đoạn mã!
+                val displayCode = when {
+                    isBlankFilling && chosenOption != null -> {
+                        currentQuestion.codeSnippet.replace("____", chosenOption).replace("___", chosenOption)
                     }
+                    currentQuestion.codeSnippet.isNotEmpty() -> currentQuestion.codeSnippet
+                    else -> viewModel.inputTextAnswer
                 }
 
-                // Hiển thị Terminal Output nếu có kết quả
-                if (viewModel.codeRunOutput != null) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF0D1117),
-                        border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.5f))
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(modifier = Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF00E676)))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("TERMINAL OUTPUT", fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMonoFont, color = CyberPrimary)
-                                }
-                                IconButton(
-                                    onClick = { viewModel.clearCodeRunOutput() },
-                                    modifier = Modifier.size(24.dp)
-                                ) {
-                                    Icon(Icons.Default.Close, contentDescription = "Close", tint = CyberMuted, modifier = Modifier.size(16.dp))
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = viewModel.codeRunOutput ?: "",
-                                fontFamily = JetBrainsMonoFont,
-                                fontSize = 12.sp,
-                                color = Color(0xFFE6EDF3),
-                                lineHeight = 16.sp
-                            )
-                        }
-                    }
+                // [2] Đoạn code để gửi lên máy chủ thực thi Sandbox:
+                val codeToRun = when {
+                    isBlankFilling -> if (chosenOption != null) displayCode else ""
+                    currentQuestion.isTextInput() -> if (viewModel.inputTextAnswer.isNotBlank()) viewModel.inputTextAnswer else currentQuestion.codeSnippet
+                    else -> currentQuestion.codeSnippet
                 }
+
+                // [3] Điều kiện được phép bấm Chạy thử:
+                // Mã phải có nội dung và không còn chỗ trống khuyết ____
+                val canRunCode = codeToRun.isNotBlank() && !codeToRun.contains("____") && !codeToRun.contains("___")
+
+                // TerminalCodeBlock: Khối Mini IDE hoàn chỉnh tích hợp liền mạch
+                TerminalCodeBlock(
+                    code = displayCode,
+                    language = progress.currentLanguage,
+                    onRunCode = if (canRunCode) {
+                        { viewModel.runCodeOnline(codeToRun, progress.currentLanguage) }
+                    } else null,
+                    isRunningCode = viewModel.isRunningCode,
+                    output = viewModel.codeRunOutput,
+                    onCloseOutput = { viewModel.clearCodeRunOutput() },
+                    executionTimeMs = viewModel.codeRunExecutionTime,
+                    isSuccess = viewModel.codeRunSuccess,
+                    runButtonEnabled = canRunCode,
+                    runButtonTooltip = if (!canRunCode && isBlankFilling) "Chọn từ để chạy" else "Chạy thử"
+                )
             }
 
             // ── PHẦN TRẢ LỜI ──
             if (currentQuestion.isTextInput()) {
                 // DẠNG TEXT INPUT: người dùng gõ đoạn code vào ô TextField
-                // enabled = false sau khi đã kiểm tra → khóa ô nhập
-                OutlinedTextField(
-                    value = viewModel.inputTextAnswer,
-                    onValueChange = { if (!viewModel.isAnswerChecked) viewModel.updateInputTextAnswer(it) },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    enabled = !viewModel.isAnswerChecked,
-                    textStyle = LocalTextStyle.current.copy(
-                        color = CyberPrimary,
+                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text(
+                        text = "NHẬP CÂU TRẢ LỜI / MÃ NGUỒN CỦA BẠN:",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
                         fontFamily = JetBrainsMonoFont,
-                        fontSize = 14.sp
-                    ),
-                    placeholder = { Text("Nhập đoạn mã vào đây...", color = CyberMuted, fontFamily = JetBrainsMonoFont, fontSize = 12.sp) },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = CyberPrimary,
-                        unfocusedBorderColor = CyberSecondary,
-                        disabledBorderColor = CyberSurfaceLight,
-                        focusedContainerColor = CyberSurfaceLight.copy(alpha = 0.5f),
-                        unfocusedContainerColor = CyberSurface
-                    ),
-                    shape = RoundedCornerShape(4.dp),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
-                )
+                        color = CyberSecondary,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
+                    OutlinedTextField(
+                        value = viewModel.inputTextAnswer,
+                        onValueChange = { if (!viewModel.isAnswerChecked) viewModel.updateInputTextAnswer(it) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !viewModel.isAnswerChecked,
+                        textStyle = LocalTextStyle.current.copy(
+                            color = CyberPrimary,
+                            fontFamily = JetBrainsMonoFont,
+                            fontSize = 14.sp
+                        ),
+                        placeholder = { Text("Nhập đoạn mã hoặc từ khóa vào đây...", color = CyberMuted, fontFamily = JetBrainsMonoFont, fontSize = 12.sp) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = CyberPrimary,
+                            unfocusedBorderColor = CyberSecondary,
+                            disabledBorderColor = CyberSurfaceLight,
+                            focusedContainerColor = CyberSurfaceLight.copy(alpha = 0.5f),
+                            unfocusedContainerColor = CyberSurface
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
+                    )
+                }
             } else {
                 // DẠNG TRẮC NGHIỆM: hiển thị các lựa chọn dạng KeycapButton
                 Column(
@@ -479,6 +461,7 @@ fun LessonScreen(
         ) {
             if (!viewModel.isAnswerChecked) {
                 // Nút CHECK: enabled khi đã chọn/nhập đáp án
+                val checkButtonText = if (currentQuestion.isTextInput()) "KIỂM TRA CÂU TRẢ LỜI" else "KIỂM TRA ĐÁP ÁN"
                 KeycapButton(
                     onClick = { viewModel.checkAnswer() },
                     containerColor = CyberPrimary,
@@ -487,7 +470,7 @@ fun LessonScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "BIÊN DỊCH CODE (CHECK)",
+                        text = checkButtonText,
                         color = if ((currentQuestion.isTextInput() && viewModel.inputTextAnswer.isNotBlank()) || (!currentQuestion.isTextInput() && viewModel.selectedOptionIdx != null)) CyberSurface else CyberMuted,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
@@ -495,7 +478,7 @@ fun LessonScreen(
                 }
             } else {
                 // Nút TIẾP TỤC (sau khi đã check)
-                // Label thay đổi: "TIẾP TỤC CHẠY..." (còn câu) hoặc "XUẤT BÁO CÁO..." (câu cuối)
+                val nextButtonText = if (currentIdx < totalQuestions - 1) "TIẾP TỤC HỌC ➔" else "HOÀN THÀNH BÀI HỌC 🎉"
                 KeycapButton(
                     onClick = { viewModel.nextQuestion() },
                     containerColor = if (viewModel.isCorrectAnswer) CyberPrimary else CyberSecondary,
@@ -503,10 +486,10 @@ fun LessonScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = if (currentIdx < totalQuestions - 1) "TIẾP TỤC CHẠY CHƯƠNG TRÌNH" else "XUẤT BÁO CÁO TỔNG KẾT",
+                        text = nextButtonText,
                         color = CyberSurface,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                        fontSize = 14.sp
                     )
                 }
             }

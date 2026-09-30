@@ -8,7 +8,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
@@ -546,6 +551,14 @@ fun IDELoadingProgressBar(
 fun TerminalCodeBlock(
     code: String,
     language: String = "Python",
+    onRunCode: (() -> Unit)? = null,
+    isRunningCode: Boolean = false,
+    output: String? = null,
+    onCloseOutput: (() -> Unit)? = null,
+    executionTimeMs: Long? = null,
+    isSuccess: Boolean? = null,
+    runButtonEnabled: Boolean = true,
+    runButtonTooltip: String? = null,
     modifier: Modifier = Modifier
 ) {
     val highlightedText = remember(code, language) {
@@ -567,68 +580,212 @@ fun TerminalCodeBlock(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)), // Cố định nền tối Dark IDE cho Terminal
+            .padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)), // Nền Dark IDE chuẩn
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)) 
+        border = BorderStroke(1.dp, CyberText.copy(alpha = 0.12f)) 
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Mini terminal header
+            // ── TOP HEADER BAR (Window controls + Lang badge + Run Button) ──
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF1E293B))
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Nhóm nút macOS và tên file
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(modifier = Modifier.size(8.dp).background(Color(0xFFFF5F56).copy(alpha = 0.7f), RoundedCornerShape(50)))
-                    Box(modifier = Modifier.size(8.dp).background(Color(0xFFFFBD2E).copy(alpha = 0.7f), RoundedCornerShape(50)))
-                    Box(modifier = Modifier.size(8.dp).background(Color(0xFF27C93F).copy(alpha = 0.7f), RoundedCornerShape(50)))
+                    Box(modifier = Modifier.size(8.dp).background(Color(0xFFFF5F56).copy(alpha = 0.8f), CircleShape))
+                    Box(modifier = Modifier.size(8.dp).background(Color(0xFFFFBD2E).copy(alpha = 0.8f), CircleShape))
+                    Box(modifier = Modifier.size(8.dp).background(Color(0xFF27C93F).copy(alpha = 0.8f), CircleShape))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "main.py" + if (language.lowercase() == "c") " (C)" else " (Python)",
+                        text = if (language.lowercase() == "c") "main.c (C)" else "main.py (Python)",
                         color = CyberMuted,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontFamily = JetBrainsMonoFont
                     )
                 }
-                Text(
-                    text = if (language.lowercase() == "c") "GCC 11" else "Python 3.10",
-                    color = CyberMuted,
-                    fontSize = 10.sp,
-                    fontFamily = JetBrainsMonoFont
-                )
+
+                // Nhóm Compiler info + Nút Chạy thử chuẩn hóa
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = if (language.lowercase() == "c") "GCC 13" else "Python 3.12",
+                        color = CyberMuted.copy(alpha = 0.7f),
+                        fontSize = 10.sp,
+                        fontFamily = JetBrainsMonoFont
+                    )
+
+                    if (onRunCode != null) {
+                        Button(
+                            onClick = onRunCode,
+                            enabled = runButtonEnabled && !isRunningCode,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (runButtonEnabled) CyberPrimary.copy(alpha = 0.18f) else CyberSurfaceLight.copy(alpha = 0.3f),
+                                disabledContainerColor = CyberSurfaceLight.copy(alpha = 0.2f)
+                            ),
+                            border = BorderStroke(
+                                1.dp, 
+                                if (runButtonEnabled) CyberPrimary.copy(alpha = 0.7f) else CyberMuted.copy(alpha = 0.3f)
+                            ),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.height(24.dp)
+                        ) {
+                            if (isRunningCode) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(10.dp),
+                                    color = CyberPrimary,
+                                    strokeWidth = 1.5.dp
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    "Đang chạy...",
+                                    fontSize = 9.sp,
+                                    color = CyberPrimary,
+                                    fontFamily = JetBrainsMonoFont
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Default.PlayArrow,
+                                    contentDescription = "Run code",
+                                    tint = if (runButtonEnabled) CyberPrimary else CyberMuted,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Spacer(modifier = Modifier.width(2.dp))
+                                Text(
+                                    runButtonTooltip ?: "Chạy thử",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (runButtonEnabled) CyberPrimary else CyberMuted,
+                                    fontFamily = JetBrainsMonoFont
+                                )
+                            }
+                        }
+                    }
+                }
             }
             
-            // Console Terminal View Area
+            // ── CODE VIEW AREA ──
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
-                // Actual Highlighting Text using monospace styling
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = highlightedText,
-                        color = Color(0xFFE2E8F0), // Ép màu chữ thường thành Trắng để không bị lặn mất trên nền Terminal Đen
+                        color = Color(0xFFE2E8F0),
                         fontSize = 13.sp,
                         fontFamily = JetBrainsMonoFont,
                         lineHeight = 18.sp,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     
-                    // The flashing green/cyan block cursor
+                    // The flashing cursor
                     Box(
                         modifier = Modifier
                             .padding(start = 2.dp, top = 2.dp)
                             .size(7.dp, 13.dp)
                             .background(CyberPrimary.copy(alpha = alpha))
                     )
+                }
+            }
+
+            // ── INTEGRATED CONSOLE OUTPUT DRAWER ──
+            // Tích hợp liền khối dưới chân code block, có nút đóng và giới hạn chiều cao
+            if (!output.isNullOrBlank()) {
+                HorizontalDivider(color = Color(0xFF334155), thickness = 1.dp)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF090D16))
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    // Thanh trạng thái Console
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .background(
+                                        when (isSuccess) {
+                                            true -> Color(0xFF00E676)
+                                            false -> Color(0xFFFF5252)
+                                            else -> CyberSecondary
+                                        },
+                                        CircleShape
+                                    )
+                            )
+                            Text(
+                                text = "TERMINAL OUTPUT",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = JetBrainsMonoFont,
+                                color = when (isSuccess) {
+                                    true -> Color(0xFF00E676)
+                                    false -> Color(0xFFFF7B72)
+                                    else -> CyberSecondary
+                                }
+                            )
+                            if (executionTimeMs != null && executionTimeMs > 0) {
+                                Text(
+                                    text = "⚡ ${executionTimeMs}ms",
+                                    fontSize = 9.sp,
+                                    fontFamily = JetBrainsMonoFont,
+                                    color = CyberMuted
+                                )
+                            }
+                        }
+
+                        if (onCloseOutput != null) {
+                            IconButton(
+                                onClick = onCloseOutput,
+                                modifier = Modifier.size(20.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = "Đóng Terminal Console",
+                                    tint = CyberMuted,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // Text nội dung output có thể cuộn, không choán hết màn hình
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 130.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            text = output,
+                            fontFamily = JetBrainsMonoFont,
+                            fontSize = 11.sp,
+                            color = if (isSuccess == false) Color(0xFFFF7B72) else Color(0xFFE2E8F0),
+                            lineHeight = 15.sp
+                        )
+                    }
                 }
             }
         }

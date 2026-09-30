@@ -266,11 +266,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var codeRunOutput by mutableStateOf<String?>(null)
         private set
+    var codeRunSuccess by mutableStateOf<Boolean?>(null)
+        private set
+    var codeRunExecutionTime by mutableStateOf<Long?>(null)
+        private set
 
     fun runCodeOnline(code: String, language: String, stdin: String = "") {
         viewModelScope.launch {
             isRunningCode = true
-            codeRunOutput = "Đang biên dịch và thực thi mã nguồn..."
+            codeRunOutput = "Đang kết nối Cloud Sandbox & thực thi mã nguồn..."
+            codeRunSuccess = null
+            codeRunExecutionTime = null
             try {
                 val service = com.example.data.api.ApiClient.getService(getApplication())
                 val res = service.runCode(
@@ -283,11 +289,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (res.isSuccessful && res.body() != null) {
                     val body = res.body()!!
                     codeRunOutput = body.output
+                    codeRunSuccess = body.success
+                    codeRunExecutionTime = body.executionTimeMs
                 } else {
                     codeRunOutput = "Lỗi thực thi: HTTP ${res.code()}"
+                    codeRunSuccess = false
                 }
             } catch (e: Exception) {
                 codeRunOutput = "Lỗi kết nối máy chủ thực thi: ${e.localizedMessage}"
+                codeRunSuccess = false
             } finally {
                 isRunningCode = false
             }
@@ -296,6 +306,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearCodeRunOutput() {
         codeRunOutput = null
+        codeRunSuccess = null
+        codeRunExecutionTime = null
         isRunningCode = false
     }
 
@@ -770,6 +782,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             inputTextAnswer = ""
             isAnswerChecked = false
             isCorrectAnswer = false
+            clearCodeRunOutput()
         } else {
             // ══════════════════════════════════════════
             // ĐÃ HOÀN THÀNH BÀI HỌC (câu cuối cùng)

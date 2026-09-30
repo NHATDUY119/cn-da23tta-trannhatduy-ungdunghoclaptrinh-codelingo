@@ -39,18 +39,31 @@ router.post('/run', async (req, res) => {
 
     if (wandboxRes.ok) {
       const data = await wandboxRes.json();
-      const stdout = data.program_output || data.program_message || '';
-      const stderr = data.compiler_error || data.program_error || '';
+      const stdout = (data.program_output || '').trim();
+      const stderr = (data.compiler_error || data.program_error || '').trim();
       const exitCode = data.status !== undefined ? parseInt(data.status, 10) : 0;
       const executionTime = Date.now() - startTime;
 
       let combinedOutput = '';
       if (stderr && !stdout) {
-        combinedOutput = stderr.trim();
+        // Chỉ có lỗi runtime / biên dịch (ví dụ NameError, SyntaxError)
+        combinedOutput = stderr;
       } else if (stdout && stderr) {
-        combinedOutput = stdout.trim() + '\n\n[Lỗi cảnh báo / Runtime Warning]:\n' + stderr.trim();
+        // Có cả output lẫn warning hoặc lỗi
+        if (stdout === stderr || stdout.includes(stderr) || stderr.includes(stdout)) {
+          combinedOutput = stderr || stdout;
+        } else {
+          combinedOutput = stdout + '\n\n[Lỗi cảnh báo / Runtime Notice]:\n' + stderr;
+        }
+      } else if (stdout) {
+        combinedOutput = stdout;
       } else {
-        combinedOutput = stdout.trim() || '(Chương trình thực thi thành công, không có output in ra màn hình)';
+        // Cả stdout và stderr đều rỗng
+        if (data.program_message && data.program_message.trim()) {
+          combinedOutput = data.program_message.trim();
+        } else {
+          combinedOutput = '(Chương trình thực thi thành công, không có output in ra màn hình)';
+        }
       }
 
       return res.json({
@@ -60,7 +73,7 @@ router.post('/run', async (req, res) => {
         output: combinedOutput,
         exitCode: exitCode,
         executionTimeMs: executionTime,
-        engine: `Wandbox Cloud Sandbox (${isC ? 'GCC' : 'Python 3.12+'})`
+        engine: `Wandbox Cloud Sandbox (${isC ? 'GCC 13' : 'Python 3.12'})`
       });
     }
 
