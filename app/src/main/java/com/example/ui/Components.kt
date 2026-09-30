@@ -44,6 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
 import com.example.ui.theme.*
+import com.example.data.UserCompetency
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import com.example.utils.CodeHighlighter
 import com.example.utils.SoundPlayer
 import kotlinx.coroutines.delay
@@ -1184,6 +1187,244 @@ fun MatrixConfetti(modifier: Modifier = Modifier) {
                     size = androidx.compose.ui.geometry.Size(p.size, p.size * 1.6f) // Hình chữ nhật pháo giấy
                 )
             }
+        }
+    }
+}
+
+// ╔══════════════════════════════════════════════════════════════════════╗
+// ║        11. CompetencyRadarChart (Biểu đồ Năng lực Học tập 5 trục)    ║
+// ╚══════════════════════════════════════════════════════════════════════╝
+/**
+ * [CompetencyRadarChart] - Biểu đồ mạng nhện đánh giá 5 trục năng lực lập trình:
+ * 1. Cú pháp & Kiểu dữ liệu (Syntax)
+ * 2. Cấu trúc Rẽ nhánh (Conditionals)
+ * 3. Vòng lặp & Luồng (Loops)
+ * 4. Mảng & Cấu trúc dữ liệu (Arrays)
+ * 5. Hàm & Đóng gói (Functions)
+ *
+ * Vẽ bằng Jetpack Compose Canvas thuần túy kết hợp Android Native Canvas cho text labels.
+ */
+@Composable
+fun CompetencyRadarChart(
+    competency: UserCompetency,
+    modifier: Modifier = Modifier
+) {
+    val labels = remember(competency) {
+        listOf(
+            "Cú pháp" to competency.syntaxScore,
+            "Rẽ nhánh" to competency.conditionalsScore,
+            "Vòng lặp" to competency.loopsScore,
+            "Mảng" to competency.dataStructuresScore,
+            "Hàm" to competency.functionsScore
+        )
+    }
+
+    // Animation chuyển động từ tâm nở ra
+    val animatedProgress = remember { Animatable(0f) }
+    LaunchedEffect(competency) {
+        animatedProgress.snapTo(0f)
+        animatedProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing)
+        )
+    }
+
+    val primaryColor = CyberPrimary
+    val secondaryColor = CyberSecondary
+    val textColor = CyberText
+    val gridColor = Color(0xFF334155)
+
+    androidx.compose.foundation.Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(250.dp)
+            .padding(8.dp)
+    ) {
+        val centerX = size.width / 2f
+        val centerY = size.height / 2f
+        val maxRadius = (minOf(size.width, size.height) / 2f) - 34.dp.toPx()
+
+        val sides = 5
+        val angleStep = (2 * Math.PI / sides).toFloat()
+        val startAngle = (-Math.PI / 2).toFloat() // Đỉnh đầu tiên hướng thẳng lên 12h
+
+        // 1. Vẽ các vòng lưới đa giác đồng tâm (25%, 50%, 75%, 100%)
+        val levels = listOf(0.25f, 0.5f, 0.75f, 1.0f)
+        levels.forEach { level ->
+            val levelRadius = maxRadius * level
+            val gridPath = androidx.compose.ui.graphics.Path()
+            for (i in 0 until sides) {
+                val angle = startAngle + i * angleStep
+                val x = centerX + levelRadius * kotlin.math.cos(angle)
+                val y = centerY + levelRadius * kotlin.math.sin(angle)
+                if (i == 0) gridPath.moveTo(x, y) else gridPath.lineTo(x, y)
+            }
+            gridPath.close()
+            drawPath(
+                path = gridPath,
+                color = gridColor.copy(alpha = if (level == 1.0f) 0.6f else 0.25f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = if (level == 1.0f) 1.5.dp.toPx() else 1.dp.toPx()
+                )
+            )
+        }
+
+        // 2. Vẽ các trục nan hoa từ tâm ra 5 đỉnh
+        for (i in 0 until sides) {
+            val angle = startAngle + i * angleStep
+            val endX = centerX + maxRadius * kotlin.math.cos(angle)
+            val endY = centerY + maxRadius * kotlin.math.sin(angle)
+            drawLine(
+                color = gridColor.copy(alpha = 0.45f),
+                start = androidx.compose.ui.geometry.Offset(centerX, centerY),
+                end = androidx.compose.ui.geometry.Offset(endX, endY),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+
+        // 3. Vẽ vùng đa giác năng lực người dùng (Filled Area)
+        val dataPath = androidx.compose.ui.graphics.Path()
+        val dataPoints = mutableListOf<androidx.compose.ui.geometry.Offset>()
+
+        for (i in 0 until sides) {
+            val angle = startAngle + i * angleStep
+            val rawScore = labels[i].second
+            val normalizedScore = (rawScore / 100f).coerceIn(0.12f, 1.0f) * animatedProgress.value
+            val r = maxRadius * normalizedScore
+            val px = centerX + r * kotlin.math.cos(angle)
+            val py = centerY + r * kotlin.math.sin(angle)
+            val point = androidx.compose.ui.geometry.Offset(px, py)
+            dataPoints.add(point)
+
+            if (i == 0) dataPath.moveTo(px, py) else dataPath.lineTo(px, py)
+        }
+        dataPath.close()
+
+        // Tô màu nền đa giác dạng radial gradient neon
+        drawPath(
+            path = dataPath,
+            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                colors = listOf(
+                    primaryColor.copy(alpha = 0.45f),
+                    secondaryColor.copy(alpha = 0.18f)
+                ),
+                center = androidx.compose.ui.geometry.Offset(centerX, centerY),
+                radius = maxRadius
+            )
+        )
+
+        // Viền neon rực rỡ
+        drawPath(
+            path = dataPath,
+            color = primaryColor,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 2.5.dp.toPx()
+            )
+        )
+
+        // 4. Vẽ các chấm tròn neon tại 5 đỉnh dữ liệu
+        dataPoints.forEach { pt ->
+            // Quầng sáng mờ
+            drawCircle(
+                color = primaryColor.copy(alpha = 0.35f),
+                radius = 6.dp.toPx(),
+                center = pt
+            )
+            // Điểm tròn chính
+            drawCircle(
+                color = primaryColor,
+                radius = 3.5.dp.toPx(),
+                center = pt
+            )
+            // Tâm trắng
+            drawCircle(
+                color = Color.White,
+                radius = 1.5.dp.toPx(),
+                center = pt
+            )
+        }
+
+        // 5. Vẽ nhãn văn bản tại 5 góc
+        val textPaint = android.graphics.Paint().apply {
+            color = textColor.toArgb()
+            textSize = 10.sp.toPx()
+            typeface = android.graphics.Typeface.MONOSPACE
+            isAntiAlias = true
+            textAlign = android.graphics.Paint.Align.CENTER
+        }
+
+        val scorePaint = android.graphics.Paint().apply {
+            color = primaryColor.toArgb()
+            textSize = 9.sp.toPx()
+            typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+            isAntiAlias = true
+            textAlign = android.graphics.Paint.Align.CENTER
+        }
+
+        for (i in 0 until sides) {
+            val angle = startAngle + i * angleStep
+            val labelRadius = maxRadius + 18.dp.toPx()
+            val lx = centerX + labelRadius * kotlin.math.cos(angle)
+            val ly = centerY + labelRadius * kotlin.math.sin(angle)
+
+            val name = labels[i].first
+            val scoreText = "${labels[i].second.toInt()}%"
+
+            drawContext.canvas.nativeCanvas.drawText(name, lx, ly - 2.dp.toPx(), textPaint)
+            drawContext.canvas.nativeCanvas.drawText(scoreText, lx, ly + 10.dp.toPx(), scorePaint)
+        }
+    }
+}
+
+/**
+ * [CompetencyMetricBar] - Thanh tiến trình mini hiển thị chi tiết điểm số từng kỹ năng.
+ */
+@Composable
+fun CompetencyMetricBar(
+    name: String,
+    score: Float,
+    accentColor: Color = CyberPrimary
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = name,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = JetBrainsMonoFont,
+                color = CyberText
+            )
+            Text(
+                text = "${score.toInt()}%",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = JetBrainsMonoFont,
+                color = accentColor
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(Color(0xFF1E293B))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction = (score / 100f).coerceIn(0.05f, 1f))
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(accentColor.copy(alpha = 0.6f), accentColor)
+                        )
+                    )
+            )
         }
     }
 }

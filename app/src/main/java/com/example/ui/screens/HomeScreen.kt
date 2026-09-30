@@ -157,6 +157,85 @@ fun HomeScreen(
             }
         }
 
+        // ── BANNER SÂN CHƠI CODE TỰ DO (CODE PLAYGROUND) ──
+        item {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { viewModel.navigateTo(AppScreen.PLAYGROUND) }
+                    .neonGlow(CyberSecondary.copy(alpha = 0.25f), radius = 10.dp, shape = RoundedCornerShape(16.dp)),
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF0F172A),
+                border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Brush.linearGradient(listOf(CyberSecondary.copy(alpha = 0.3f), CyberPrimary.copy(alpha = 0.15f)))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Terminal,
+                            contentDescription = "Playground",
+                            tint = CyberSecondary,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "CODE PLAYGROUND",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = JetBrainsMonoFont,
+                                color = CyberSecondary,
+                                letterSpacing = 0.5.sp
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = CyberYellow.copy(alpha = 0.2f),
+                                border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.5f))
+                            ) {
+                                Text(
+                                    text = "SANDBOX",
+                                    fontSize = 8.sp,
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CyberYellow,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Tự do viết và chạy thử mã Python & C trực tiếp trên Cloud Wandbox!",
+                            fontSize = 11.sp,
+                            color = CyberMuted,
+                            lineHeight = 15.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Icon(
+                        imageVector = Icons.Default.ArrowForwardIos,
+                        contentDescription = "Mở",
+                        tint = CyberSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
+
         // ── DANH SÁCH CHAPTER ──
         // items() là extension function của LazyColumn, tương đương forEach
         // Mỗi chapter được render thành một ChapterSkillNode

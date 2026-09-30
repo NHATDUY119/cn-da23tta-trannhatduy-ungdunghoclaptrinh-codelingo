@@ -29,7 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.glassmorphism
 import com.example.ui.neonGlow
+import com.example.ui.CompetencyRadarChart
+import com.example.ui.CompetencyMetricBar
 import com.example.ui.theme.*
+import com.example.data.UserCompetency
 import com.example.viewmodel.AppScreen
 import com.example.viewmodel.AppViewModel
 
@@ -262,6 +265,178 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Đăng xuất", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
+                    }
+                }
+            }
+        }
+
+        // ╔══════════════════════════════════════════════════════════════════╗
+        // ║        PHẦN 1.5: HỒ SƠ NĂNG LỰC LẬP TRÌNH (RADAR CHART)          ║
+        // ╚══════════════════════════════════════════════════════════════════╝
+        val completedLessonsList by viewModel.lessonProgressList.collectAsState()
+        val mistakesListState by viewModel.mistakesList.collectAsState()
+        val competency: UserCompetency = remember(currentProgress, completedLessonsList, mistakesListState) {
+            viewModel.getUserCompetency()
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "HỒ SƠ NĂNG LỰC LẬP TRÌNH",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = JetBrainsMonoFont,
+                color = CyberSecondary
+            )
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = CyberSecondary.copy(alpha = 0.15f),
+                border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.5f))
+            ) {
+                Text(
+                    text = "RADAR ANALYTICS",
+                    fontSize = 9.sp,
+                    fontFamily = JetBrainsMonoFont,
+                    fontWeight = FontWeight.Bold,
+                    color = CyberSecondary,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .neonGlow(CyberSecondary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(20.dp)),
+            shape = RoundedCornerShape(20.dp),
+            color = CyberSurface,
+            border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.4f))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Header danh hiệu năng lực
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "ĐÁNH GIÁ KỸ NĂNG TỔNG QUAN",
+                            fontSize = 10.sp,
+                            fontFamily = JetBrainsMonoFont,
+                            color = CyberMuted
+                        )
+                        Text(
+                            text = competency.overallLevel,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = JetBrainsMonoFont,
+                            color = CyberYellow
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = CyberPrimary.copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, CyberPrimary)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.WorkspacePremium,
+                                contentDescription = null,
+                                tint = CyberPrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Mạnh: ${competency.strongestSkill}",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CyberPrimary
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
+
+                // Biểu đồ ngũ giác Radar Chart Canvas
+                CompetencyRadarChart(
+                    competency = competency,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
+
+                // Danh sách 5 chỉ số chi tiết
+                Text(
+                    text = "CHI TIẾT CHỈ SỐ KỸ NĂNG",
+                    fontSize = 11.sp,
+                    fontFamily = JetBrainsMonoFont,
+                    fontWeight = FontWeight.Bold,
+                    color = CyberText
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    CompetencyMetricBar(
+                        name = "1. Cú pháp & Kiểu dữ liệu",
+                        score = competency.syntaxScore,
+                        accentColor = CyberPrimary
+                    )
+                    CompetencyMetricBar(
+                        name = "2. Cấu trúc Rẽ nhánh (If/Else)",
+                        score = competency.conditionalsScore,
+                        accentColor = CyberSecondary
+                    )
+                    CompetencyMetricBar(
+                        name = "3. Vòng lặp & Luồng (Loops)",
+                        score = competency.loopsScore,
+                        accentColor = CyberYellow
+                    )
+                    CompetencyMetricBar(
+                        name = "4. Mảng & Cấu trúc dữ liệu",
+                        score = competency.dataStructuresScore,
+                        accentColor = CyberPink
+                    )
+                    CompetencyMetricBar(
+                        name = "5. Hàm & Đóng gói thuật toán",
+                        score = competency.functionsScore,
+                        accentColor = CyberAccent
+                    )
+                }
+
+                // Hộp gợi ý sư phạm cá nhân hóa
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFF0F172A),
+                    border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.3f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.TipsAndUpdates,
+                            contentDescription = null,
+                            tint = CyberYellow,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = competency.suggestion,
+                            fontSize = 11.sp,
+                            color = CyberText,
+                            lineHeight = 16.sp
+                        )
                     }
                 }
             }

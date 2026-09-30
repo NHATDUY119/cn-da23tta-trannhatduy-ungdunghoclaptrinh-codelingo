@@ -52,7 +52,8 @@ enum class AppScreen {
     QUEST,          // Bảng nhiệm vụ hàng ngày
     LOGIN,          // Màn hình Đăng nhập / Đăng ký
     LEADERBOARD,    // Bảng xếp hạng toàn cầu Realtime
-    SETTINGS        // Màn hình Cài đặt hệ thống & Tài khoản
+    SETTINGS,       // Màn hình Cài đặt hệ thống & Tài khoản
+    PLAYGROUND      // Sân chơi lập trình tự do (Interactive Code Playground)
 }
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -309,6 +310,76 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         codeRunSuccess = null
         codeRunExecutionTime = null
         isRunningCode = false
+    }
+
+    /**
+     * Thuật toán phân tích dữ liệu học tập (Learning Analytics Engine):
+     * Tính toán 5 trục năng lực (Competency Radar) dựa trên bài học đã hoàn thành,
+     * số câu sai trong Sổ lỗi và lịch sử học tập.
+     */
+    fun getUserCompetency(): UserCompetency {
+        val completed = lessonProgressList.value
+        val mistakes = mistakesList.value
+        val totalCompletedCount = completed.count { it.completed }
+        
+        // Trọng số cơ sở từ tiến độ chung
+        val baseScore = (totalCompletedCount * 12f).coerceAtMost(50f)
+
+        // Trục 1: Cú pháp cơ bản & Kiểu dữ liệu
+        val syntaxLessons = completed.filter { it.lessonId.contains("l1") && it.completed }.size
+        val syntaxMistakes = mistakes.filter { it.lessonId.contains("l1") }.size
+        val syntax = ((baseScore + syntaxLessons * 25f) - syntaxMistakes * 4f).coerceIn(25f, 100f)
+
+        // Trục 2: Cấu trúc Rẽ nhánh & Điều kiện
+        val condLessons = completed.filter { it.lessonId.contains("l2") && it.completed }.size
+        val condMistakes = mistakes.filter { it.lessonId.contains("l2") }.size
+        val cond = ((baseScore * 0.8f + condLessons * 30f) - condMistakes * 4f).coerceIn(20f, 100f)
+
+        // Trục 3: Vòng lặp For & While
+        val loopLessons = completed.filter { it.lessonId.contains("l3") && it.completed }.size
+        val loopMistakes = mistakes.filter { it.lessonId.contains("l3") }.size
+        val loops = ((baseScore * 0.6f + loopLessons * 35f) - loopMistakes * 4f).coerceIn(15f, 100f)
+
+        // Trục 4: Cấu trúc Dữ liệu (Mảng, Danh sách)
+        val dsLessons = completed.filter { it.lessonId.contains("l4") || it.lessonId.contains("array") || it.lessonId.contains("list") }.size
+        val ds = ((baseScore * 0.5f + dsLessons * 40f)).coerceIn(15f, 100f)
+
+        // Trục 5: Hàm & Thuật toán
+        val fnLessons = completed.filter { it.lessonId.contains("l5") || it.lessonId.contains("func") || it.lessonId.contains("pointer") }.size
+        val fn = ((baseScore * 0.4f + fnLessons * 40f)).coerceIn(15f, 100f)
+
+        val skills = listOf(
+            "Cú pháp & Kiểu dữ liệu" to syntax,
+            "Cấu trúc Rẽ nhánh" to cond,
+            "Vòng lặp Lặp lại" to loops,
+            "Cấu trúc Dữ liệu" to ds,
+            "Hàm & Thuật toán" to fn
+        )
+
+        val strongest = skills.maxByOrNull { it.second }?.first ?: "Cú pháp & Kiểu dữ liệu"
+        val weakest = skills.minByOrNull { it.second }?.first ?: "Hàm & Thuật toán"
+
+        val avg = (syntax + cond + loops + ds + fn) / 5f
+        val level = when {
+            avg >= 85f -> "Bậc thầy Thuật toán 🏆"
+            avg >= 70f -> "Chiến binh Code VIP ⭐"
+            avg >= 50f -> "Lập trình viên Tiềm năng 🚀"
+            avg >= 35f -> "Người học Chăm chỉ 📚"
+            else -> "Tân binh Nhập môn 🌱"
+        }
+
+        val suggestion = "Bạn đang vượt trội ở phần [$strongest]. Hãy rèn luyện thêm bài tập về [$weakest] để hoàn thiện kỹ năng!"
+
+        return UserCompetency(
+            syntaxScore = syntax,
+            conditionalsScore = cond,
+            loopsScore = loops,
+            dataStructuresScore = ds,
+            functionsScore = fn,
+            overallLevel = level,
+            strongestSkill = strongest,
+            suggestion = suggestion
+        )
     }
 
     /**

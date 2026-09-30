@@ -199,3 +199,17 @@ data class LeaderboardUser(
     val isCurrentUser: Boolean = false
 )
 
+/**
+ * [UserCompetency] - Mô hình hóa 5 trục năng lực học tập cho Biểu đồ Radar Chart.
+ */
+data class UserCompetency(
+    val syntaxScore: Float = 40f,          // Cú pháp cơ bản & Kiểu dữ liệu
+    val conditionalsScore: Float = 30f,    // Cấu trúc rẽ nhánh & So sánh
+    val loopsScore: Float = 25f,           // Vòng lặp for/while
+    val dataStructuresScore: Float = 20f,  // Mảng & Danh sách
+    val functionsScore: Float = 15f,       // Hàm & Thuật toán
+    val overallLevel: String = "Tập sự",
+    val strongestSkill: String = "Cú pháp cơ bản",
+    val suggestion: String = "Hãy hoàn thành thêm các bài học để tăng cường toàn bộ kỹ năng!"
+)
+

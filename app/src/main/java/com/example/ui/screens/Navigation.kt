@@ -109,6 +109,7 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
             AppScreen.LOGIN -> "login"
             AppScreen.LEADERBOARD -> "leaderboard"
             AppScreen.SETTINGS -> "settings"
+            AppScreen.PLAYGROUND -> "playground"
         }
         if (navController.currentDestination?.route != targetRoute) {
             navController.navigate(targetRoute) {
@@ -119,7 +120,9 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
         }
     }
 
-    val showBars = viewModel.currentScreen != AppScreen.LESSON && viewModel.currentScreen != AppScreen.LOGIN
+    val showBars = viewModel.currentScreen != AppScreen.LESSON && 
+                   viewModel.currentScreen != AppScreen.LOGIN && 
+                   viewModel.currentScreen != AppScreen.PLAYGROUND
 
     Scaffold(
         modifier = Modifier
@@ -184,6 +187,9 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                 }
                 composable("settings") {
                     SettingsScreen(viewModel)
+                }
+                composable("playground") {
+                    PlaygroundScreen(viewModel = viewModel, onBack = { viewModel.navigateTo(AppScreen.HOME) })
                 }
             }
 
