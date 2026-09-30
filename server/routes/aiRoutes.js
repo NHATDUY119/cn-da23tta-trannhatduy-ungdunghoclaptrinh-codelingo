@@ -72,33 +72,63 @@ Lưu ý:
     });
   }
 
-  // Gọi trực tiếp Google Gemini API
-  try {
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
-    
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          { role: 'user', parts: [{ text: systemPrompt }] }
-        ],
-        generationConfig: {
-          temperature: 0.7,
-          responseMimeType: 'application/json'
-        }
-      })
-    });
+  // Danh sách các model Gemini ưu tiên (Tự động fallback nếu một model bị 503 High Demand hoặc quá tải)
+  const CANDIDATE_MODELS = [
+    'gemini-3.7-flash',
+    'gemini-3.5-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-3.8-flash'
+  ];
 
-    const data = await response.json();
+  let rawText = null;
+  let lastError = null;
 
-    if (!response.ok) {
-      throw new Error(data.error?.message || 'Lỗi từ dịch vụ Gemini API');
+  for (const model of CANDIDATE_MODELS) {
+    try {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            { role: 'user', parts: [{ text: systemPrompt }] }
+          ],
+          generationConfig: {
+            temperature: 0.7,
+            responseMimeType: 'application/json'
+          }
+        }),
+        signal: AbortSignal.timeout(12000)
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.warn(`[Gemini Warn] Model ${model} trả về lỗi ${response.status}: ${data.error?.message}. Đang thử model tiếp theo...`);
+        lastError = data.error?.message || `Lỗi HTTP ${response.status}`;
+        continue;
+      }
+
+      rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (rawText) {
+        console.log(`[Gemini Success] Đã sinh đề thành công qua model: ${model}`);
+        break;
+      }
+    } catch (err) {
+      console.warn(`[Gemini Error] Lỗi khi gọi model ${model}: ${err.message}. Đang thử model tiếp theo...`);
+      lastError = err.message;
     }
+  }
 
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) throw new Error('Không nhận được nội dung phản hồi từ AI');
+  if (!rawText) {
+    return res.status(500).json({
+      success: false,
+      error: `Hệ thống AI đang quá tải trên toàn bộ máy chủ Google. Chi tiết: ${lastError || 'Không có phản hồi'}`
+    });
+  }
 
+  try {
     const cleanJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
     const generatedQuestion = JSON.parse(cleanJson);
 
@@ -108,8 +138,8 @@ Lưu ý:
       question: generatedQuestion
     });
   } catch (err) {
-    console.error('[AI Error]:', err);
-    res.status(500).json({ success: false, error: 'Lỗi sinh câu hỏi từ AI: ' + err.message });
+    console.error('[AI Parse Error]:', err, rawText);
+    res.status(500).json({ success: false, error: 'Lỗi xử lý dữ liệu JSON từ AI: ' + err.message });
   }
 });
 
@@ -152,43 +182,64 @@ ${userAnswer ? `- Nếu học viên chọn sai, giải thích nhẹ nhàng vì s
 - Trình bày ngắn gọn từ 3 đến 5 đoạn văn, dùng gạch đầu dòng rõ ràng.
 `;
 
-  try {
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
-    
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          { role: 'user', parts: [{ text: prompt }] }
-        ],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 800
-        }
-      })
-    });
+  // Danh sách các model Gemini ưu tiên (Fallback tự động)
+  const CANDIDATE_MODELS = [
+    'gemini-3.7-flash',
+    'gemini-3.5-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-3.8-flash'
+  ];
 
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error?.message || 'Lỗi từ dịch vụ Gemini API');
+  let tutorResponse = null;
+
+  for (const model of CANDIDATE_MODELS) {
+    try {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            { role: 'user', parts: [{ text: prompt }] }
+          ],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 800
+          }
+        }),
+        signal: AbortSignal.timeout(12000)
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        console.warn(`[Gemini Explain Warn] Model ${model} lỗi ${response.status}: ${data.error?.message}. Đang thử model tiếp theo...`);
+        continue;
+      }
+
+      tutorResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (tutorResponse) {
+        console.log(`[Gemini Explain Success] Đã giải thích thành công qua model: ${model}`);
+        break;
+      }
+    } catch (err) {
+      console.warn(`[Gemini Explain Error] Model ${model}: ${err.message}. Đang thử model tiếp theo...`);
     }
+  }
 
-    const tutorResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!tutorResponse) throw new Error('Không nhận được nội dung phản hồi từ AI');
-
-    res.json({
+  if (tutorResponse) {
+    return res.json({
       success: true,
       tutorResponse: tutorResponse.trim()
     });
-  } catch (err) {
-    console.error('[AI Explain Error]:', err);
-    res.json({
-      success: true,
-      isDemo: true,
-      tutorResponse: `🤖 [Gia sư AI CodeLingo]\n\n${explanation}\n\n💡 *Mẹo:* Đối với ngôn ngữ ${language}, hãy luôn nắm chắc cú pháp cơ bản và chạy thử code từng bước để hiểu rõ luồng dữ liệu!`
-    });
   }
+
+  // Nếu tất cả các model đều quá tải, fallback nhẹ nhàng
+  res.json({
+    success: true,
+    isDemo: true,
+    tutorResponse: `🤖 [Gia sư AI CodeLingo]\n\n${explanation || 'Đáp án này tuân theo đúng quy tắc cú pháp và cấu trúc ngữ nghĩa của ' + language + '.'}\n\n💡 *Mẹo:* Đối với ngôn ngữ ${language}, hãy luôn nắm chắc cú pháp cơ bản và chạy thử code từng bước để hiểu rõ luồng dữ liệu!`
+  });
 });
 
 module.exports = router;
