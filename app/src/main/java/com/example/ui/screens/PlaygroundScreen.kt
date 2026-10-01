@@ -26,6 +26,10 @@ import com.example.ui.neonGlow
 import com.example.ui.theme.*
 import com.example.viewmodel.AppScreen
 import com.example.viewmodel.AppViewModel
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import com.example.R
 
 // ============================================================================
 // FILE: PlaygroundScreen.kt
@@ -343,20 +347,35 @@ fun PlaygroundScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "CHỌN CODE MẪU (${selectedLanguage.uppercase()})",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = JetBrainsMonoFont,
-                    color = CyberPrimary,
-                    maxLines = 1,
-                    softWrap = false
-                )
-                Text(
-                    text = "Bấm vào mẫu để chèn nhanh vào Trình soạn thảo và chạy thử nghiệm:",
-                    fontSize = 12.sp,
-                    color = CyberMuted
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.mascot_thinking),
+                        contentDescription = "Mascot Thinking",
+                        modifier = Modifier.size(56.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "CHỌN CODE MẪU (${selectedLanguage.uppercase()})",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = JetBrainsMonoFont,
+                            color = CyberPrimary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Bấm vào mẫu để chèn nhanh vào Trình soạn thảo và chạy thử nghiệm:",
+                            fontSize = 11.sp,
+                            color = CyberMuted
+                        )
+                    }
+                }
 
                 val activeSnippets = if (selectedLanguage == "C") cSnippets else pythonSnippets
 

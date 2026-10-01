@@ -71,11 +71,11 @@ fun MistakeBookScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Default.FactCheck,
-                contentDescription = "Zero Mistakes Icon",
-                tint = CyberPrimary,
-                modifier = Modifier.size(64.dp)
+            Image(
+                painter = painterResource(id = R.drawable.mascot_victory),
+                contentDescription = "Zero Mistakes Mascot Victory",
+                modifier = Modifier.size(170.dp),
+                contentScale = ContentScale.Fit
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
@@ -132,17 +132,17 @@ fun MistakeBookScreen(
                 .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
         ) {
             Row(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.MenuBook,
-                    contentDescription = "Mistake icon",
-                    tint = CyberAccent,
-                    modifier = Modifier.size(24.dp)
+                Image(
+                    painter = painterResource(id = R.drawable.mascot_wrong),
+                    contentDescription = "Mascot Sad Over Bugs",
+                    modifier = Modifier.size(56.dp),
+                    contentScale = ContentScale.Fit
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "SỔ TAY ÔN TẬP (MISTAKE BOOK)",
                         color = CyberAccent,
@@ -150,8 +150,9 @@ fun MistakeBookScreen(
                         fontSize = 11.sp,
                         fontFamily = JetBrainsMonoFont
                     )
+                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = "Số câu sai hiện tại: ${mistakes.size}. Làm lại đúng sẽ nhận +2 XP và lọc xóa khỏi sổ lỗi!",
+                        text = "Còn ${mistakes.size} lỗi cần fix! Cùng gỡ bug để giải cứu LingoBot và nhận +2 XP nào! 🐛",
                         color = CyberText,
                         fontSize = 11.sp,
                         lineHeight = 15.sp

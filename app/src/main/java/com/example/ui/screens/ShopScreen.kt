@@ -126,13 +126,40 @@ fun ShopScreen(
                             }
                         }
                     }
-                    Text(
-                        text = "Chào mừng tới trạm sạc ngoại tuyến! Bạn có thể tự do dùng Kim Cương (💎) để nạp mạng, trang bị bảo hiểm chuỗi ngày hoặc gia tốc kinh nghiệm! 📡",
-                        color = CyberText,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    val isLowHearts = progress.hearts <= 1
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isLowHearts) {
+                            Image(
+                                painter = painterResource(id = R.drawable.mascot_exhausted),
+                                contentDescription = "Mascot Exhausted",
+                                modifier = Modifier.size(64.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isLowHearts) "CẢNH BÁO: LINGOBOT ĐANG KIỆT SỨC!" else "Trạm Tiếp Tế Sinh Lực & Nâng Cấp",
+                                color = if (isLowHearts) CyberAccent else CyberYellow,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 16.sp
+                            )
+                            Text(
+                                text = if (isLowHearts) "Chỉ còn ${progress.hearts}/10 Tim! Hãy nạp nhanh mạng sống bên dưới để tiếp tục học tập mà không bị ngắt quãng! 💔"
+                                       else "Chào mừng bạn! Dùng Kim Cương (💎) để nạp mạng khẩn cấp, trang bị bảo hiểm streak hoặc gia tốc kinh nghiệm! 📡",
+                                color = CyberText,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
 

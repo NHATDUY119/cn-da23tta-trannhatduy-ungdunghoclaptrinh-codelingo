@@ -381,15 +381,16 @@ fun LessonScreen(
                         )
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            // Icon check ✓ (đúng) hoặc X (sai)
-                            Icon(
-                                imageVector = if (viewModel.isCorrectAnswer) Icons.Default.CheckCircle else Icons.Default.Cancel,
-                                contentDescription = "Status icon",
-                                tint = if (viewModel.isCorrectAnswer) CyberPrimary else CyberAccent,
-                                modifier = Modifier.size(24.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Hình ảnh Linh vật thể hiện trạng thái Đúng (vui mừng) hoặc Sai (mếu máo)
+                            val mascotRes = if (viewModel.isCorrectAnswer) R.drawable.mascot_correct else R.drawable.mascot_wrong
+                            Image(
+                                painter = painterResource(id = mascotRes),
+                                contentDescription = if (viewModel.isCorrectAnswer) "Mascot Correct" else "Mascot Wrong",
+                                modifier = Modifier.size(68.dp),
+                                contentScale = ContentScale.Fit
                             )
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = if (viewModel.isCorrectAnswer) "CHÍNH XÁC! TING-TING! 🎉" else "CÚ PHÁP SAI! BÍP! ❌",
@@ -592,13 +593,23 @@ fun LessonScreen(
 
                     if (viewModel.isAskingAi) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            CircularProgressIndicator(color = CyberYellow, modifier = Modifier.size(36.dp))
+                            Image(
+                                painter = painterResource(id = R.drawable.mascot_thinking),
+                                contentDescription = "Mascot Thinking",
+                                modifier = Modifier.size(110.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                            CircularProgressIndicator(
+                                color = CyberYellow,
+                                modifier = Modifier.size(28.dp),
+                                strokeWidth = 2.5.dp
+                            )
                             Text(
-                                text = "Google Gemini AI đang suy luận và phân tích câu trả lời...",
+                                text = "LingoBot & Gemini AI đang suy luận và phân tích câu trả lời...",
                                 color = CyberMuted,
                                 fontSize = 12.sp,
                                 fontFamily = JetBrainsMonoFont,
@@ -719,23 +730,15 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 label = "mascot_y"
             )
 
-            Box(
+            // Linh vật vương miện chiến thắng 100%
+            Image(
+                painter = painterResource(id = R.drawable.mascot_victory),
+                contentDescription = "CodeLingo Mascot Victory 100%",
                 modifier = Modifier
                     .offset(y = offsetY.dp)
-                    .size(126.dp)
-                    .neonGlow(color = CyberPrimary.copy(alpha = 0.4f), radius = 18.dp, shape = CircleShape)
-                    .clip(CircleShape)
-                    .background(CyberBlack)
-                    .border(2.5.dp, Brush.linearGradient(listOf(CyberPrimary, CyberYellow, CyberSecondary)), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.mascot_cyber_cat),
-                    contentDescription = "CodeLingo Mascot Victory",
-                    modifier = Modifier.size(120.dp),
-                    contentScale = ContentScale.Crop
-                )
-            }
+                    .size(180.dp),
+                contentScale = ContentScale.Fit
+            )
             
             Spacer(modifier = Modifier.height(18.dp))
 

@@ -115,21 +115,33 @@ fun HomeScreen(
                     modifier = Modifier.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Linh vật mèo Cyber Coder
+                    // Linh vật mèo Cyber Coder (tự động phản ứng cảm xúc theo số lượng Tim)
+                    val isLowHearts = progress.hearts <= 1
+                    val mascotRes = if (isLowHearts) R.drawable.mascot_exhausted else R.drawable.mascot_cyber_cat
                     Box(
                         modifier = Modifier
                             .size(68.dp)
-                            .neonGlow(color = CyberPrimary.copy(alpha = 0.3f), radius = 10.dp, shape = CircleShape)
+                            .neonGlow(
+                                color = if (isLowHearts) CyberAccent.copy(alpha = 0.4f) else CyberPrimary.copy(alpha = 0.3f),
+                                radius = 10.dp,
+                                shape = CircleShape
+                            )
                             .clip(CircleShape)
                             .background(CyberBlack)
-                            .border(1.5.dp, Brush.linearGradient(listOf(CyberPrimary, CyberSecondary)), CircleShape),
+                            .border(
+                                1.5.dp,
+                                Brush.linearGradient(
+                                    if (isLowHearts) listOf(CyberAccent, CyberYellow) else listOf(CyberPrimary, CyberSecondary)
+                                ),
+                                CircleShape
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.mascot_cyber_cat),
+                            painter = painterResource(id = mascotRes),
                             contentDescription = "CodeLingo Mascot Companion",
-                            modifier = Modifier.size(66.dp),
-                            contentScale = ContentScale.Crop
+                            modifier = Modifier.size(64.dp),
+                            contentScale = ContentScale.Fit
                         )
                     }
 
@@ -142,31 +154,32 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "LingoBot AI",
-                                color = CyberPrimary,
+                                text = if (isLowHearts) "LingoBot [CẠN NĂNG LƯỢNG]" else "LingoBot AI",
+                                color = if (isLowHearts) CyberAccent else CyberPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = JetBrainsMonoFont
                             )
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = CyberPrimary.copy(alpha = 0.15f),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f))
+                                color = if (isLowHearts) CyberAccent.copy(alpha = 0.15f) else CyberPrimary.copy(alpha = 0.15f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, if (isLowHearts) CyberAccent.copy(alpha = 0.4f) else CyberPrimary.copy(alpha = 0.4f))
                             ) {
                                 Text(
-                                    text = "OTA v$curriculumVersion",
+                                    text = if (isLowHearts) "LOW HP" else "OTA v$curriculumVersion",
                                     fontSize = 8.sp,
                                     fontFamily = JetBrainsMonoFont,
                                     fontWeight = FontWeight.Bold,
-                                    color = CyberPrimary,
+                                    color = if (isLowHearts) CyberAccent else CyberPrimary,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                 )
                             }
                         }
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
-                            text = "Chào mừng bạn! Hãy giải mã các thử thách $language và tích lũy XP cùng tôi hôm nay nhé! 🚀",
-                            color = CyberText,
+                            text = if (isLowHearts) "Mình sắp kiệt sức rồi (còn ${progress.hearts} Tim)! Mau ghé Cửa Hàng nạp sinh lực để tiếp tục code nhé! 💔"
+                                   else "Chào mừng bạn! Hãy giải mã các thử thách $language và tích lũy XP cùng tôi hôm nay nhé! 🚀",
+                            color = if (isLowHearts) CyberAccent.copy(alpha = 0.9f) else CyberText,
                             fontSize = 11.sp,
                             lineHeight = 16.sp
                         )
