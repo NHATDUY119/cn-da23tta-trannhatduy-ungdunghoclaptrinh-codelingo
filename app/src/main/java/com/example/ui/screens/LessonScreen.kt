@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.ImeAction
 import com.example.data.*
 import com.example.ui.theme.*
 import com.example.utils.SoundPlayer
+import com.example.utils.CodeHighlighter
 import com.example.viewmodel.AppScreen
 import com.example.viewmodel.AppViewModel
 import androidx.compose.ui.layout.ContentScale
@@ -599,26 +600,62 @@ fun LessonScreen(
                             subText = "Google Gemini AI đang suy luận và phân tích sâu cú pháp bài tập cho bạn..."
                         )
                     } else if (viewModel.aiExplanation != null) {
+                        val isDark = CyberBlack == Color(0xFF0A0B0D)
+                        val boldColor = if (isDark) CyberYellow else Color(0xFF4338CA)
+                        val codeColor = if (isDark) CyberPrimary else Color(0xFF0284C7)
+                        val codeBgColor = if (isDark) CyberSurfaceLight else Color(0xFFE2E8F0)
+
+                        val formattedExplanation = remember(viewModel.aiExplanation, isDark) {
+                            CodeHighlighter.formatAiMarkdown(
+                                rawText = viewModel.aiExplanation ?: "",
+                                boldColor = boldColor,
+                                codeColor = codeColor,
+                                codeBgColor = codeBgColor
+                            )
+                        }
+
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 350.dp)
+                                .heightIn(max = 420.dp)
                                 .verticalScroll(rememberScrollState())
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = CyberSurfaceLight.copy(alpha = 0.4f),
+                                shape = RoundedCornerShape(16.dp),
+                                color = CyberSurfaceLight.copy(alpha = 0.35f),
                                 border = BorderStroke(1.dp, CyberSurfaceLight),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = viewModel.aiExplanation ?: "",
-                                    color = CyberText,
-                                    fontSize = 13.sp,
-                                    lineHeight = 20.sp,
-                                    fontFamily = JetBrainsMonoFont,
-                                    modifier = Modifier.padding(14.dp)
-                                )
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(bottom = 10.dp)
+                                    ) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.mascot_thinking),
+                                            contentDescription = "Mascot Tutor",
+                                            modifier = Modifier.size(24.dp),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "LỜI KHUYÊN & PHÂN TÍCH TƯ DUY",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = JetBrainsMonoFont,
+                                            color = boldColor
+                                        )
+                                    }
+
+                                    Text(
+                                        text = formattedExplanation,
+                                        color = CyberText,
+                                        fontSize = 14.sp,
+                                        lineHeight = 22.sp,
+                                        letterSpacing = 0.15.sp,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Default
+                                    )
+                                }
                             }
                         }
 
@@ -626,13 +663,13 @@ fun LessonScreen(
                             onClick = { viewModel.clearAiExplanation() },
                             colors = ButtonDefaults.buttonColors(containerColor = CyberYellow),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().height(42.dp)
+                            modifier = Modifier.fillMaxWidth().height(44.dp)
                         ) {
                             Text(
                                 text = "ĐÃ HIỂU, TIẾP TỤC HỌC! 🚀",
                                 color = CyberBlack,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
+                                fontSize = 13.sp
                             )
                         }
                     }

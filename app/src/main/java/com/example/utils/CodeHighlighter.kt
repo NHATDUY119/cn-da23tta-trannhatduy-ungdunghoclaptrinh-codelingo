@@ -124,5 +124,70 @@ object CodeHighlighter {
             }
         }
     }
+
+    /**
+     * Định dạng văn bản phản hồi của Gia sư AI từ Markdown sang AnnotatedString đẹp mắt.
+     * Chuyển đổi:
+     *   - **in đậm** -> FontWeight.Bold + màu nổi bật
+     *   - `inline code` -> JetBrainsMonoFont + nền mờ nổi bật
+     *   - Gạch đầu dòng -> Ký hiệu bullet point •
+     */
+    fun formatAiMarkdown(
+        rawText: String,
+        boldColor: Color,
+        codeColor: Color,
+        codeBgColor: Color
+    ): AnnotatedString {
+        return buildAnnotatedString {
+            val regex = Regex("""(\*\*.*?\*\*|`.*?`|(?m)^[-*]\s+)""")
+            var lastIdx = 0
+
+            for (match in regex.findAll(rawText)) {
+                if (match.range.first > lastIdx) {
+                    append(rawText.substring(lastIdx, match.range.first))
+                }
+
+                val matchedStr = match.value
+                when {
+                    matchedStr.startsWith("**") && matchedStr.endsWith("**") && matchedStr.length >= 4 -> {
+                        val boldText = matchedStr.substring(2, matchedStr.length - 2)
+                        val start = length
+                        append(boldText)
+                        addStyle(
+                            SpanStyle(
+                                fontWeight = FontWeight.Bold,
+                                color = boldColor
+                            ),
+                            start,
+                            length
+                        )
+                    }
+                    matchedStr.startsWith("`") && matchedStr.endsWith("`") && matchedStr.length >= 2 -> {
+                        val codeText = matchedStr.substring(1, matchedStr.length - 1)
+                        val start = length
+                        append(" $codeText ")
+                        addStyle(
+                            SpanStyle(
+                                fontFamily = com.example.ui.theme.JetBrainsMonoFont,
+                                fontWeight = FontWeight.SemiBold,
+                                color = codeColor,
+                                background = codeBgColor
+                            ),
+                            start,
+                            length
+                        )
+                    }
+                    matchedStr.trim().startsWith("-") || matchedStr.trim().startsWith("*") -> {
+                        append("• ")
+                    }
+                    else -> append(matchedStr)
+                }
+                lastIdx = match.range.last + 1
+            }
+            if (lastIdx < rawText.length) {
+                append(rawText.substring(lastIdx))
+            }
+        }
+    }
 }
 
