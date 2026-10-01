@@ -555,11 +555,13 @@ fun LessonScreen(
     // ── DIALOG GIA SƯ AI (GEMINI EXPLAINER) ──
     if (viewModel.isAskingAi || viewModel.aiExplanation != null) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { viewModel.clearAiExplanation() }) {
-            Box(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .neonGlow(color = CyberYellow.copy(alpha = 0.35f), radius = 18.dp, shape = RoundedCornerShape(24.dp))
-                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.6f, backgroundAlpha = 0.95f)
+                    .neonGlow(color = CyberYellow.copy(alpha = 0.35f), radius = 18.dp, shape = RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                color = CyberSurface,
+                border = BorderStroke(1.5.dp, CyberYellow.copy(alpha = 0.6f))
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
@@ -603,13 +605,21 @@ fun LessonScreen(
                                 .heightIn(max = 350.dp)
                                 .verticalScroll(rememberScrollState())
                         ) {
-                            Text(
-                                text = viewModel.aiExplanation ?: "",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                lineHeight = 19.sp,
-                                fontFamily = JetBrainsMonoFont
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = CyberSurfaceLight.copy(alpha = 0.4f),
+                                border = BorderStroke(1.dp, CyberSurfaceLight),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = viewModel.aiExplanation ?: "",
+                                    color = CyberText,
+                                    fontSize = 13.sp,
+                                    lineHeight = 20.sp,
+                                    fontFamily = JetBrainsMonoFont,
+                                    modifier = Modifier.padding(14.dp)
+                                )
+                            }
                         }
 
                         Button(
