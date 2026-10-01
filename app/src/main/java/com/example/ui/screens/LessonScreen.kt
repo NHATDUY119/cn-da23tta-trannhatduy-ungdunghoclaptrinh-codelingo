@@ -592,30 +592,10 @@ fun LessonScreen(
                     HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
 
                     if (viewModel.isAskingAi) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.mascot_thinking),
-                                contentDescription = "Mascot Thinking",
-                                modifier = Modifier.size(110.dp),
-                                contentScale = ContentScale.Fit
-                            )
-                            CircularProgressIndicator(
-                                color = CyberYellow,
-                                modifier = Modifier.size(28.dp),
-                                strokeWidth = 2.5.dp
-                            )
-                            Text(
-                                text = "LingoBot & Gemini AI đang suy luận và phân tích câu trả lời...",
-                                color = CyberMuted,
-                                fontSize = 12.sp,
-                                fontFamily = JetBrainsMonoFont,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                        RunningMascotLoader(
+                            text = "LingoBot đang tăng tốc truy vấn Gia sư AI...",
+                            subText = "Google Gemini AI đang suy luận và phân tích sâu cú pháp bài tập cho bạn..."
+                        )
                     } else if (viewModel.aiExplanation != null) {
                         Box(
                             modifier = Modifier

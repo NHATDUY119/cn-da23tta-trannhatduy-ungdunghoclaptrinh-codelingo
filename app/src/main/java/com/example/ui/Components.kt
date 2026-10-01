@@ -19,6 +19,11 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import com.example.R
+import kotlinx.coroutines.isActive
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
@@ -1479,6 +1484,94 @@ fun CompetencyMetricBar(
                             listOf(accentColor.copy(alpha = 0.6f), accentColor)
                         )
                     )
+            )
+        }
+    }
+}
+
+// ============================================================================
+// RUNNING MASCOT LOADER (Hoạt ảnh linh vật chạy từ 15 khung hình Frame-by-Frame)
+// ============================================================================
+
+val MASCOT_RUN_FRAMES = listOf(
+    R.drawable.mascot_run_01,
+    R.drawable.mascot_run_02,
+    R.drawable.mascot_run_03,
+    R.drawable.mascot_run_04,
+    R.drawable.mascot_run_05,
+    R.drawable.mascot_run_06,
+    R.drawable.mascot_run_07,
+    R.drawable.mascot_run_08,
+    R.drawable.mascot_run_09,
+    R.drawable.mascot_run_10,
+    R.drawable.mascot_run_11,
+    R.drawable.mascot_run_12,
+    R.drawable.mascot_run_13,
+    R.drawable.mascot_run_14,
+    R.drawable.mascot_run_15,
+)
+
+/**
+ * Hoạt ảnh linh vật chạy mượt mà từ chuỗi 15 Frame liên tiếp
+ */
+@Composable
+fun RunningMascotAnimation(
+    modifier: Modifier = Modifier,
+    frameDurationMs: Long = 75L,
+    size: Dp = 100.dp
+) {
+    var frameIndex by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            delay(frameDurationMs)
+            frameIndex = (frameIndex + 1) % MASCOT_RUN_FRAMES.size
+        }
+    }
+
+    Box(
+        modifier = modifier.size(size),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(id = MASCOT_RUN_FRAMES[frameIndex]),
+            contentDescription = "Running Mascot",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
+        )
+    }
+}
+
+/**
+ * Trình hiển thị Loading sinh động kết hợp chú mèo đang chạy nước rút
+ */
+@Composable
+fun RunningMascotLoader(
+    text: String = "LingoBot đang tăng tốc xử lý...",
+    modifier: Modifier = Modifier,
+    subText: String? = null
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        RunningMascotAnimation(size = 110.dp, frameDurationMs = 70L)
+        Text(
+            text = text,
+            color = CyberYellow,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = JetBrainsMonoFont,
+            textAlign = TextAlign.Center
+        )
+        if (subText != null) {
+            Text(
+                text = subText,
+                color = CyberMuted,
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 15.sp
             )
         }
     }
