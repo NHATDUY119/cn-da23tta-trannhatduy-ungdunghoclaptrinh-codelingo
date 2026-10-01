@@ -1490,7 +1490,7 @@ fun CompetencyMetricBar(
 }
 
 // ============================================================================
-// RUNNING MASCOT LOADER (Hoạt ảnh linh vật chạy từ 15 khung hình Frame-by-Frame)
+// RUNNING MASCOT LOADER (Hoạt ảnh linh vật chạy từ 5 khung hình Frame-by-Frame)
 // ============================================================================
 
 val MASCOT_RUN_FRAMES = listOf(
@@ -1499,25 +1499,15 @@ val MASCOT_RUN_FRAMES = listOf(
     R.drawable.mascot_run_03,
     R.drawable.mascot_run_04,
     R.drawable.mascot_run_05,
-    R.drawable.mascot_run_06,
-    R.drawable.mascot_run_07,
-    R.drawable.mascot_run_08,
-    R.drawable.mascot_run_09,
-    R.drawable.mascot_run_10,
-    R.drawable.mascot_run_11,
-    R.drawable.mascot_run_12,
-    R.drawable.mascot_run_13,
-    R.drawable.mascot_run_14,
-    R.drawable.mascot_run_15,
 )
 
 /**
- * Hoạt ảnh linh vật chạy mượt mà từ chuỗi 15 Frame liên tiếp
+ * Hoạt ảnh linh vật chạy mượt mà từ chuỗi 5 Frame liên tiếp
  */
 @Composable
 fun RunningMascotAnimation(
     modifier: Modifier = Modifier,
-    frameDurationMs: Long = 75L,
+    frameDurationMs: Long = 95L,
     size: Dp = 100.dp
 ) {
     var frameIndex by remember { mutableIntStateOf(0) }
