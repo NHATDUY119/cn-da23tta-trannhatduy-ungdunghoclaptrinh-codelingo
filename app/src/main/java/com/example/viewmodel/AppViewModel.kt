@@ -298,13 +298,28 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     aiChatHistory.add(AiChatMessage(sender = "AI", content = fallback))
                 }
             } catch (e: Exception) {
-                val errFallback = "🤖 [Chế độ ngoại tuyến]\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
+                val errFallback = when (e) {
+                    is java.net.SocketTimeoutException ->
+                        "⏱️ [Kết nối quá hạn / Timeout]\nMáy chủ AI đang phản hồi lâu hơn thường lệ do mạng chậm. Bạn có thể nhấn Thử lại hoặc tham khảo giải thích sẵn có:\n\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
+                    is java.net.UnknownHostException ->
+                        "🌐 [Mất kết nối Internet]\nKhông thể kết nối đến máy chủ. Bạn vui lòng kiểm tra lại kết nối Wi-Fi hoặc 4G nhé!\n\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
+                    else ->
+                        "🤖 [Thông tin bài học]\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
+                }
                 aiExplanation = errFallback
                 aiChatHistory.add(AiChatMessage(sender = "AI", content = errFallback))
             } finally {
                 isAskingAi = false
             }
         }
+    }
+
+    /**
+     * Thử lại truy vấn Gia sư AI cho bài học hiện tại nếu vừa bị timeout hoặc mất mạng
+     */
+    fun retryAiTutor() {
+        val q = lastAiQuestion ?: return
+        askAiTutor(q, lastAiUserAnswer, lastAiLanguage)
     }
 
     /**
@@ -346,7 +361,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     aiChatHistory.add(AiChatMessage(sender = "AI", content = errMsg))
                 }
             } catch (e: Exception) {
-                val netErr = "🤖 [Ngoại tuyến] Lỗi khi kết nối để trả lời thêm: ${e.localizedMessage}"
+                val netErr = when (e) {
+                    is java.net.SocketTimeoutException -> "⏱️ [Quá hạn phản hồi] Câu hỏi tiếp theo chưa nhận được phản hồi kịp thời do mạng chậm. Bạn hãy bấm gửi lại nhé!"
+                    is java.net.UnknownHostException -> "🌐 [Mất kết nối Internet] Không có kết nối mạng Internet. Vui lòng kiểm tra lại đường truyền!"
+                    else -> "🤖 Lỗi kết nối: ${e.localizedMessage ?: "Vui lòng thử lại sau!"}"
+                }
                 aiChatHistory.add(AiChatMessage(sender = "AI", content = netErr))
             } finally {
                 isAskingFollowUp = false

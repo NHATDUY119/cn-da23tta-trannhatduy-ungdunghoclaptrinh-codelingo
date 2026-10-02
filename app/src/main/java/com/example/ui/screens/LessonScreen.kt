@@ -715,6 +715,39 @@ fun LessonScreen(
                                                 letterSpacing = 0.15.sp,
                                                 fontFamily = androidx.compose.ui.text.font.FontFamily.Default
                                             )
+
+                                            // Nút Thử lại trực tiếp nếu gặp Timeout hoặc Lỗi kết nối
+                                            if (msg.content.contains("Timeout") || msg.content.contains("Quá hạn") || msg.content.contains("Mất kết nối") || msg.content.contains("Chưa nhận được câu trả lời")) {
+                                                Spacer(modifier = Modifier.height(10.dp))
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        if (index == 0) {
+                                                            viewModel.retryAiTutor()
+                                                        } else {
+                                                            val prevUserMsg = viewModel.aiChatHistory.getOrNull(index - 1)?.takeIf { it.sender == "USER" }
+                                                            if (prevUserMsg != null) {
+                                                                viewModel.askAiFollowUp(prevUserMsg.content)
+                                                            } else {
+                                                                viewModel.retryAiTutor()
+                                                            }
+                                                        }
+                                                    },
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberYellow),
+                                                    border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.8f)),
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    modifier = Modifier.height(34.dp),
+                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                                                ) {
+                                                    Icon(Icons.Default.Refresh, contentDescription = "Retry", modifier = Modifier.size(14.dp))
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = "Thử kết nối lại với AI 🔄",
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFamily = JetBrainsMonoFont
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }

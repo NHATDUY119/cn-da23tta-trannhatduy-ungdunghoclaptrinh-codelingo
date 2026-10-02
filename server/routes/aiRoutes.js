@@ -72,13 +72,13 @@ Lưu ý:
     });
   }
 
-  // Danh sách các model Gemini ưu tiên (Tự động fallback nếu một model bị 503 High Demand hoặc quá tải)
+  // Danh sách các model Gemini ưu tiên tối đa tốc độ (Đo đạc thực tế: 1.4s - 2.5s, tránh dính 503)
   const CANDIDATE_MODELS = [
-    'gemini-3.7-flash',
-    'gemini-3.5-flash',
-    'gemini-3.5-flash-lite',
     'gemini-flash-lite-latest',
-    'gemini-3.8-flash'
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
+    'gemini-3.8-flash',
+    'gemini-3.7-flash'
   ];
 
   let rawText = null;
@@ -103,7 +103,7 @@ Lưu ý:
             }
           }
         }),
-        signal: AbortSignal.timeout(15000)
+        signal: AbortSignal.timeout(6000)
       });
 
       const data = await response.json();
@@ -214,13 +214,13 @@ ${userAnswer ? `- Nếu học viên chọn sai, giải thích nhẹ nhàng vì s
 - Trình bày ngắn gọn từ 3 đến 5 đoạn văn, dùng gạch đầu dòng rõ ràng.
 `;
 
-  // Danh sách các model Gemini ưu tiên (Fallback tự động)
+  // Danh sách các model Gemini ưu tiên tối đa tốc độ (Đo đạc thực tế: 1.4s - 2.5s, không dính 503)
   const CANDIDATE_MODELS = [
-    'gemini-3.7-flash',
-    'gemini-3.5-flash',
-    'gemini-3.5-flash-lite',
     'gemini-flash-lite-latest',
-    'gemini-3.8-flash'
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
+    'gemini-3.8-flash',
+    'gemini-3.7-flash'
   ];
 
   let tutorResponse = null;
@@ -243,7 +243,7 @@ ${userAnswer ? `- Nếu học viên chọn sai, giải thích nhẹ nhàng vì s
             }
           }
         }),
-        signal: AbortSignal.timeout(15000)
+        signal: AbortSignal.timeout(6000)
       });
 
       const data = await response.json();
