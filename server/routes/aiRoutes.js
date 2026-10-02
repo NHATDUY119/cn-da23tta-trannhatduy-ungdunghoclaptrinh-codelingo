@@ -98,10 +98,7 @@ Lưu ý:
           generationConfig: {
             temperature: 0.7,
             maxOutputTokens: 4000,
-            responseMimeType: 'application/json',
-            thinkingConfig: {
-              thinkingBudget: 0
-            }
+            responseMimeType: 'application/json'
           }
         }),
         signal: AbortSignal.timeout(6000)
@@ -239,10 +236,7 @@ ${userAnswer ? `- Nếu học viên chọn sai, giải thích nhẹ nhàng vì s
           ],
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 4000,
-            thinkingConfig: {
-              thinkingBudget: 0
-            }
+            maxOutputTokens: 2500
           }
         }),
         signal: AbortSignal.timeout(6000)
