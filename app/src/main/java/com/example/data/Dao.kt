@@ -129,3 +129,22 @@ interface MistakeDao {
     suspend fun clearAllMistakes()
 }
 
+// ────────────────────────────────────────────────────────────────────────────
+// DAO cho bảng [ai_notes] - Quản lý cẩm nang bí kíp do Gia sư AI giải thích
+// ────────────────────────────────────────────────────────────────────────────
+@Dao
+interface AiNoteDao {
+
+    @Query("SELECT * FROM ai_notes ORDER BY timestamp DESC")
+    fun getAllAiNotesFlow(): Flow<List<AiNoteEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAiNote(note: AiNoteEntity)
+
+    @Query("DELETE FROM ai_notes WHERE id = :noteId")
+    suspend fun deleteAiNote(noteId: Long)
+
+    @Query("DELETE FROM ai_notes")
+    suspend fun clearAllAiNotes()
+}
+

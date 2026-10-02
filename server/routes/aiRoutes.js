@@ -148,7 +148,15 @@ Lưu ý:
  * Dành cho ứng dụng di động Android khi học viên làm sai hoặc muốn hiểu sâu
  */
 router.post('/explain', async (req, res) => {
-  const { questionText, codeSnippet = '', userAnswer = '', correctAnswer = '', explanation = '', language = 'Python' } = req.body;
+  const { 
+    questionText, 
+    codeSnippet = '', 
+    userAnswer = '', 
+    correctAnswer = '', 
+    explanation = '', 
+    language = 'Python',
+    followUpQuestion = ''
+  } = req.body;
 
   if (!questionText) {
     return res.status(400).json({ success: false, error: 'Thiếu thông tin câu hỏi!' });
@@ -160,11 +168,29 @@ router.post('/explain', async (req, res) => {
     return res.json({
       success: true,
       isDemo: true,
-      tutorResponse: `🤖 [Gia sư AI CodeLingo]\n\nChào bạn! Đối với câu hỏi về **${language}**:\n- **Khái niệm cốt lõi:** Lệnh hoặc biểu thức trong câu hỏi đang kiểm tra kiến thức nền tảng về cú pháp và luồng điều khiển của ${language}.\n- **Vì sao đáp án đúng là "${correctAnswer || 'lựa chọn chính xác'}":** ${explanation || 'Quy tắc này giúp tối ưu hóa hiệu năng và tránh lỗi thời gian chạy (runtime error).'}\n${userAnswer ? `- **Phân tích lựa chọn của bạn ("${userAnswer}"):** Đây là một lỗi phổ biến của người mới bắt đầu. Bạn hãy chú ý đến phạm vi biến và kiểu dữ liệu nhé!` : ''}\n\n💡 *Mẹo ghi nhớ:* Luôn đọc kỹ thông báo lỗi và kiểm tra thứ tự thực thi của chương trình!`
+      tutorResponse: followUpQuestion
+        ? `🤖 [Gia sư AI CodeLingo - Phản hồi tiếp nối]\n\nCảm ơn bạn đã hỏi sâu hơn về: **${followUpQuestion}**!\n\n- **Giải đáp:** Trong ${language}, việc nắm vững nguyên lý này giúp bạn viết code sạch và tránh lỗi tiềm ẩn khi triển khai hệ thống thực tế.\n- **Đoạn mã ví dụ cụ thể:**\n\`\`\`${language.toLowerCase()}\n# Ví dụ thực hành liên quan đến ${followUpQuestion}\nval = 15\nprint(f"Ket qua tinh toan: {val}")\n\`\`\`\n\n💡 *Mẹo thực chiến:* Bạn có thể bấm nút **"Chạy thử trong Sân chơi Code"** bên dưới để tự tay thay đổi biến số và chạy thử nghiệm ngay lập tức!`
+        : `🤖 [Gia sư AI CodeLingo]\n\nChào bạn! Đối với câu hỏi về **${language}**:\n- **Khái niệm cốt lõi:** Lệnh hoặc biểu thức trong câu hỏi đang kiểm tra kiến thức nền tảng về cú pháp và luồng điều khiển của ${language}.\n- **Vì sao đáp án đúng là "${correctAnswer || 'lựa chọn chính xác'}":** ${explanation || 'Quy tắc này giúp tối ưu hóa hiệu năng và tránh lỗi thời gian chạy (runtime error).'}\n${userAnswer ? `- **Phân tích lựa chọn của bạn ("${userAnswer}"):** Đây là một lỗi phổ biến của người mới bắt đầu. Bạn hãy chú ý đến phạm vi biến và kiểu dữ liệu nhé!` : ''}\n\n💡 *Mẹo ghi nhớ:* Luôn đọc kỹ thông báo lỗi và kiểm tra thứ tự thực thi của chương trình!`
     });
   }
 
-  const prompt = `
+  const prompt = followUpQuestion ? `
+Bạn là một Gia sư lập trình AI thông minh, tận tâm của ứng dụng CodeLingo.
+Học viên đang học về ngôn ngữ ${language}, liên quan đến bài tập sau:
+- Câu hỏi gốc: ${questionText}
+${codeSnippet ? `- Đoạn mã nguồn liên quan:\n${codeSnippet}` : ''}
+- Đáp án chính xác: ${correctAnswer}
+
+Học viên vừa gửi thêm câu hỏi đào sâu hoặc yêu cầu làm rõ:
+"${followUpQuestion}"
+
+Yêu cầu phản hồi:
+- Viết 100% bằng tiếng Việt với phong cách thân thiện, khích lệ và chuẩn mực sư phạm.
+- Trả lời trực tiếp và rõ ràng câu hỏi trên của học viên.
+- BẮT BUỘC cung cấp một đoạn mã ví dụ ngắn gọn, chuẩn cú pháp ${language}.
+- Đưa ra 1 mẹo thực chiến (Pro Tip) dễ nhớ.
+- Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
+` : `
 Bạn là một Gia sư lập trình AI thông minh, tận tâm của ứng dụng CodeLingo.
 Một học viên vừa làm câu hỏi sau về ngôn ngữ ${language} và cần bạn giải thích chi tiết:
 

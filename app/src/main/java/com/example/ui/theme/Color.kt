@@ -65,3 +65,6 @@ val KeycapShadow: Color @Composable get() = LocalCodeLingoColors.current.keycapS
 val SystemProgressStart: Color @Composable get() = LocalCodeLingoColors.current.systemProgressStart
 val SystemProgressEnd: Color @Composable get() = LocalCodeLingoColors.current.systemProgressEnd
 
+val CyberGreen: Color @Composable get() = LocalCodeLingoColors.current.cyberSecondary
+val CyberRed: Color @Composable get() = LocalCodeLingoColors.current.cyberAccent
+

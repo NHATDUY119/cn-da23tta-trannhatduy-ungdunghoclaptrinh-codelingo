@@ -62,6 +62,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ║                KHỞI TẠO REPOSITORIES & DATA SOURCES                  ║
     // ╚══════════════════════════════════════════════════════════════════════╝
     private val database = AppDatabase.getDatabase(application)
+    private val aiNoteDao = database.aiNoteDao()
+    val aiNotesList: StateFlow<List<AiNoteEntity>> = aiNoteDao.getAllAiNotesFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val userProgressRepo = com.example.data.repository.UserProgressRepository(database.userProgressDao(), application)
     private val lessonRepo = com.example.data.repository.LessonRepository(database.lessonProgressDao(), application)
     private val mistakeRepo = com.example.data.repository.MistakeRepository(database.mistakeDao(), application)
@@ -222,13 +225,46 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // ── TÍNH NĂNG ĐỘT PHÁ: GIA SƯ AI (GEMINI EXPLAINER) ──
+    // ── TÍNH NĂNG ĐỘT PHÁ: GIA SƯ AI TOÀN DIỆN (MULTI-TURN GEMINI + BÍ KÍP ROOM DB + PLAYGROUND) ──
     var isAskingAi by mutableStateOf(false)
         private set
     var aiExplanation by mutableStateOf<String?>(null)
         private set
+    var lastAiQuestion by mutableStateOf<Question?>(null)
+        private set
+    var lastAiUserAnswer by mutableStateOf("")
+        private set
+    var lastAiLanguage by mutableStateOf("python")
+        private set
+    var aiNoteSavedMessage by mutableStateOf<String?>(null)
+        private set
+
+    // Trạng thái Sân chơi Lập trình (Code Playground Bridge)
+    var playgroundInitialCode by mutableStateOf<String?>(null)
+        private set
+    var playgroundInitialLanguage by mutableStateOf<String?>(null)
+        private set
+
+    // Tab đang chọn trong Trung tâm Ôn tập & Bí kíp (0: Câu hỏi sai, 1: Bí kíp AI)
+    var mistakeBookActiveTab by mutableStateOf(0)
+
+    fun launchPlaygroundWithCode(code: String, language: String) {
+        playgroundInitialCode = code
+        playgroundInitialLanguage = language
+        clearAiExplanation()
+        navigateTo(AppScreen.PLAYGROUND)
+    }
+
+    fun clearPlaygroundInitialData() {
+        playgroundInitialCode = null
+        playgroundInitialLanguage = null
+    }
 
     fun askAiTutor(question: Question, userAnswer: String, language: String) {
+        lastAiQuestion = question
+        lastAiUserAnswer = userAnswer
+        lastAiLanguage = language
+        aiNoteSavedMessage = null
         viewModelScope.launch {
             isAskingAi = true
             aiExplanation = null
@@ -257,9 +293,98 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Hỏi sâu hơn câu hỏi hiện tại (Contextual Multi-turn Follow-up).
+     * Cho phép đào sâu kiến thức hoặc xin thêm ví dụ trực quan.
+     */
+    fun askAiFollowUp(followUpQuestion: String) {
+        val question = lastAiQuestion ?: return
+        viewModelScope.launch {
+            isAskingAi = true
+            aiNoteSavedMessage = null
+            try {
+                val service = com.example.data.api.ApiClient.getService(getApplication())
+                val res = service.explainQuestion(
+                    com.example.data.api.AiExplainRequest(
+                        questionText = question.questionText,
+                        codeSnippet = question.codeSnippet,
+                        userAnswer = lastAiUserAnswer,
+                        correctAnswer = if (question.isTextInput()) question.getCorrectTextAnswer() else question.options.getOrNull(question.correctAnswerIdx) ?: "",
+                        explanation = question.explanation,
+                        language = lastAiLanguage,
+                        followUpQuestion = followUpQuestion
+                    )
+                )
+                if (res.isSuccessful && res.body()?.tutorResponse != null) {
+                    aiExplanation = res.body()!!.tutorResponse
+                } else {
+                    aiExplanation = (aiExplanation ?: "") + "\n\n⚠️ Chưa nhận được câu trả lời cho: \"$followUpQuestion\". Vui lòng thử lại!"
+                }
+            } catch (e: Exception) {
+                aiExplanation = (aiExplanation ?: "") + "\n\n🤖 [Ngoại tuyến] Lỗi khi hỏi thêm: ${e.localizedMessage}"
+            } finally {
+                isAskingAi = false
+            }
+        }
+    }
+
+    /**
+     * Lưu lời giải thích của Gia sư AI vào Room Database (Bí kíp AI) và thưởng +2 XP Tự học.
+     */
+    fun saveCurrentAiNote(customExplanation: String? = null) {
+        val textToSave = customExplanation ?: aiExplanation ?: return
+        val q = lastAiQuestion
+        val qText = q?.questionText ?: "Kiến thức lập trình cốt lõi"
+        val code = q?.codeSnippet ?: ""
+        val lang = lastAiLanguage
+
+        viewModelScope.launch {
+            try {
+                aiNoteDao.insertAiNote(
+                    AiNoteEntity(
+                        questionText = qText,
+                        codeSnippet = code,
+                        language = lang,
+                        explanation = textToSave,
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
+                awardStudyXp(2)
+                aiNoteSavedMessage = "Đã lưu vào Bí kíp AI! (+2 XP Tự học) ⭐"
+            } catch (e: Exception) {
+                aiNoteSavedMessage = "Lỗi khi lưu bí kíp: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    fun deleteAiNote(note: AiNoteEntity) {
+        viewModelScope.launch {
+            aiNoteDao.deleteAiNote(note.id)
+        }
+    }
+
+    fun clearAiNoteSavedMessage() {
+        aiNoteSavedMessage = null
+    }
+
+    fun awardStudyXp(amount: Int = 2) {
+        viewModelScope.launch {
+            val currentProgress = userProgressRepo.getUserProgressDirect() ?: userProgress.value
+            if (currentProgress != null) {
+                userProgressRepo.saveUserProgress(
+                    currentProgress.copy(
+                        xp = currentProgress.xp + amount
+                    ),
+                    authRepo.getCurrentUserId()
+                )
+            }
+        }
+    }
+
     fun clearAiExplanation() {
         aiExplanation = null
         isAskingAi = false
+        aiNoteSavedMessage = null
     }
 
     // ── TÍNH NĂNG ĐỘT PHÁ: TRÌNH THỰC THI CODE TRỰC TUYẾN (CODE RUNNER) ──

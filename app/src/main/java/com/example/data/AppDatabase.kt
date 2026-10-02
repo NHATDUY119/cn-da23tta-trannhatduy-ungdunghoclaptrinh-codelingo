@@ -33,9 +33,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         UserProgress::class,    // Bảng tiến độ người dùng (XP, gems, hearts, streak...)
         LessonProgress::class,  // Bảng trạng thái bài học (đã hoàn thành, điểm...)
-        MistakeEntity::class    // Bảng sổ lỗi (câu hỏi trả lời sai)
+        MistakeEntity::class,   // Bảng sổ lỗi (câu hỏi trả lời sai)
+        AiNoteEntity::class     // Bảng bí kíp cẩm nang do Gia sư AI giải thích
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -44,6 +45,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun userProgressDao(): UserProgressDao     // DAO cho bảng user_progress
     abstract fun lessonProgressDao(): LessonProgressDao // DAO cho bảng lesson_progress
     abstract fun mistakeDao(): MistakeDao               // DAO cho bảng mistakes
+    abstract fun aiNoteDao(): AiNoteDao                 // DAO cho bảng ai_notes
 
     companion object {
         /**
@@ -71,6 +73,24 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * Migration từ Version 3 lên Version 4:
+         * Thêm bảng `ai_notes` để lưu trữ cẩm nang bí kíp do Gia sư AI giải thích
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS ai_notes (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "questionText TEXT NOT NULL, " +
+                    "codeSnippet TEXT NOT NULL, " +
+                    "language TEXT NOT NULL, " +
+                    "explanation TEXT NOT NULL, " +
+                    "timestamp INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /**
          * @Volatile: Đảm bảo giá trị của INSTANCE luôn được đọc từ bộ nhớ chính (main memory),
          * không bị cache lại trong từng thread riêng.
          */
@@ -87,7 +107,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "codelingo_database"
                 )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance

@@ -189,5 +189,15 @@ object CodeHighlighter {
             }
         }
     }
+
+    /**
+     * Trích xuất đoạn mã (code block) đầu tiên trong văn bản markdown (giữa 3 dấu backticks ```).
+     * Phục vụ tính năng nạp thẳng mã nguồn vào Playground để chạy thử nghiệm.
+     */
+    fun extractFirstCodeBlock(rawText: String): String? {
+        val regex = Regex("""```(?:[a-zA-Z0-9_\-+]+)?\s*\n?([\s\S]*?)```""")
+        val match = regex.find(rawText)
+        return match?.groups?.get(1)?.value?.trim()?.takeIf { it.isNotBlank() }
+    }
 }
 

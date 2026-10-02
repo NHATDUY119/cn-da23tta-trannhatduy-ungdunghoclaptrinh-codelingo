@@ -120,6 +120,16 @@ fun PlaygroundScreen(
 
     var showSnippetsBottomSheet by remember { mutableStateOf(false) }
 
+    // Tự động nạp mã nguồn được gửi từ Gia sư AI hoặc Bí kíp ôn tập
+    LaunchedEffect(viewModel.playgroundInitialCode) {
+        viewModel.playgroundInitialCode?.let { initCode ->
+            val initLang = viewModel.playgroundInitialLanguage ?: "Python"
+            selectedLanguage = if (initLang.equals("c", ignoreCase = true)) "C" else "Python"
+            currentCode = initCode
+            viewModel.clearPlaygroundInitialData()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()

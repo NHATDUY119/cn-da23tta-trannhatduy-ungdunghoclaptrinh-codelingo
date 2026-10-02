@@ -153,7 +153,8 @@ data class AiExplainRequest(
     val userAnswer: String = "",
     val correctAnswer: String = "",
     val explanation: String = "",
-    val language: String = "Python"
+    val language: String = "Python",
+    val followUpQuestion: String = ""
 )
 
 @JsonClass(generateAdapter = true)
