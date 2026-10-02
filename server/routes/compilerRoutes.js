@@ -98,7 +98,8 @@ router.post('/run', async (req, res) => {
   }
 
   // 2. Fallback: Nếu Wandbox bận, sử dụng Gemini AI Code Interpreter để phân tích và thực thi kết quả
-  const apiKey = process.env.GEMINI_API_KEY;
+  const DEFAULT_GEMINI_KEY = 'AQ.Ab8RN6JY2V2eAISW8iuZmXS18Hkbxj-o4o5DYLU6_XSsY0LOGA';
+  const apiKey = process.env.GEMINI_API_KEY || DEFAULT_GEMINI_KEY;
   if (apiKey && apiKey !== 'MY_GEMINI_API_KEY') {
     try {
       const prompt = `

@@ -20,7 +20,8 @@ router.post('/generate-question', verifyToken, requireRole('ADMIN'), async (req,
     return res.status(400).json({ success: false, error: 'Vui lòng nhập chủ đề cần sinh câu hỏi (Ví dụ: Vòng lặp For, Con trỏ)!' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const DEFAULT_GEMINI_KEY = 'AQ.Ab8RN6JY2V2eAISW8iuZmXS18Hkbxj-o4o5DYLU6_XSsY0LOGA';
+  const apiKey = process.env.GEMINI_API_KEY || DEFAULT_GEMINI_KEY;
 
   // Prompt kỹ thuật chuyên sâu (System Prompt Engineering)
   const systemPrompt = `
@@ -168,7 +169,8 @@ router.post('/explain', async (req, res) => {
     return res.status(400).json({ success: false, error: 'Thiếu thông tin câu hỏi!' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const DEFAULT_GEMINI_KEY = 'AQ.Ab8RN6JY2V2eAISW8iuZmXS18Hkbxj-o4o5DYLU6_XSsY0LOGA';
+  const apiKey = process.env.GEMINI_API_KEY || DEFAULT_GEMINI_KEY;
 
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     return res.json({
