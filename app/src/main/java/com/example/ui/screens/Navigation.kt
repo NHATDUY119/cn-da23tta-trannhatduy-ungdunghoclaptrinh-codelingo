@@ -189,7 +189,10 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                     SettingsScreen(viewModel)
                 }
                 composable("playground") {
-                    PlaygroundScreen(viewModel = viewModel, onBack = { viewModel.navigateTo(AppScreen.HOME) })
+                    PlaygroundScreen(
+                        viewModel = viewModel,
+                        onBack = { viewModel.navigateTo(viewModel.playgroundPreviousScreen) }
+                    )
                 }
             }
 

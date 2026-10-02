@@ -244,13 +244,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var playgroundInitialLanguage by mutableStateOf<String?>(null)
         private set
+    var playgroundPreviousScreen by mutableStateOf(AppScreen.HOME)
 
     // Tab đang chọn trong Trung tâm Ôn tập & Bí kíp (0: Câu hỏi sai, 1: Bí kíp AI)
     var mistakeBookActiveTab by mutableStateOf(0)
 
-    fun launchPlaygroundWithCode(code: String, language: String) {
+    fun launchPlaygroundWithCode(code: String, language: String, returnScreen: AppScreen = AppScreen.MISTAKE_BOOK) {
         playgroundInitialCode = code
         playgroundInitialLanguage = language
+        playgroundPreviousScreen = returnScreen
         clearAiExplanation()
         navigateTo(AppScreen.PLAYGROUND)
     }

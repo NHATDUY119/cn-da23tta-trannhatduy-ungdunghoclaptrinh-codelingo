@@ -683,30 +683,30 @@ fun LessonScreen(
                         // ── ACTION BAR: SAO CHÉP & LƯU BÍ KÍP (+2 XP) ──
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             OutlinedButton(
                                 onClick = {
                                     clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(viewModel.aiExplanation ?: ""))
                                     copiedToClipboard = true
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, if (copiedToClipboard) CyberGreen else CyberMuted),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = if (copiedToClipboard) CyberGreen else CyberText
                                 ),
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                modifier = Modifier.weight(1f).height(42.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                             ) {
                                 Icon(
                                     imageVector = if (copiedToClipboard) Icons.Default.Check else Icons.Default.ContentCopy,
                                     contentDescription = "Copy",
                                     modifier = Modifier.size(15.dp)
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = if (copiedToClipboard) "Đã chép" else "Sao chép",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1
                                 )
@@ -719,23 +719,23 @@ fun LessonScreen(
                                         viewModel.saveCurrentAiNote()
                                     }
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, if (isSaved) CyberGreen else CyberYellow),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = if (isSaved) CyberGreen else CyberYellow
                                 ),
-                                modifier = Modifier.weight(1.35f).height(40.dp),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                modifier = Modifier.weight(1.35f).height(42.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                             ) {
                                 Icon(
                                     imageVector = if (isSaved) Icons.Default.Check else Icons.Default.Star,
                                     contentDescription = "Save Note",
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = if (isSaved) "✓ Đã lưu (+2 XP)" else "⭐ Lưu bí kíp (+2 XP)",
-                                    fontSize = 10.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false,
@@ -755,45 +755,6 @@ fun LessonScreen(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                        }
-
-                        // ── INTERACTIVE CODE BRIDGE (CHẠY THỬ TRONG SÂN CHƠI CODE) ──
-                        val extractedCode = remember(viewModel.aiExplanation, currentQuestion) {
-                            CodeHighlighter.extractFirstCodeBlock(viewModel.aiExplanation ?: "")
-                                ?: currentQuestion.codeSnippet.takeIf { it.isNotBlank() }
-                        }
-
-                        if (!extractedCode.isNullOrBlank()) {
-                            Button(
-                                onClick = {
-                                    viewModel.launchPlaygroundWithCode(
-                                        code = extractedCode,
-                                        language = progress.currentLanguage
-                                    )
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary.copy(alpha = 0.2f)),
-                                border = BorderStroke(1.dp, CyberPrimary),
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.PlayArrow,
-                                    contentDescription = "Run Playground",
-                                    tint = CyberPrimary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "▶ SÂN CHƠI LẬP TRÌNH (CHẠY THỬ CODE)",
-                                    color = CyberPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    fontFamily = JetBrainsMonoFont,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                         }
 
                         HorizontalDivider(color = CyberSurfaceLight.copy(alpha = 0.5f), thickness = 1.dp)
