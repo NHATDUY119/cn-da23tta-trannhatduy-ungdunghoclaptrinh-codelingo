@@ -670,16 +670,6 @@ fun LessonScreen(
                                         }
                                     }
                                 } else {
-                                    // Thẻ câu trả lời của Gia sư AI
-                                    val formattedExplanation = remember(msg.content, isDark) {
-                                        CodeHighlighter.formatAiMarkdown(
-                                            rawText = msg.content,
-                                            boldColor = boldColor,
-                                            codeColor = codeColor,
-                                            codeBgColor = codeBgColor
-                                        )
-                                    }
-
                                     Surface(
                                         shape = RoundedCornerShape(16.dp),
                                         color = CyberSurfaceLight.copy(alpha = 0.35f),
@@ -707,13 +697,13 @@ fun LessonScreen(
                                                 )
                                             }
 
-                                            Text(
-                                                text = formattedExplanation,
-                                                color = CyberText,
-                                                fontSize = 13.5.sp,
-                                                lineHeight = 22.sp,
-                                                letterSpacing = 0.15.sp,
-                                                fontFamily = androidx.compose.ui.text.font.FontFamily.Default
+                                            // Hiển thị Markdown chuyên nghiệp với các khối Code Block kiểu Terminal riêng biệt
+                                            AiMarkdownView(
+                                                rawText = msg.content,
+                                                defaultLanguage = progress.currentLanguage,
+                                                boldColor = boldColor,
+                                                codeColor = codeColor,
+                                                codeBgColor = codeBgColor
                                             )
 
                                             // Nút Thử lại trực tiếp nếu gặp Timeout hoặc Lỗi kết nối

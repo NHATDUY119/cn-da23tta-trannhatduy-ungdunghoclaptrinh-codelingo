@@ -517,14 +517,6 @@ fun AiNoteCard(
     val codeColor = if (isDark) CyberPrimary else Color(0xFF0284C7)
     val codeBgColor = if (isDark) CyberSurfaceLight else Color(0xFFE2E8F0)
 
-    val formattedExplanation = remember(note.explanation, isDark) {
-        CodeHighlighter.formatAiMarkdown(
-            rawText = note.explanation,
-            boldColor = boldColor,
-            codeColor = codeColor,
-            codeBgColor = codeBgColor
-        )
-    }
 
     val formattedTime = remember(note.timestamp) {
         try {
@@ -624,13 +616,13 @@ fun AiNoteCard(
                 TerminalCodeBlock(code = note.codeSnippet, language = note.language)
             }
 
-            // Nội dung giải thích từ Gia sư AI
-            Text(
-                text = formattedExplanation,
-                color = CyberText,
-                fontSize = 13.sp,
-                lineHeight = 20.sp,
-                letterSpacing = 0.15.sp
+            // Nội dung giải thích từ Gia sư AI (Hỗ trợ hiển thị Code Block chuyên nghiệp)
+            AiMarkdownView(
+                rawText = note.explanation,
+                defaultLanguage = note.language,
+                boldColor = boldColor,
+                codeColor = codeColor,
+                codeBgColor = codeBgColor
             )
 
             HorizontalDivider(color = CyberSurfaceLight.copy(alpha = 0.5f), thickness = 0.8.dp)
