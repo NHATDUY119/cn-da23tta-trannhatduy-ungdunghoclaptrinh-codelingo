@@ -73,13 +73,12 @@ Lưu ý:
     });
   }
 
-  // Danh sách các model Gemini ưu tiên tối đa tốc độ (Đo đạc thực tế: 1.4s - 2.5s, tránh dính 503)
+  // Danh sách các model Flash Lite có hạn mức cao 500 requests/ngày (RPD = 500) và tốc độ ~1.4s
   const CANDIDATE_MODELS = [
-    'gemini-flash-lite-latest',
     'gemini-3.5-flash-lite',
-    'gemini-3.5-flash',
-    'gemini-3.8-flash',
-    'gemini-3.7-flash'
+    'gemini-3.1-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-2.5-flash-lite'
   ];
 
   let rawText = null;
@@ -213,13 +212,12 @@ ${userAnswer ? `- Nếu học viên chọn sai, giải thích nhẹ nhàng vì s
 - Trình bày ngắn gọn từ 3 đến 5 đoạn văn, dùng gạch đầu dòng rõ ràng.
 `;
 
-  // Danh sách các model Gemini ưu tiên tối đa tốc độ (Đo đạc thực tế: 1.4s - 2.5s, không dính 503)
+  // Danh sách các model Flash Lite có hạn mức cao 500 requests/ngày (RPD = 500) và tốc độ ~1.4s
   const CANDIDATE_MODELS = [
-    'gemini-flash-lite-latest',
     'gemini-3.5-flash-lite',
-    'gemini-3.5-flash',
-    'gemini-3.8-flash',
-    'gemini-3.7-flash'
+    'gemini-3.1-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-2.5-flash-lite'
   ];
 
   let tutorResponse = null;
