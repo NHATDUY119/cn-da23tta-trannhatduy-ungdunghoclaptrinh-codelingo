@@ -3,6 +3,7 @@ package com.example.viewmodel
 import android.app.Application
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -225,11 +226,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // ── TÍNH NĂNG ĐỘT PHÁ: GIA SƯ AI TOÀN DIỆN (MULTI-TURN GEMINI + BÍ KÍP ROOM DB + PLAYGROUND) ──
+    // ── TÍNH NĂNG ĐỘT PHÁ: GIA SƯ AI TOÀN DIỆN (MULTI-TURN CHAT THREAD + BÍ KÍP ROOM DB) ──
     var isAskingAi by mutableStateOf(false)
+        private set
+    var isAskingFollowUp by mutableStateOf(false)
         private set
     var aiExplanation by mutableStateOf<String?>(null)
         private set
+    val aiChatHistory = mutableStateListOf<AiChatMessage>()
     var lastAiQuestion by mutableStateOf<Question?>(null)
         private set
     var lastAiUserAnswer by mutableStateOf("")
@@ -267,8 +271,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         lastAiUserAnswer = userAnswer
         lastAiLanguage = language
         aiNoteSavedMessage = null
+        aiChatHistory.clear()
         viewModelScope.launch {
             isAskingAi = true
+            isAskingFollowUp = false
             aiExplanation = null
             try {
                 val service = com.example.data.api.ApiClient.getService(getApplication())
@@ -282,13 +288,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         language = language
                     )
                 )
-                if (res.isSuccessful && res.body()?.tutorResponse != null) {
-                    aiExplanation = res.body()!!.tutorResponse
+                val resp = res.body()?.tutorResponse
+                if (res.isSuccessful && !resp.isNullOrBlank()) {
+                    aiExplanation = resp
+                    aiChatHistory.add(AiChatMessage(sender = "AI", content = resp))
                 } else {
-                    aiExplanation = question.explanation.ifBlank { "Không thể kết nối Trợ lý AI. Vui lòng thử lại sau!" }
+                    val fallback = question.explanation.ifBlank { "Không thể kết nối Trợ lý AI. Vui lòng thử lại sau!" }
+                    aiExplanation = fallback
+                    aiChatHistory.add(AiChatMessage(sender = "AI", content = fallback))
                 }
             } catch (e: Exception) {
-                aiExplanation = "🤖 [Chế độ ngoại tuyến]\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
+                val errFallback = "🤖 [Chế độ ngoại tuyến]\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
+                aiExplanation = errFallback
+                aiChatHistory.add(AiChatMessage(sender = "AI", content = errFallback))
             } finally {
                 isAskingAi = false
             }
@@ -297,13 +309,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Hỏi sâu hơn câu hỏi hiện tại (Contextual Multi-turn Follow-up).
-     * Cho phép đào sâu kiến thức hoặc xin thêm ví dụ trực quan.
+     * Lưu câu hỏi vào lịch sử chat và hiển thị tiếp nối mà không làm mất câu trả lời trước đó.
      */
     fun askAiFollowUp(followUpQuestion: String) {
         val question = lastAiQuestion ?: return
+        val trimmed = followUpQuestion.trim()
+        if (trimmed.isBlank()) return
+
+        // Thêm ngay câu hỏi của học viên vào luồng chat
+        aiChatHistory.add(AiChatMessage(sender = "USER", content = trimmed))
+        aiNoteSavedMessage = null
+
         viewModelScope.launch {
-            isAskingAi = true
-            aiNoteSavedMessage = null
+            isAskingFollowUp = true
             try {
                 val service = com.example.data.api.ApiClient.getService(getApplication())
                 val res = service.explainQuestion(
@@ -314,27 +332,41 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         correctAnswer = if (question.isTextInput()) question.getCorrectTextAnswer() else question.options.getOrNull(question.correctAnswerIdx) ?: "",
                         explanation = question.explanation,
                         language = lastAiLanguage,
-                        followUpQuestion = followUpQuestion
+                        followUpQuestion = trimmed
                     )
                 )
-                if (res.isSuccessful && res.body()?.tutorResponse != null) {
-                    aiExplanation = res.body()!!.tutorResponse
+                val resp = res.body()?.tutorResponse
+                if (res.isSuccessful && !resp.isNullOrBlank()) {
+                    aiChatHistory.add(AiChatMessage(sender = "AI", content = resp))
+                    aiExplanation = aiChatHistory.joinToString("\n\n---\n\n") {
+                        if (it.sender == "USER") "💬 **Bạn hỏi:** ${it.content}" else it.content
+                    }
                 } else {
-                    aiExplanation = (aiExplanation ?: "") + "\n\n⚠️ Chưa nhận được câu trả lời cho: \"$followUpQuestion\". Vui lòng thử lại!"
+                    val errMsg = "⚠️ Chưa nhận được câu trả lời cho thắc mắc này. Vui lòng thử lại sau!"
+                    aiChatHistory.add(AiChatMessage(sender = "AI", content = errMsg))
                 }
             } catch (e: Exception) {
-                aiExplanation = (aiExplanation ?: "") + "\n\n🤖 [Ngoại tuyến] Lỗi khi hỏi thêm: ${e.localizedMessage}"
+                val netErr = "🤖 [Ngoại tuyến] Lỗi khi kết nối để trả lời thêm: ${e.localizedMessage}"
+                aiChatHistory.add(AiChatMessage(sender = "AI", content = netErr))
             } finally {
-                isAskingAi = false
+                isAskingFollowUp = false
             }
         }
     }
 
     /**
-     * Lưu lời giải thích của Gia sư AI vào Room Database (Bí kíp AI) và thưởng +2 XP Tự học.
+     * Lưu toàn bộ chuỗi hội thoại của Gia sư AI vào Room Database (Bí kíp AI) và thưởng +2 XP Tự học.
      */
     fun saveCurrentAiNote(customExplanation: String? = null) {
-        val textToSave = customExplanation ?: aiExplanation ?: return
+        val textToSave = customExplanation ?: if (aiChatHistory.isNotEmpty()) {
+            aiChatHistory.joinToString("\n\n---\n\n") { msg ->
+                if (msg.sender == "USER") "❓ **Học viên hỏi thêm:** ${msg.content}"
+                else msg.content
+            }
+        } else {
+            aiExplanation
+        } ?: return
+
         val q = lastAiQuestion
         val qText = q?.questionText ?: "Kiến thức lập trình cốt lõi"
         val code = q?.codeSnippet ?: ""
@@ -385,7 +417,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearAiExplanation() {
         aiExplanation = null
+        aiChatHistory.clear()
         isAskingAi = false
+        isAskingFollowUp = false
         aiNoteSavedMessage = null
     }
 

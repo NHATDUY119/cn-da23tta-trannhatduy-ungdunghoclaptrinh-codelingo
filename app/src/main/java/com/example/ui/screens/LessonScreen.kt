@@ -554,12 +554,17 @@ fun LessonScreen(
         }
     }
 
-    // ── DIALOG GIA SƯ AI (GEMINI EXPLAINER TOÀN DIỆN) ──
-    if (viewModel.isAskingAi || viewModel.aiExplanation != null) {
+    // ── DIALOG GIA SƯ AI (GEMINI EXPLAINER TOÀN DIỆN - CHUỖI HỘI THOẠI) ──
+    if (viewModel.isAskingAi || viewModel.aiChatHistory.isNotEmpty() || viewModel.aiExplanation != null) {
         var followUpInputText by remember { mutableStateOf("") }
         var copiedToClipboard by remember { mutableStateOf(false) }
         val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
-        val dialogScrollState = rememberScrollState()
+        val chatScrollState = rememberScrollState()
+
+        // Tự động cuộn xuống tin nhắn mới nhất khi có câu hỏi/câu trả lời mới
+        LaunchedEffect(viewModel.aiChatHistory.size, viewModel.isAskingFollowUp) {
+            chatScrollState.animateScrollTo(chatScrollState.maxValue)
+        }
 
         androidx.compose.ui.window.Dialog(
             onDismissRequest = { viewModel.clearAiExplanation() },
@@ -577,8 +582,7 @@ fun LessonScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(18.dp)
-                        .verticalScroll(dialogScrollState),
+                        .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // Header Dialog
@@ -599,7 +603,7 @@ fun LessonScreen(
                                     fontFamily = JetBrainsMonoFont
                                 )
                                 Text(
-                                    text = "Trợ lý học lập trình thông minh 24/7",
+                                    text = "Hội thoại giải đáp & đào sâu tư duy 24/7",
                                     color = CyberMuted,
                                     fontSize = 10.sp
                                 )
@@ -615,68 +619,134 @@ fun LessonScreen(
 
                     HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
 
-                    if (viewModel.isAskingAi) {
+                    if (viewModel.isAskingAi && viewModel.aiChatHistory.isEmpty()) {
+                        // Lần đầu tiên truy vấn AI
                         RunningMascotLoader(
                             text = "LingoBot đang tăng tốc truy vấn Gia sư AI...",
                             subText = "Google Gemini AI đang suy luận và phân tích sâu cú pháp bài tập cho bạn..."
                         )
-                    } else if (viewModel.aiExplanation != null) {
+                    } else {
                         val isDark = CyberBlack == Color(0xFF0A0B0D)
                         val boldColor = if (isDark) CyberYellow else Color(0xFF4338CA)
                         val codeColor = if (isDark) CyberPrimary else Color(0xFF0284C7)
                         val codeBgColor = if (isDark) CyberSurfaceLight else Color(0xFFE2E8F0)
 
-                        val formattedExplanation = remember(viewModel.aiExplanation, isDark) {
-                            CodeHighlighter.formatAiMarkdown(
-                                rawText = viewModel.aiExplanation ?: "",
-                                boldColor = boldColor,
-                                codeColor = codeColor,
-                                codeBgColor = codeBgColor
-                            )
-                        }
-
-                        // Lời giải thích chính từ AI (có thể cuộn độc lập)
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = CyberSurfaceLight.copy(alpha = 0.35f),
-                            border = BorderStroke(1.dp, CyberSurfaceLight),
+                        // ── VÙNG HIỂN THỊ CHUỖI HỘI THOẠI (BẢO TOÀN LỊCH SỬ HỎI ĐÁP) ──
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 120.dp, max = 300.dp)
+                                .weight(1f, fill = false)
+                                .heightIn(min = 120.dp, max = 340.dp)
+                                .verticalScroll(chatScrollState),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .padding(14.dp)
-                                    .verticalScroll(rememberScrollState())
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(bottom = 8.dp)
-                                ) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.mascot_thinking),
-                                        contentDescription = "Mascot Tutor",
-                                        modifier = Modifier.size(24.dp),
-                                        contentScale = ContentScale.Fit
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "LỜI KHUYÊN & PHÂN TÍCH TƯ DUY",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = JetBrainsMonoFont,
-                                        color = boldColor
-                                    )
-                                }
+                            viewModel.aiChatHistory.forEachIndexed { index, msg ->
+                                if (msg.sender == "USER") {
+                                    // Bong bóng câu hỏi của người học (Căn phải)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(topStart = 14.dp, topEnd = 4.dp, bottomStart = 14.dp, bottomEnd = 14.dp),
+                                            color = CyberPrimary.copy(alpha = 0.2f),
+                                            border = BorderStroke(1.dp, CyberPrimary),
+                                            modifier = Modifier.fillMaxWidth(0.9f)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text("💬", fontSize = 13.sp)
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = msg.content,
+                                                    color = CyberPrimary,
+                                                    fontSize = 12.5.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    lineHeight = 18.sp
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    // Thẻ câu trả lời của Gia sư AI
+                                    val formattedExplanation = remember(msg.content, isDark) {
+                                        CodeHighlighter.formatAiMarkdown(
+                                            rawText = msg.content,
+                                            boldColor = boldColor,
+                                            codeColor = codeColor,
+                                            codeBgColor = codeBgColor
+                                        )
+                                    }
 
-                                Text(
-                                    text = formattedExplanation,
-                                    color = CyberText,
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 22.sp,
-                                    letterSpacing = 0.15.sp,
-                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Default
-                                )
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = CyberSurfaceLight.copy(alpha = 0.35f),
+                                        border = BorderStroke(1.dp, CyberSurfaceLight),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(14.dp)) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.padding(bottom = 8.dp)
+                                            ) {
+                                                Image(
+                                                    painter = painterResource(id = R.drawable.mascot_thinking),
+                                                    contentDescription = "Mascot Tutor",
+                                                    modifier = Modifier.size(24.dp),
+                                                    contentScale = ContentScale.Fit
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text(
+                                                    text = if (index == 0) "LỜI KHUYÊN & PHÂN TÍCH TƯ DUY" else "GIẢI ĐÁP TIẾP NỐI CỦA GIA SƯ AI",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = JetBrainsMonoFont,
+                                                    color = boldColor
+                                                )
+                                            }
+
+                                            Text(
+                                                text = formattedExplanation,
+                                                color = CyberText,
+                                                fontSize = 13.5.sp,
+                                                lineHeight = 22.sp,
+                                                letterSpacing = 0.15.sp,
+                                                fontFamily = androidx.compose.ui.text.font.FontFamily.Default
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Đang chờ Gia sư AI trả lời câu hỏi tiếp theo
+                            if (viewModel.isAskingFollowUp) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = CyberYellow.copy(alpha = 0.12f),
+                                    border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.4f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = CyberYellow
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Text(
+                                            text = "Gia sư AI đang viết câu trả lời cho bạn...",
+                                            color = CyberYellow,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            fontFamily = JetBrainsMonoFont
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -687,7 +757,10 @@ fun LessonScreen(
                         ) {
                             OutlinedButton(
                                 onClick = {
-                                    clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(viewModel.aiExplanation ?: ""))
+                                    val fullCopyText = viewModel.aiChatHistory.joinToString("\n\n---\n\n") { msg ->
+                                        if (msg.sender == "USER") "💬 Học viên hỏi: ${msg.content}" else msg.content
+                                    }.ifBlank { viewModel.aiExplanation ?: "" }
+                                    clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(fullCopyText))
                                     copiedToClipboard = true
                                 },
                                 shape = RoundedCornerShape(12.dp),

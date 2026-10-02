@@ -213,3 +213,15 @@ data class UserCompetency(
     val suggestion: String = "Hãy hoàn thành thêm các bài học để tăng cường toàn bộ kỹ năng!"
 )
 
+/**
+ * [AiChatMessage] - Đại diện cho một lượt tin nhắn trong chuỗi hội thoại với Gia sư AI.
+ * @param sender "AI" (phản hồi của Gia sư) hoặc "USER" (câu hỏi đào sâu của học viên)
+ * @param content Nội dung tin nhắn
+ * @param timestamp Thời điểm gửi
+ */
+data class AiChatMessage(
+    val sender: String,
+    val content: String,
+    val timestamp: Long = System.currentTimeMillis()
+)
+
