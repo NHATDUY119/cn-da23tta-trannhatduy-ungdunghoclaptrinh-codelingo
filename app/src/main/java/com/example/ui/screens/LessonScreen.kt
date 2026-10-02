@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontFamily
 import com.example.ui.theme.JetBrainsMonoFont
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalFocusManager
@@ -634,14 +635,20 @@ fun LessonScreen(
                             )
                         }
 
-                        // Lời giải thích chính từ AI
+                        // Lời giải thích chính từ AI (có thể cuộn độc lập)
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = CyberSurfaceLight.copy(alpha = 0.35f),
                             border = BorderStroke(1.dp, CyberSurfaceLight),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 120.dp, max = 300.dp)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
+                            Column(
+                                modifier = Modifier
+                                    .padding(14.dp)
+                                    .verticalScroll(rememberScrollState())
+                            ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.padding(bottom = 8.dp)
@@ -666,7 +673,7 @@ fun LessonScreen(
                                     text = formattedExplanation,
                                     color = CyberText,
                                     fontSize = 13.5.sp,
-                                    lineHeight = 21.sp,
+                                    lineHeight = 22.sp,
                                     letterSpacing = 0.15.sp,
                                     fontFamily = androidx.compose.ui.text.font.FontFamily.Default
                                 )
@@ -688,7 +695,7 @@ fun LessonScreen(
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = if (copiedToClipboard) CyberGreen else CyberText
                                 ),
-                                modifier = Modifier.weight(1f).height(38.dp),
+                                modifier = Modifier.weight(1f).height(40.dp),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                             ) {
                                 Icon(
@@ -700,7 +707,8 @@ fun LessonScreen(
                                 Text(
                                     text = if (copiedToClipboard) "Đã chép" else "Sao chép",
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
                                 )
                             }
 
@@ -716,7 +724,7 @@ fun LessonScreen(
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = if (isSaved) CyberGreen else CyberYellow
                                 ),
-                                modifier = Modifier.weight(1.3f).height(38.dp),
+                                modifier = Modifier.weight(1.35f).height(40.dp),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                             ) {
                                 Icon(
@@ -726,9 +734,12 @@ fun LessonScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = if (isSaved) "Đã lưu (+2 XP)" else "⭐ Lưu bí kíp (+2 XP)",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    text = if (isSaved) "✓ Đã lưu (+2 XP)" else "⭐ Lưu bí kíp (+2 XP)",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -763,21 +774,24 @@ fun LessonScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary.copy(alpha = 0.2f)),
                                 border = BorderStroke(1.dp, CyberPrimary),
                                 shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth().height(40.dp)
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.PlayArrow,
                                     contentDescription = "Run Playground",
                                     tint = CyberPrimary,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "▶️ CHẠY THỬ TRONG SÂN CHƠI CODE",
+                                    text = "▶ SÂN CHƠI LẬP TRÌNH (CHẠY THỬ CODE)",
                                     color = CyberPrimary,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.5.sp,
-                                    fontFamily = JetBrainsMonoFont
+                                    fontSize = 11.sp,
+                                    fontFamily = JetBrainsMonoFont,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -832,7 +846,7 @@ fun LessonScreen(
                                 value = followUpInputText,
                                 onValueChange = { followUpInputText = it },
                                 placeholder = {
-                                    Text("Bạn chưa rõ điểm nào? Gõ vào đây...", fontSize = 11.5.sp, color = CyberMuted)
+                                    Text("Bạn chưa rõ điểm nào? Gõ vào đây...", fontSize = 11.sp, color = CyberMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 },
                                 trailingIcon = {
                                     IconButton(

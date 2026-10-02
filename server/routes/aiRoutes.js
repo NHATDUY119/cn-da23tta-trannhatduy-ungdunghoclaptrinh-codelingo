@@ -96,10 +96,14 @@ Lưu ý:
           ],
           generationConfig: {
             temperature: 0.7,
-            responseMimeType: 'application/json'
+            maxOutputTokens: 4000,
+            responseMimeType: 'application/json',
+            thinkingConfig: {
+              thinkingBudget: 0
+            }
           }
         }),
-        signal: AbortSignal.timeout(12000)
+        signal: AbortSignal.timeout(15000)
       });
 
       const data = await response.json();
@@ -110,7 +114,9 @@ Lưu ý:
         continue;
       }
 
-      rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const textList = parts.filter(p => p.text && !p.thought).map(p => p.text);
+      rawText = textList.join('\n').trim();
       if (rawText) {
         console.log(`[Gemini Success] Đã sinh đề thành công qua model: ${model}`);
         break;
@@ -231,10 +237,13 @@ ${userAnswer ? `- Nếu học viên chọn sai, giải thích nhẹ nhàng vì s
           ],
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 800
+            maxOutputTokens: 4000,
+            thinkingConfig: {
+              thinkingBudget: 0
+            }
           }
         }),
-        signal: AbortSignal.timeout(12000)
+        signal: AbortSignal.timeout(15000)
       });
 
       const data = await response.json();
@@ -243,7 +252,9 @@ ${userAnswer ? `- Nếu học viên chọn sai, giải thích nhẹ nhàng vì s
         continue;
       }
 
-      tutorResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const textList = parts.filter(p => p.text && !p.thought).map(p => p.text);
+      tutorResponse = textList.join('\n').trim();
       if (tutorResponse) {
         console.log(`[Gemini Explain Success] Đã giải thích thành công qua model: ${model}`);
         break;
