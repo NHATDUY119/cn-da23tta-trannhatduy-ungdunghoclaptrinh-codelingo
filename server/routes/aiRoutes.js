@@ -189,14 +189,14 @@ Học viên vừa gửi thêm câu hỏi đào sâu hoặc yêu cầu làm rõ:
 "${followUpQuestion}"
 
 Yêu cầu phản hồi:
-- Viết 100% bằng tiếng Việt với phong cách thân thiện, khích lệ và chuẩn mực sư phạm.
+- Viết 100% bằng tiếng Việt ngắn gọn, súc tích, đi thẳng vào câu hỏi của học viên (TUYỆT ĐỐI KHÔNG chào hỏi dài dòng).
 - Trả lời trực tiếp và rõ ràng câu hỏi trên của học viên.
 - BẮT BUỘC cung cấp một đoạn mã ví dụ ngắn gọn, chuẩn cú pháp ${language}.
-- Đưa ra 1 mẹo thực chiến (Pro Tip) dễ nhớ.
+- Đưa ra 1 mẹo thực chiến (Pro Tip) ngắn 1 dòng.
 - Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
 ` : `
 Bạn là một Gia sư lập trình AI thông minh, tận tâm của ứng dụng CodeLingo.
-Một học viên vừa làm câu hỏi sau về ngôn ngữ ${language} và cần bạn giải thích chi tiết:
+Một học viên vừa làm câu hỏi sau về ngôn ngữ ${language} và cần bạn giải thích:
 
 - Câu hỏi: ${questionText}
 ${codeSnippet ? `- Đoạn mã nguồn liên quan:\n${codeSnippet}` : ''}
@@ -205,11 +205,13 @@ ${userAnswer ? `- Đáp án học viên chọn (hoặc đã gõ): ${userAnswer}`
 - Gợi ý sẵn có: ${explanation}
 
 Yêu cầu phản hồi:
-- Viết 100% bằng tiếng Việt với phong cách thân thiện, truyền cảm hứng và đậm chất công nghệ (Cyberpunk Mentor).
-- Giải thích rõ tại sao đáp án đúng lại chính xác theo quy chuẩn của ${language}.
-${userAnswer ? `- Nếu học viên chọn sai, giải thích nhẹ nhàng vì sao lựa chọn đó chưa đúng và cách khắc phục.` : ''}
-- Đưa ra 1 mẹo lập trình (Pro Tip) ngắn gọn dễ nhớ.
-- Trình bày ngắn gọn từ 3 đến 5 đoạn văn, dùng gạch đầu dòng rõ ràng.
+- Viết 100% bằng tiếng Việt với phong cách sư phạm hiện đại, ngắn gọn, súc tích và ĐI THẲNG VÀO TRỌNG TÂM.
+- TUYỆT ĐỐI KHÔNG mở đầu bằng các câu chào dài dòng, hoa mỹ (KHÔNG viết "Chào hacker tương lai...", "Chào mừng bạn đến với thế giới cyberpunk...").
+- Mở đầu ngay bằng một câu ngắn gọn khẳng định và giải thích tại sao đáp án "${correctAnswer}" là chính xác trong ${language}.
+${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" của học viên chưa đúng và cách khắc phục.` : '- Nhắc nhở ngắn về lỗi sai phổ biến mà người mới học hay mắc phải ở câu này.'}
+- Cung cấp một đoạn mã ví dụ minh họa ngắn gọn, chuẩn cú pháp ${language}.
+- Đưa ra 1 mẹo lập trình (Pro Tip) ngắn gọn dễ nhớ trong 1 dòng.
+- Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
 `;
 
   // Danh sách các model Flash Lite có hạn mức cao 500 requests/ngày (RPD = 500) và tốc độ ~1.4s
