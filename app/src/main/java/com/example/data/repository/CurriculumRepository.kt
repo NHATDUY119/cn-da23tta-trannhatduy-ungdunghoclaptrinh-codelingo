@@ -71,6 +71,23 @@ class CurriculumRepository(
         prefs.edit().putInt("version_$langKey", version).apply()
     }
 
+    /** Xóa cache giáo trình cục bộ để buộc app nạp lại bản mới nhất */
+    fun clearCache(language: String? = null) {
+        try {
+            if (language != null) {
+                val langKey = language.lowercase().trim()
+                getCacheFile(langKey).delete()
+                prefs.edit().remove("version_$langKey").apply()
+            } else {
+                cacheDir.deleteRecursively()
+                prefs.edit().clear().apply()
+            }
+            Log.d(tag, "Đã xóa sạch cache giáo trình thành công!")
+        } catch (e: Exception) {
+            Log.w(tag, "Lỗi khi xóa cache giáo trình: ${e.localizedMessage}")
+        }
+    }
+
     /**
      * Nạp danh sách chương theo kiến trúc 3 tầng:
      * 1. Đọc từ file cache local (`filesDir/curriculum/{lang}_cache.json`).

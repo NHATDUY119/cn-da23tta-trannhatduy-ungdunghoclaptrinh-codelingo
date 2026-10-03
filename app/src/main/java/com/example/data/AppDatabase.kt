@@ -36,7 +36,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MistakeEntity::class,   // Bảng sổ lỗi (câu hỏi trả lời sai)
         AiNoteEntity::class     // Bảng bí kíp cẩm nang do Gia sư AI giải thích
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -91,6 +91,16 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
+         * Migration từ Version 4 lên Version 5:
+         * Thêm cột `userId` vào bảng `ai_notes` để cô lập danh sách bí kíp AI theo từng tài khoản
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE ai_notes ADD COLUMN userId TEXT NOT NULL DEFAULT 'guest_local'")
+            }
+        }
+
+        /**
          * @Volatile: Đảm bảo giá trị của INSTANCE luôn được đọc từ bộ nhớ chính (main memory),
          * không bị cache lại trong từng thread riêng.
          */
@@ -107,7 +117,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "codelingo_database"
                 )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance

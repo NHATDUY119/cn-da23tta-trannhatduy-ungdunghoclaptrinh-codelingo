@@ -121,5 +121,107 @@ object SoundPlayer {
             }
         }
     }
+
+    /**
+     * Phát âm thanh khi chém đòn Refactor Slash hoặc tấn công vật lý.
+     */
+    fun playBossSlash() {
+        CoroutineScope(Dispatchers.IO).launch {
+            if (!isSoundEnabled) return@launch
+            try {
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_8, 60)
+                delay(50)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_B, 100)
+            } catch (e: Exception) {
+                Log.e("SoundPlayer", "Error playing slash sound", e)
+            }
+        }
+    }
+
+    /**
+     * Phát âm thanh Boss bị trúng đòn đau.
+     */
+    fun playBossHurt() {
+        CoroutineScope(Dispatchers.IO).launch {
+            if (!isSoundEnabled) return@launch
+            try {
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_4, 80)
+                delay(60)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_1, 140)
+            } catch (e: Exception) {
+                Log.e("SoundPlayer", "Error playing boss hurt sound", e)
+            }
+        }
+    }
+
+    /**
+     * Phát âm thanh khi kích hoạt Khiên Try-Catch Shield phòng thủ.
+     */
+    fun playShield() {
+        CoroutineScope(Dispatchers.IO).launch {
+            if (!isSoundEnabled) return@launch
+            try {
+                toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 80)
+                delay(70)
+                toneGenerator?.startTone(ToneGenerator.TONE_PROP_ACK, 120)
+            } catch (e: Exception) {
+                Log.e("SoundPlayer", "Error playing shield sound", e)
+            }
+        }
+    }
+
+    /**
+     * Phát âm thanh Đòn tất sát Kill -9 Ultimate Terminal bùng nổ sấm sét.
+     */
+    fun playUltimate() {
+        CoroutineScope(Dispatchers.IO).launch {
+            if (!isSoundEnabled) return@launch
+            try {
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_C, 80)
+                delay(70)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_D, 100)
+                delay(90)
+                toneGenerator?.startTone(ToneGenerator.TONE_CDMA_HIGH_L, 250)
+            } catch (e: Exception) {
+                Log.e("SoundPlayer", "Error playing ultimate sound", e)
+            }
+        }
+    }
+
+    /**
+     * Phát âm thanh Hồi máu Hot-reload Potion.
+     */
+    fun playHeal() {
+        CoroutineScope(Dispatchers.IO).launch {
+            if (!isSoundEnabled) return@launch
+            try {
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_2, 70)
+                delay(70)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_5, 90)
+                delay(80)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_8, 120)
+            } catch (e: Exception) {
+                Log.e("SoundPlayer", "Error playing heal sound", e)
+            }
+        }
+    }
+
+    /**
+     * Phát âm thanh khi Thất bại (Hero ngã xuống, Game Over).
+     */
+    fun playDefeat() {
+        CoroutineScope(Dispatchers.IO).launch {
+            if (!isSoundEnabled) return@launch
+            try {
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_9, 120)
+                delay(130)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_6, 150)
+                delay(150)
+                toneGenerator?.startTone(ToneGenerator.TONE_DTMF_3, 300)
+            } catch (e: Exception) {
+                Log.e("SoundPlayer", "Error playing defeat sound", e)
+            }
+        }
+    }
 }
 

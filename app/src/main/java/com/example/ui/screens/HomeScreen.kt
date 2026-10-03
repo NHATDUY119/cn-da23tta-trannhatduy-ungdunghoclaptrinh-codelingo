@@ -73,6 +73,7 @@ fun HomeScreen(
     val dynamicChapters by viewModel.currentChapters.collectAsState()
     val chapters = if (dynamicChapters.isNotEmpty()) dynamicChapters else remember(language) { LessonData.getChapters(language) }
     val curriculumVersion = viewModel.currentCurriculumVersion
+    var selectedTheoryChapter by remember { mutableStateOf<Chapter?>(null) }
 
     // ── LOGIC MỞ KHÓA BÀI HỌC ──
     // Duyệt tuần tự qua từng chapter và lesson:
@@ -259,12 +260,95 @@ fun HomeScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
-
                     Icon(
                         imageVector = Icons.Default.ArrowForwardIos,
                         contentDescription = "Mở",
                         tint = CyberSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
+
+        // ── BANNER MINIGAME RPG: DIỆT TRÙM BUG MONSTER ──
+        item {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { viewModel.navigateTo(AppScreen.BOSS_BATTLE) }
+                    .neonGlow(CyberAccent.copy(alpha = 0.25f), radius = 12.dp, shape = RoundedCornerShape(16.dp)),
+                shape = RoundedCornerShape(16.dp),
+                color = CyberSurface,
+                border = BorderStroke(1.2.dp, Brush.horizontalGradient(listOf(CyberAccent, CyberPink, CyberPrimary)))
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Avatar Boss & Hero thu nhỏ
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(CyberBlack)
+                            .border(1.5.dp, CyberAccent, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.boss_syntax_goblin),
+                            contentDescription = "Boss Bug Monster",
+                            modifier = Modifier.size(50.dp),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "DIỆT TRÙM BUG MONSTER",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = JetBrainsMonoFont,
+                                color = CyberAccent,
+                                letterSpacing = 0.5.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = CyberPink.copy(alpha = 0.25f),
+                                border = BorderStroke(1.dp, CyberPink.copy(alpha = 0.6f))
+                            ) {
+                                Text(
+                                    text = "BOSS RPG",
+                                    fontSize = 8.sp,
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CyberPink,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Khiêu chiến 4 Đại Trùm Lỗi Code • Đoạt Cyber Gems 💎 & Danh Hiệu!",
+                            fontSize = 11.sp,
+                            color = CyberText.copy(alpha = 0.85f),
+                            lineHeight = 15.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Icon(
+                        imageVector = Icons.Default.ArrowForwardIos,
+                        contentDescription = "Mở Boss Arena",
+                        tint = CyberAccent,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -282,7 +366,8 @@ fun HomeScreen(
                 onLessonSelect = { lesson ->
                     // Gọi ViewModel để bắt đầu bài học → chuyển sang LessonScreen
                     viewModel.startLesson(chapter, lesson)
-                }
+                },
+                onOpenTheory = { selectedTheoryChapter = it }
             )
         }
 
@@ -290,6 +375,20 @@ fun HomeScreen(
         item {
             Spacer(modifier = Modifier.height(80.dp))
         }
+    }
+
+    // ── BOTTOM SHEET CẨM NANG LÝ THUYẾT CHƯƠNG ──
+    selectedTheoryChapter?.let { chapter ->
+        ChapterTheoryBottomSheet(
+            chapter = chapter,
+            onDismiss = { selectedTheoryChapter = null },
+            onStartFirstLesson = {
+                val firstLesson = chapter.lessons.firstOrNull()
+                if (firstLesson != null && unlockedLessonIds.contains(firstLesson.id)) {
+                    viewModel.startLesson(chapter, firstLesson)
+                }
+            }
+        )
     }
 }
 
@@ -310,7 +409,8 @@ fun ChapterSkillNode(
     chapter: Chapter,
     completedLessons: List<LessonProgress>,
     unlockedLessonIds: Set<String>,
-    onLessonSelect: (Lesson) -> Unit
+    onLessonSelect: (Lesson) -> Unit,
+    onOpenTheory: (Chapter) -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -352,7 +452,7 @@ fun ChapterSkillNode(
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = chapter.title,
                     color = CyberText,
@@ -364,6 +464,41 @@ fun ChapterSkillNode(
                     color = CyberMuted,
                     fontSize = 11.sp
                 )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Nút mở cẩm nang tài liệu lý thuyết của chương
+            Surface(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable {
+                        SoundPlayer.playClick()
+                        onOpenTheory(chapter)
+                    },
+                shape = RoundedCornerShape(20.dp),
+                color = CyberPrimary.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.5f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MenuBook,
+                        contentDescription = "Cẩm nang lý thuyết",
+                        tint = CyberPrimary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "LÝ THUYẾT",
+                        color = CyberPrimary,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = JetBrainsMonoFont
+                    )
+                }
             }
         }
 

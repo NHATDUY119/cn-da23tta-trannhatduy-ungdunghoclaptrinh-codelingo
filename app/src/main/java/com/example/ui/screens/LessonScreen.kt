@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,15 +29,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import com.example.data.*
 import com.example.ui.theme.*
 import com.example.utils.SoundPlayer
 import com.example.utils.CodeHighlighter
+import com.example.utils.AiTtsManager
 import com.example.viewmodel.AppScreen
 import com.example.viewmodel.AppViewModel
 import androidx.compose.ui.layout.ContentScale
@@ -556,10 +561,26 @@ fun LessonScreen(
 
     // ── DIALOG GIA SƯ AI (GEMINI EXPLAINER TOÀN DIỆN - CHUỖI HỘI THOẠI) ──
     if (viewModel.isAskingAi || viewModel.aiChatHistory.isNotEmpty() || viewModel.aiExplanation != null) {
+        val context = LocalContext.current
         var followUpInputText by remember { mutableStateOf("") }
         var copiedToClipboard by remember { mutableStateOf(false) }
         val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
         val chatScrollState = rememberScrollState()
+
+        val isTtsSpeaking by AiTtsManager.isSpeaking.collectAsState()
+        val currentUtteranceId by AiTtsManager.currentUtteranceId.collectAsState()
+
+        // Khởi tạo an toàn TTS Engine khi hộp thoại AI mở ra
+        LaunchedEffect(Unit) {
+            AiTtsManager.init(context)
+        }
+
+        // Tự động dừng phát âm khi người học đóng hộp thoại hoặc chuyển màn hình
+        DisposableEffect(Unit) {
+            onDispose {
+                AiTtsManager.stop()
+            }
+        }
 
         // Tự động cuộn xuống tin nhắn mới nhất khi có câu hỏi/câu trả lời mới
         LaunchedEffect(viewModel.aiChatHistory.size, viewModel.isAskingFollowUp) {
@@ -567,23 +588,26 @@ fun LessonScreen(
         }
 
         androidx.compose.ui.window.Dialog(
-            onDismissRequest = { viewModel.clearAiExplanation() },
+            onDismissRequest = {
+                AiTtsManager.stop()
+                viewModel.clearAiExplanation()
+            },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth(0.94f)
-                    .fillMaxHeight(0.88f)
-                    .neonGlow(color = CyberYellow.copy(alpha = 0.35f), radius = 18.dp, shape = RoundedCornerShape(24.dp)),
-                shape = RoundedCornerShape(24.dp),
+                    .fillMaxWidth(0.96f)
+                    .fillMaxHeight(0.92f)
+                    .neonGlow(color = CyberYellow.copy(alpha = 0.35f), radius = 18.dp, shape = RoundedCornerShape(22.dp)),
+                shape = RoundedCornerShape(22.dp),
                 color = CyberSurface,
                 border = BorderStroke(1.5.dp, CyberYellow.copy(alpha = 0.6f))
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Header Dialog
                     Row(
@@ -592,32 +616,35 @@ fun LessonScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("🤖", fontSize = 22.sp)
+                            Text("🤖", fontSize = 20.sp)
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
                                     text = "GIA SƯ AI CODELINGO",
                                     color = CyberYellow,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 15.sp,
+                                    fontSize = 14.sp,
                                     fontFamily = JetBrainsMonoFont
                                 )
                                 Text(
                                     text = "Hội thoại giải đáp & đào sâu tư duy 24/7",
                                     color = CyberMuted,
-                                    fontSize = 10.sp
+                                    fontSize = 9.5.sp
                                 )
                             }
                         }
                         IconButton(
-                            onClick = { viewModel.clearAiExplanation() },
-                            modifier = Modifier.size(28.dp)
+                            onClick = {
+                                AiTtsManager.stop()
+                                viewModel.clearAiExplanation()
+                            },
+                            modifier = Modifier.size(26.dp)
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = CyberMuted)
+                            Icon(Icons.Default.Close, contentDescription = "Close", tint = CyberMuted, modifier = Modifier.size(18.dp))
                         }
                     }
 
-                    HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
+                    HorizontalDivider(color = CyberSurfaceLight.copy(alpha = 0.6f), thickness = 1.dp)
 
                     if (viewModel.isAskingAi && viewModel.aiChatHistory.isEmpty()) {
                         // Lần đầu tiên truy vấn AI
@@ -631,15 +658,103 @@ fun LessonScreen(
                         val codeColor = if (isDark) CyberPrimary else Color(0xFF0284C7)
                         val codeBgColor = if (isDark) CyberSurfaceLight else Color(0xFFE2E8F0)
 
-                        // ── VÙNG HIỂN THỊ CHUỖI HỘI THOẠI (BẢO TOÀN LỊCH SỬ HỎI ĐÁP) ──
+                        // ── VÙNG HIỂN THỊ CHUỖI HỘI THOẠI (NỞ RỘNG TOÀN DIỆN, BẢO TOÀN LỊCH SỬ) ──
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f, fill = false)
-                                .heightIn(min = 120.dp, max = 340.dp)
+                                .weight(1f)
                                 .verticalScroll(chatScrollState),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            // ── THẺ NGỮ CẢNH CÂU HỎI BÀI TẬP GỐC ──
+                            val lastQ = viewModel.lastAiQuestion
+                            val lastAns = viewModel.lastAiUserAnswer
+                            if (lastQ != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = CyberSurfaceLight.copy(alpha = 0.25f),
+                                    border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = CyberPrimary.copy(alpha = 0.15f),
+                                                border = BorderStroke(0.6.dp, CyberPrimary)
+                                            ) {
+                                                Text(
+                                                    text = "📌 ĐỀ BÀI CẦN GIẢI ĐÁP",
+                                                    fontSize = 9.5.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontFamily = JetBrainsMonoFont,
+                                                    color = CyberPrimary,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+
+                                        Text(
+                                            text = lastQ.questionText,
+                                            color = CyberText,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            lineHeight = 17.sp
+                                        )
+
+                                        if (lastQ.codeSnippet.isNotBlank()) {
+                                            TerminalCodeBlock(code = lastQ.codeSnippet, language = progress.currentLanguage)
+                                        }
+
+                                        val correctAns = if (lastQ.isTextInput()) lastQ.getCorrectTextAnswer() else lastQ.options.getOrNull(lastQ.correctAnswerIdx) ?: ""
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = if (lastAns.isNotBlank()) CyberRed.copy(alpha = 0.15f) else CyberMuted.copy(alpha = 0.12f),
+                                                border = BorderStroke(0.6.dp, if (lastAns.isNotBlank()) CyberRed.copy(alpha = 0.6f) else CyberMuted.copy(alpha = 0.4f)),
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text(
+                                                    text = if (lastAns.isNotBlank()) "❌ Bạn chọn: $lastAns" else "⚠️ Bạn chưa nhập đáp án",
+                                                    color = if (lastAns.isNotBlank()) CyberRed else CyberMuted,
+                                                    fontSize = 9.5.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                                )
+                                            }
+
+                                            if (correctAns.isNotBlank()) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = CyberGreen.copy(alpha = 0.15f),
+                                                    border = BorderStroke(0.6.dp, CyberGreen.copy(alpha = 0.7f)),
+                                                    modifier = Modifier.weight(1f)
+                                                ) {
+                                                    Text(
+                                                        text = "✓ Đúng là: $correctAns",
+                                                        color = CyberGreen,
+                                                        fontSize = 9.5.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             viewModel.aiChatHistory.forEachIndexed { index, msg ->
                                 if (msg.sender == "USER") {
                                     // Bong bóng câu hỏi của người học (Căn phải)
@@ -648,53 +763,87 @@ fun LessonScreen(
                                         horizontalArrangement = Arrangement.End
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(topStart = 14.dp, topEnd = 4.dp, bottomStart = 14.dp, bottomEnd = 14.dp),
+                                            shape = RoundedCornerShape(topStart = 12.dp, topEnd = 4.dp, bottomStart = 12.dp, bottomEnd = 12.dp),
                                             color = CyberPrimary.copy(alpha = 0.2f),
                                             border = BorderStroke(1.dp, CyberPrimary),
                                             modifier = Modifier.fillMaxWidth(0.9f)
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text("💬", fontSize = 13.sp)
+                                                Text("💬", fontSize = 12.sp)
                                                 Spacer(modifier = Modifier.width(6.dp))
                                                 Text(
                                                     text = msg.content,
                                                     color = CyberPrimary,
-                                                    fontSize = 12.5.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.SemiBold,
-                                                    lineHeight = 18.sp
+                                                    lineHeight = 17.sp
                                                 )
                                             }
                                         }
                                     }
                                 } else {
                                     Surface(
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(14.dp),
                                         color = CyberSurfaceLight.copy(alpha = 0.35f),
                                         border = BorderStroke(1.dp, CyberSurfaceLight),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Column(modifier = Modifier.padding(14.dp)) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.padding(bottom = 8.dp)
+                                                modifier = Modifier.padding(bottom = 6.dp)
                                             ) {
                                                 Image(
                                                     painter = painterResource(id = R.drawable.mascot_thinking),
                                                     contentDescription = "Mascot Tutor",
-                                                    modifier = Modifier.size(24.dp),
+                                                    modifier = Modifier.size(20.dp),
                                                     contentScale = ContentScale.Fit
                                                 )
-                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Spacer(modifier = Modifier.width(6.dp))
                                                 Text(
                                                     text = if (index == 0) "LỜI KHUYÊN & PHÂN TÍCH TƯ DUY" else "GIẢI ĐÁP TIẾP NỐI CỦA GIA SƯ AI",
-                                                    fontSize = 11.sp,
+                                                    fontSize = 10.5.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     fontFamily = JetBrainsMonoFont,
-                                                    color = boldColor
+                                                    color = boldColor,
+                                                    modifier = Modifier.weight(1f)
                                                 )
+
+                                                // Nút Phát Giọng Nói Tiếng Việt (Text-to-Speech)
+                                                val ttsId = "ai_tutor_msg_$index"
+                                                val isSpeakingThis = isTtsSpeaking && currentUtteranceId == ttsId
+
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = if (isSpeakingThis) CyberYellow.copy(alpha = 0.25f) else CyberSurfaceLight.copy(alpha = 0.45f),
+                                                    border = BorderStroke(1.dp, if (isSpeakingThis) CyberYellow else CyberSurfaceLight),
+                                                    modifier = Modifier.clickable {
+                                                        AiTtsManager.speak(ttsId, msg.content, context)
+                                                    }
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (isSpeakingThis) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                                                            contentDescription = "Phát giọng nói",
+                                                            tint = if (isSpeakingThis) CyberYellow else CyberPrimary,
+                                                            modifier = Modifier.size(13.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(3.dp))
+                                                        Text(
+                                                            text = if (isSpeakingThis) "Dừng đọc" else "Nghe giảng",
+                                                            fontSize = 10.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontFamily = JetBrainsMonoFont,
+                                                            color = if (isSpeakingThis) CyberYellow else CyberPrimary
+                                                        )
+                                                    }
+                                                }
                                             }
 
                                             // Hiển thị Markdown chuyên nghiệp với các khối Code Block kiểu Terminal riêng biệt
@@ -708,7 +857,7 @@ fun LessonScreen(
 
                                             // Nút Thử lại trực tiếp nếu gặp Timeout hoặc Lỗi kết nối
                                             if (msg.content.contains("Timeout") || msg.content.contains("Quá hạn") || msg.content.contains("Mất kết nối") || msg.content.contains("Chưa nhận được câu trả lời")) {
-                                                Spacer(modifier = Modifier.height(10.dp))
+                                                Spacer(modifier = Modifier.height(8.dp))
                                                 OutlinedButton(
                                                     onClick = {
                                                         if (index == 0) {
@@ -724,15 +873,15 @@ fun LessonScreen(
                                                     },
                                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberYellow),
                                                     border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.8f)),
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    modifier = Modifier.height(34.dp),
-                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier.height(30.dp),
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
                                                 ) {
-                                                    Icon(Icons.Default.Refresh, contentDescription = "Retry", modifier = Modifier.size(14.dp))
-                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Icon(Icons.Default.Refresh, contentDescription = "Retry", modifier = Modifier.size(13.dp))
+                                                    Spacer(modifier = Modifier.width(4.dp))
                                                     Text(
                                                         text = "Thử kết nối lại với AI 🔄",
-                                                        fontSize = 11.5.sp,
+                                                        fontSize = 10.5.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         fontFamily = JetBrainsMonoFont
                                                     )
@@ -746,25 +895,25 @@ fun LessonScreen(
                             // Đang chờ Gia sư AI trả lời câu hỏi tiếp theo
                             if (viewModel.isAskingFollowUp) {
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = CyberYellow.copy(alpha = 0.12f),
                                     border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.4f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         CircularProgressIndicator(
-                                            modifier = Modifier.size(16.dp),
+                                            modifier = Modifier.size(14.dp),
                                             strokeWidth = 2.dp,
                                             color = CyberYellow
                                         )
-                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = "Gia sư AI đang viết câu trả lời cho bạn...",
                                             color = CyberYellow,
-                                            fontSize = 12.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium,
                                             fontFamily = JetBrainsMonoFont
                                         )
@@ -773,10 +922,10 @@ fun LessonScreen(
                             }
                         }
 
-                        // ── ACTION BAR: SAO CHÉP & LƯU BÍ KÍP (+2 XP) ──
+                        // ── ACTION BAR TINH GỌN: SAO CHÉP & LƯU BÍ KÍP (+2 XP) ──
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedButton(
                                 onClick = {
@@ -786,23 +935,23 @@ fun LessonScreen(
                                     clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(fullCopyText))
                                     copiedToClipboard = true
                                 },
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, if (copiedToClipboard) CyberGreen else CyberMuted),
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, if (copiedToClipboard) CyberGreen else CyberMuted.copy(alpha = 0.5f)),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = if (copiedToClipboard) CyberGreen else CyberText
                                 ),
-                                modifier = Modifier.weight(1f).height(42.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                modifier = Modifier.weight(1f).height(32.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                             ) {
                                 Icon(
                                     imageVector = if (copiedToClipboard) Icons.Default.Check else Icons.Default.ContentCopy,
                                     contentDescription = "Copy",
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = if (copiedToClipboard) "Đã chép" else "Sao chép",
-                                    fontSize = 12.sp,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1
                                 )
@@ -815,23 +964,23 @@ fun LessonScreen(
                                         viewModel.saveCurrentAiNote()
                                     }
                                 },
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, if (isSaved) CyberGreen else CyberYellow),
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, if (isSaved) CyberGreen else CyberYellow.copy(alpha = 0.8f)),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = if (isSaved) CyberGreen else CyberYellow
                                 ),
-                                modifier = Modifier.weight(1.35f).height(42.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                modifier = Modifier.weight(1.3f).height(32.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                             ) {
                                 Icon(
                                     imageVector = if (isSaved) Icons.Default.Check else Icons.Default.Star,
                                     contentDescription = "Save Note",
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = if (isSaved) "✓ Đã lưu (+2 XP)" else "⭐ Lưu bí kíp (+2 XP)",
-                                    fontSize = 11.sp,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false,
@@ -845,7 +994,7 @@ fun LessonScreen(
                             Text(
                                 text = msg,
                                 color = if (msg.contains("Lỗi")) CyberRed else CyberGreen,
-                                fontSize = 11.5.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = JetBrainsMonoFont,
                                 textAlign = TextAlign.Center,
@@ -853,76 +1002,49 @@ fun LessonScreen(
                             )
                         }
 
-                        HorizontalDivider(color = CyberSurfaceLight.copy(alpha = 0.5f), thickness = 1.dp)
+                        HorizontalDivider(color = CyberSurfaceLight.copy(alpha = 0.4f), thickness = 1.dp)
 
-                        // ── CONTEXTUAL MULTI-TURN FOLLOW-UP ──
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "💬 CHƯA HIỂU RÕ? HỎI TIẾP GIA SƯ AI:",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = CyberMuted,
-                                fontFamily = JetBrainsMonoFont
-                            )
-
-                            // 3 Quick Chips gợi ý
+                        // ── CONTEXTUAL MULTI-TURN FOLLOW-UP TINH GỌN ──
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            // 3 Quick Chips gợi ý nhỏ gọn kiểu Cyber Badge
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                SuggestionChip(
-                                    onClick = {
-                                        viewModel.askAiFollowUp("Cho mình xin thêm một ví dụ thực tế khác dễ hiểu hơn về phần này nhé!")
-                                    },
-                                    label = { Text("💡 Ví dụ khác", fontSize = 11.sp, color = CyberText) },
-                                    border = BorderStroke(1.dp, CyberSurfaceLight),
-                                    colors = SuggestionChipDefaults.suggestionChipColors(containerColor = CyberSurfaceLight.copy(alpha = 0.5f))
+                                val chips = listOf(
+                                    "💡 Ví dụ khác" to "Cho mình xin thêm một ví dụ thực tế khác dễ hiểu hơn về phần này nhé!",
+                                    "🔍 Dễ hiểu hơn" to "Hãy giải thích lại thật đơn giản, ngắn gọn cho người mới bắt đầu lập trình!",
+                                    "⚠️ Bẫy lỗi thường gặp" to "Những bẫy lỗi sai phổ biến nhất khi viết dạng code này là gì?"
                                 )
-                                SuggestionChip(
-                                    onClick = {
-                                        viewModel.askAiFollowUp("Hãy giải thích lại thật đơn giản, ngắn gọn cho người mới bắt đầu lập trình!")
-                                    },
-                                    label = { Text("🔍 Dễ hiểu hơn", fontSize = 11.sp, color = CyberText) },
-                                    border = BorderStroke(1.dp, CyberSurfaceLight),
-                                    colors = SuggestionChipDefaults.suggestionChipColors(containerColor = CyberSurfaceLight.copy(alpha = 0.5f))
-                                )
-                                SuggestionChip(
-                                    onClick = {
-                                        viewModel.askAiFollowUp("Những bẫy lỗi sai phổ biến nhất khi viết dạng code này là gì?")
-                                    },
-                                    label = { Text("⚠️ Bẫy lỗi thường gặp", fontSize = 11.sp, color = CyberText) },
-                                    border = BorderStroke(1.dp, CyberSurfaceLight),
-                                    colors = SuggestionChipDefaults.suggestionChipColors(containerColor = CyberSurfaceLight.copy(alpha = 0.5f))
-                                )
-                            }
-
-                            // Ô nhập câu hỏi tự do
-                            OutlinedTextField(
-                                value = followUpInputText,
-                                onValueChange = { followUpInputText = it },
-                                placeholder = {
-                                    Text("Bạn chưa rõ điểm nào? Gõ vào đây...", fontSize = 11.sp, color = CyberMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                },
-                                trailingIcon = {
-                                    IconButton(
-                                        onClick = {
-                                            if (followUpInputText.isNotBlank()) {
-                                                viewModel.askAiFollowUp(followUpInputText.trim())
-                                                followUpInputText = ""
-                                            }
-                                        },
-                                        enabled = followUpInputText.isNotBlank()
+                                chips.forEach { (label, prompt) ->
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = CyberSurfaceLight.copy(alpha = 0.45f),
+                                        border = BorderStroke(1.dp, CyberSurfaceLight),
+                                        modifier = Modifier.clickable { viewModel.askAiFollowUp(prompt) }
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Send,
-                                            contentDescription = "Send",
-                                            tint = if (followUpInputText.isNotBlank()) CyberYellow else CyberMuted,
-                                            modifier = Modifier.size(18.dp)
+                                        Text(
+                                            text = label,
+                                            fontSize = 10.sp,
+                                            color = CyberText,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                                         )
                                     }
-                                },
+                                }
+                            }
+
+                            // Ô nhập câu hỏi tinh gọn với BasicTextField
+                            BasicTextField(
+                                value = followUpInputText,
+                                onValueChange = { followUpInputText = it },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    color = CyberText,
+                                    fontSize = 11.5.sp,
+                                    fontFamily = FontFamily.Default
+                                ),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                                 keyboardActions = KeyboardActions(onSend = {
                                     if (followUpInputText.isNotBlank()) {
@@ -930,33 +1052,72 @@ fun LessonScreen(
                                         followUpInputText = ""
                                     }
                                 }),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = CyberYellow,
-                                    unfocusedBorderColor = CyberSurfaceLight,
-                                    focusedContainerColor = CyberSurfaceLight.copy(alpha = 0.2f),
-                                    unfocusedContainerColor = CyberSurfaceLight.copy(alpha = 0.2f),
-                                    focusedTextColor = CyberText,
-                                    unfocusedTextColor = CyberText
-                                ),
-                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(36.dp),
+                                decorationBox = { innerTextField ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(CyberSurfaceLight.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                                            .border(
+                                                1.dp,
+                                                if (followUpInputText.isNotBlank()) CyberYellow else CyberSurfaceLight,
+                                                RoundedCornerShape(10.dp)
+                                            )
+                                            .padding(horizontal = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            if (followUpInputText.isEmpty()) {
+                                                Text(
+                                                    text = "Bạn chưa rõ điểm nào? Gõ vào đây...",
+                                                    color = CyberMuted,
+                                                    fontSize = 10.5.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            innerTextField()
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                if (followUpInputText.isNotBlank()) {
+                                                    viewModel.askAiFollowUp(followUpInputText.trim())
+                                                    followUpInputText = ""
+                                                }
+                                            },
+                                            enabled = followUpInputText.isNotBlank(),
+                                            modifier = Modifier.size(24.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Send,
+                                                contentDescription = "Send",
+                                                tint = if (followUpInputText.isNotBlank()) CyberYellow else CyberMuted.copy(alpha = 0.4f),
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
-
+                        // Nút tiếp tục học nhỏ gọn, thanh thoát
                         Button(
-                            onClick = { viewModel.clearAiExplanation() },
+                            onClick = {
+                                AiTtsManager.stop()
+                                viewModel.clearAiExplanation()
+                            },
                             colors = ButtonDefaults.buttonColors(containerColor = CyberYellow),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().height(44.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().height(36.dp),
+                            contentPadding = PaddingValues(0.dp)
                         ) {
                             Text(
                                 text = "ĐÃ HIỂU, TIẾP TỤC HỌC! 🚀",
                                 color = CyberBlack,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
+                                fontSize = 11.5.sp
                             )
                         }
                     }

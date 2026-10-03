@@ -498,19 +498,133 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
                 HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
 
-                // Tùy chọn 3: Thông báo nhắc học bài hàng ngày
+                // Tùy chọn 3: Thông báo nhắc học bài hàng ngày (WorkManager)
                 var reminderEnabled by remember { mutableStateOf(true) }
                 SettingToggleRow(
                     icon = Icons.Default.NotificationsActive,
                     iconTint = CyberPrimary,
                     title = "Nhắc nhở học tập hàng ngày",
-                    subtitle = "Thông báo tự động lúc 20:00 để giữ vững chuỗi Streak",
+                    subtitle = "Tự động chạy ngầm bằng WorkManager lúc 20:00 để giữ vững Streak",
                     checked = reminderEnabled,
                     onCheckedChange = {
                         reminderEnabled = it
-                        Toast.makeText(context, if (it) "Đã bật nhắc nhở lúc 20:00" else "Đã tắt nhắc nhở", Toast.LENGTH_SHORT).show()
+                        if (it) {
+                            com.example.utils.NotificationHelper.scheduleStreakReminderWork(context)
+                            Toast.makeText(context, "Đã bật thông báo ngầm WorkManager lúc 20:00", Toast.LENGTH_SHORT).show()
+                        } else {
+                            com.example.utils.NotificationHelper.cancelStreakReminderWork(context)
+                            Toast.makeText(context, "Đã tắt nhắc nhở Streak", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 )
+
+                // Kiểm tra trạng thái đã nối chuỗi hôm nay chưa
+                val todayStr = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date()) }
+                val isCompletedToday = currentProgress?.lastActiveDate == todayStr
+
+                if (isCompletedToday) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = CyberGreen.copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, CyberGreen.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("✓", color = CyberGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Hôm nay bạn đã nối chuỗi (${currentProgress?.streak ?: 0} ngày 🔥) → Không cần nhắc nhở!",
+                                color = CyberGreen,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = CyberYellow.copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("⚠️", fontSize = 12.sp)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Hôm nay chưa học bài → Sẽ có thông báo nhắc giữ Streak lúc 20:00 tối!",
+                                color = CyberYellow,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                // Hàng nút tương tác: Kiểm tra thực tế & Mô phỏng demo
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            if (isCompletedToday) {
+                                Toast.makeText(
+                                    context,
+                                    "🎉 Hôm nay bạn đã hoàn thành bài học và nối chuỗi thành công rồi! Hệ thống KHÔNG gửi thông báo làm phiền.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            } else {
+                                val streak = currentProgress?.streak ?: 0
+                                com.example.utils.NotificationHelper.triggerTestNotification(context, streak)
+                                Toast.makeText(
+                                    context,
+                                    "🔥 Hôm nay bạn CHƯA học bài! Đã gửi thông báo nhắc nhở giữ chuỗi Streak lên đỉnh màn hình.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isCompletedToday) CyberGreen.copy(alpha = 0.2f) else CyberYellow.copy(alpha = 0.25f)
+                        ),
+                        border = BorderStroke(1.dp, if (isCompletedToday) CyberGreen else CyberYellow),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1.3f).height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            text = if (isCompletedToday) "✓ Đã an toàn hôm nay" else "🔔 Kiểm tra nhắc Streak",
+                            color = if (isCompletedToday) CyberGreen else CyberYellow,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = JetBrainsMonoFont
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            val streak = currentProgress?.streak ?: 3
+                            com.example.utils.NotificationHelper.triggerTestNotification(context, streak)
+                            Toast.makeText(context, "📢 Đã gửi thông báo mô phỏng (Demo) lên thanh trạng thái!", Toast.LENGTH_SHORT).show()
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, CyberMuted.copy(alpha = 0.6f)),
+                        modifier = Modifier.weight(1f).height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            text = "Mô phỏng 📢",
+                            color = CyberText,
+                            fontSize = 10.5.sp,
+                            fontFamily = JetBrainsMonoFont
+                        )
+                    }
+                }
             }
         }
 
@@ -695,7 +809,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 ) {
                     // Nút Tải / Cập nhật giáo trình từ Server
                     Button(
-                        onClick = { viewModel.syncCurriculum(currentLang) },
+                        onClick = { viewModel.clearAndReloadCurriculum() },
                         enabled = !isSyncing,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),

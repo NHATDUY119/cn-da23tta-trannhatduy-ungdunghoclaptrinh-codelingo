@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
 data class AiNoteEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+    val userId: String = "guest_local",
     val questionText: String,
     val codeSnippet: String = "",
     val language: String = "Python",

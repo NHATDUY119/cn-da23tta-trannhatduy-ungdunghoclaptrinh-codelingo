@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -51,6 +52,11 @@ fun PlaygroundScreen(
     onBack: () -> Unit
 ) {
     var selectedLanguage by remember { mutableStateOf("Python") }
+
+    // Bắt phím Back của hệ thống Android để quay về màn hình trước đó
+    BackHandler {
+        onBack()
+    }
 
     // Danh sách snippet mẫu chuẩn sư phạm
     val pythonSnippets = remember {

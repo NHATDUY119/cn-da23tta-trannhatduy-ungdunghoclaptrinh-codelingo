@@ -183,11 +183,19 @@ class AuthRepository(private val context: Context? = null) {
         }
     }
 
-    /** Đăng nhập ẩn danh (Trải nghiệm ngay / Guest Mode) */
+    /** Đăng nhập ẩn danh (Trải nghiệm ngay / Guest Mode) - Lưu trữ độc lập trên thiết bị */
     suspend fun signInAnonymously(onResult: (Boolean, String?) -> Unit) {
         latestUserDto = null
+        val p = prefs
+        // Giữ nguyên định danh khách cố định trên máy này để không bị đổi UID mỗi lần vào Guest
+        var guestId = p?.getString("persistent_guest_uid", null)
+        if (guestId.isNullOrBlank()) {
+            guestId = "guest_device_${java.util.UUID.randomUUID().toString().take(8)}"
+            p?.edit()?.putString("persistent_guest_uid", guestId)?.apply()
+        }
+
         val guestUser = AppUser(
-            uid = "guest_${System.currentTimeMillis()}",
+            uid = guestId,
             email = null,
             displayName = "Khách (Guest)",
             isAnonymous = true

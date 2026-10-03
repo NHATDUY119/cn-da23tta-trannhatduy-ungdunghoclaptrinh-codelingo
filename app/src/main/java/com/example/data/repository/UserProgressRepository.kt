@@ -71,6 +71,7 @@ class UserProgressRepository(
     suspend fun syncWithCloud(userId: String, displayName: String = "", isGuest: Boolean = false): Result<UserProgress> {
         val local = getUserProgressDirect() ?: UserProgress(id = 1, xp = 0, hearts = 10, streak = 0)
 
+        // Tài khoản khách (Guest Mode) hoạt động hoàn toàn độc lập trên máy, không gọi Cloud
         if (userId.isBlank() || isGuest || userId.startsWith("guest_")) {
             return Result.success(local)
         }
@@ -81,15 +82,41 @@ class UserProgressRepository(
             if (res.isSuccessful && res.body()?.success == true) {
                 val cloudUser = res.body()?.user
                 if (cloudUser != null) {
+                    // [HỢP NHẤT AN TOÀN] Không ghi đè làm mất Gems, XP hoặc Streak người dùng kiếm được lúc Offline
+                    val finalXp = maxOf(local.xp, cloudUser.xp)
+                    val finalGems = maxOf(local.gems, cloudUser.gems)
+                    val finalStreak = maxOf(local.streak, cloudUser.streak)
+                    // Hearts: Giữ tim hiện tại của máy nếu đang trong quá trình chơi (không để cloud ghi đè nếu đã mất tim)
+                    val finalHearts = if (local.hearts < 10) local.hearts else cloudUser.hearts
+                    val finalLanguage = if (!cloudUser.currentLanguage.isNullOrBlank()) cloudUser.currentLanguage else local.currentLanguage
+
                     val merged = local.copy(
-                        gems = cloudUser.gems,
-                        hearts = cloudUser.hearts,
-                        xp = maxOf(local.xp, cloudUser.xp),
-                        streak = maxOf(local.streak, cloudUser.streak),
-                        currentLanguage = if (!cloudUser.currentLanguage.isNullOrBlank()) cloudUser.currentLanguage else local.currentLanguage
+                        xp = finalXp,
+                        gems = finalGems,
+                        hearts = finalHearts,
+                        streak = finalStreak,
+                        currentLanguage = finalLanguage
                     )
                     userProgressDao.saveUserProgress(merged)
-                    Log.d("UserProgressRepo", "Đã kéo tiến độ Cloud về: Gems=${merged.gems}, Hearts=${merged.hearts}, XP=${merged.xp}, Streak=${merged.streak}")
+
+                    // Nếu local có chỉ số cao hơn Cloud (do cày lúc Offline) -> Đẩy chỉ số mới nhất lên Cloud PostgreSQL
+                    if (local.xp > cloudUser.xp || local.gems > cloudUser.gems || local.streak > cloudUser.streak) {
+                        try {
+                            apiService.updateUserState(
+                                UpdateUserStateRequest(
+                                    gems = finalGems,
+                                    hearts = finalHearts,
+                                    xp = finalXp,
+                                    streak = finalStreak
+                                )
+                            )
+                            Log.d("UserProgressRepo", "Đã đẩy chỉ số cập nhật từ Offline lên Cloud: Gems=$finalGems, XP=$finalXp, Streak=$finalStreak")
+                        } catch (e: Exception) {
+                            Log.w("UserProgressRepo", "Không thể cập nhật chỉ số lên Cloud: ${e.message}")
+                        }
+                    }
+
+                    Log.d("UserProgressRepo", "Đã đồng bộ 2 chiều tiến độ người dùng: Gems=${merged.gems}, Hearts=${merged.hearts}, XP=${merged.xp}, Streak=${merged.streak}")
                     Result.success(merged)
                 } else {
                     Result.success(local)
@@ -99,7 +126,7 @@ class UserProgressRepository(
                 Result.success(local)
             }
         } catch (e: Exception) {
-            Log.w("UserProgressRepo", "Lỗi mạng khi kéo tiến độ từ Cloud: ${e.localizedMessage}")
+            Log.w("UserProgressRepo", "Lỗi mạng khi đồng bộ tiến độ với Cloud: ${e.localizedMessage}")
             Result.success(local)
         }
     }

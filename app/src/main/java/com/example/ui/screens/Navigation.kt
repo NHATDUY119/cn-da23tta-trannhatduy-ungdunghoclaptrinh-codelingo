@@ -41,6 +41,8 @@ import androidx.compose.ui.res.painterResource
 import com.example.R
 import com.example.ui.*
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║              ĐIỀU HƯỚNG CHÍNH CỦA ỨNG DỤNG (Navigation)             ║
@@ -96,9 +98,31 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showHeartDialog by remember { mutableStateOf(false) }
 
-    val navController = androidx.navigation.compose.rememberNavController()
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route ?: "home"
 
-    // Đồng bộ NavController với currentScreen của ViewModel
+    // Đồng bộ ngược: Khi NavController chuyển route (kể cả do phím Back hệ thống / vuốt cử chỉ), cập nhật viewModel.currentScreen
+    LaunchedEffect(currentRoute) {
+        val targetScreen = when (currentRoute) {
+            "home" -> AppScreen.HOME
+            "lesson" -> AppScreen.LESSON
+            "mistake_book" -> AppScreen.MISTAKE_BOOK
+            "shop" -> AppScreen.SHOP
+            "quest" -> AppScreen.QUEST
+            "login" -> AppScreen.LOGIN
+            "leaderboard" -> AppScreen.LEADERBOARD
+            "settings" -> AppScreen.SETTINGS
+            "playground" -> AppScreen.PLAYGROUND
+            "boss_battle" -> AppScreen.BOSS_BATTLE
+            else -> null
+        }
+        if (targetScreen != null) {
+            viewModel.syncCurrentScreen(targetScreen)
+        }
+    }
+
+    // Đồng bộ xuôi: Khi ViewModel đổi currentScreen (do bấm nút trong app), điều hướng NavController
     LaunchedEffect(viewModel.currentScreen) {
         val targetRoute = when (viewModel.currentScreen) {
             AppScreen.HOME -> "home"
@@ -110,6 +134,7 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
             AppScreen.LEADERBOARD -> "leaderboard"
             AppScreen.SETTINGS -> "settings"
             AppScreen.PLAYGROUND -> "playground"
+            AppScreen.BOSS_BATTLE -> "boss_battle"
         }
         if (navController.currentDestination?.route != targetRoute) {
             navController.navigate(targetRoute) {
@@ -120,9 +145,12 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
         }
     }
 
-    val showBars = viewModel.currentScreen != AppScreen.LESSON && 
-                   viewModel.currentScreen != AppScreen.LOGIN && 
-                   viewModel.currentScreen != AppScreen.PLAYGROUND
+    // Xác định hiển thị TopBar (vật phẩm, kim cương, tim, streak) và BottomBar (thanh điều hướng)
+    // Dựa trực tiếp vào currentRoute thực tế đang hiển thị để tránh desync khi bấm nút Back của hệ thống
+    val showBars = currentRoute != "lesson" && 
+                   currentRoute != "login" && 
+                   currentRoute != "playground" && 
+                   currentRoute != "boss_battle"
 
     Scaffold(
         modifier = Modifier
@@ -192,6 +220,12 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                     PlaygroundScreen(
                         viewModel = viewModel,
                         onBack = { viewModel.navigateTo(viewModel.playgroundPreviousScreen) }
+                    )
+                }
+                composable("boss_battle") {
+                    BossBattleScreen(
+                        appViewModel = viewModel,
+                        onBackToHome = { viewModel.navigateTo(AppScreen.HOME) }
                     )
                 }
             }

@@ -19,6 +19,10 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     requestNotificationPermission()
+    
+    // Lên lịch WorkManager chạy ngầm nhắc nhở giữ Streak lúc 20:00 hàng ngày
+    com.example.utils.NotificationHelper.scheduleStreakReminderWork(this)
+
     setContent {
       val viewModel: AppViewModel = viewModel()
       

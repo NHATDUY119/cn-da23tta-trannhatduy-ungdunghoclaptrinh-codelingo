@@ -14,7 +14,12 @@
             "id": "c_q1_1_1",
             "questionText": "Thư viện nào bắt buộc phải khai báo đầu chương trình để gọi hàm in ra printf?",
             "codeSnippet": "...",
-            "options": ["#include <stdio.h>", "#include <conio.h>", "#include <stdlib.h>", "Không cần khai báo"],
+            "options": [
+              "#include <stdio.h>",
+              "#include <conio.h>",
+              "#include <stdlib.h>",
+              "Không cần khai báo"
+            ],
             "correctAnswerIdx": 0,
             "explanation": "Hàm printf() nằm trong thư viện nhập xuất tiêu chuẩn của C là Standard Input/Output (<stdio.h>)."
           },
@@ -22,7 +27,12 @@
             "id": "c_q1_1_2",
             "questionText": "Mỗi phát biểu, câu lệnh đơn trong ngôn ngữ C kết thúc bằng ký tự gì?",
             "codeSnippet": "int x = 10...",
-            "options": ["Dấu hai chấm ( : )", "Dấu chấm phẩy ( ; )", "Không cần ký tự gì", "Dấu xuống dòng"],
+            "options": [
+              "Dấu hai chấm ( : )",
+              "Dấu chấm phẩy ( ; )",
+              "Không cần ký tự gì",
+              "Dấu xuống dòng"
+            ],
             "correctAnswerIdx": 1,
             "explanation": "Ngôn ngữ C quy định dấu chấm phẩy ( ; ) đóng vai trò nhận diện kết thúc hoàn chỉnh của một câu lệnh lập trình."
           },
@@ -30,7 +40,12 @@
             "id": "c_q1_1_3",
             "questionText": "Ký tự điều khiển nào dùng để in xuống dòng mới trong hàm printf?",
             "codeSnippet": "printf(\"Hello...World\");",
-            "options": ["\\t", "\\n", "\\r", "/n"],
+            "options": [
+              "\\t",
+              "\\n",
+              "\\r",
+              "/n"
+            ],
             "correctAnswerIdx": 1,
             "explanation": "Chuỗi thoát '\\n' (newline) được sử dụng để di chuyển con trỏ văn bản xuống dòng mới."
           },
@@ -38,7 +53,12 @@
             "id": "c_q1_1_4",
             "questionText": "Trong C, điểm bắt đầu thực thi của mọi chương trình là ở đâu?",
             "codeSnippet": "",
-            "options": ["Hàm start()", "Hàm main()", "Từ dòng đầu tiên của file", "Phụ thuộc vào trình biên dịch"],
+            "options": [
+              "Hàm start()",
+              "Hàm main()",
+              "Từ dòng đầu tiên của file",
+              "Phụ thuộc vào trình biên dịch"
+            ],
             "correctAnswerIdx": 1,
             "explanation": "Chương trình C luôn luôn bắt đầu thực thi từ hàm `main()`. Đây là điểm nhập (entry point) tiêu chuẩn bắt buộc phải có."
           },
@@ -46,7 +66,12 @@
             "id": "c_q1_1_5",
             "questionText": "Ký hiệu nào dùng để bắt đầu một khối lệnh (block of code) trong C?",
             "codeSnippet": "int main() ...\n    printf(\"Hi\");\n...",
-            "options": ["[ ]", "< >", "{ }", "( )"],
+            "options": [
+              "[ ]",
+              "< >",
+              "{ }",
+              "( )"
+            ],
             "correctAnswerIdx": 2,
             "explanation": "Dấu ngoặc nhọn `{` mở khối lệnh và `}` đóng khối lệnh để gom nhóm các mã lệnh thành một khối thống nhất (như phần thân của hàm)."
           },
@@ -54,7 +79,12 @@
             "id": "c_q1_1_6",
             "questionText": "Cách viết chú thích trên 1 dòng (single-line comment) chuẩn trong C là gì?",
             "codeSnippet": "",
-            "options": ["# Chú thích", "// Chú thích", "/* Chú thích */", "-- Chú thích"],
+            "options": [
+              "# Chú thích",
+              "// Chú thích",
+              "/* Chú thích */",
+              "-- Chú thích"
+            ],
             "correctAnswerIdx": 1,
             "explanation": "Giống như C++ hay Java, ngôn ngữ C (từ chuẩn C99) hỗ trợ `//` để chú thích nội dung nằm trên cùng một dòng."
           },
@@ -62,7 +92,12 @@
             "id": "c_q1_1_7",
             "questionText": "Lệnh `return 0;` trong hàm `main` có ý nghĩa gì đối với hệ điều hành?",
             "codeSnippet": "int main() {\n    return 0;\n}",
-            "options": ["Chương trình chạy lỗi", "Chương trình chạy vô tận", "Chương trình kết thúc thành công", "Chương trình khởi động lại"],
+            "options": [
+              "Chương trình chạy lỗi",
+              "Chương trình chạy vô tận",
+              "Chương trình kết thúc thành công",
+              "Chương trình khởi động lại"
+            ],
             "correctAnswerIdx": 2,
             "explanation": "Theo quy ước, việc trả về giá trị `0` từ hàm `main` báo hiệu cho Hệ điều hành biết rằng chương trình đã kết thúc một cách an toàn và không gặp lỗi."
           },
@@ -70,15 +105,22 @@
             "id": "c_q1_1_8",
             "questionText": "Đoạn mã sau bị lỗi gì?",
             "codeSnippet": "#include <stdio.h>\nint main() {\n    printf('Hello')\n    return 0;\n}",
-            "options": ["Chỉ lỗi thiếu chấm phẩy ở printf", "Chỉ lỗi dùng nháy đơn cho chuỗi", "Cả 2 lỗi trên", "Không có lỗi"],
+            "options": [
+              "Chương trình chỉ lỗi thiếu chấm phẩy",
+              "Chương trình chỉ lỗi dùng nháy đơn cho chuỗi",
+              "Cả 2 lỗi: nháy đơn cho chuỗi và thiếu chấm phẩy",
+              "Không có lỗi nào"
+            ],
             "correctAnswerIdx": 2,
-            "explanation": "Chương trình có 2 lỗi: thứ nhất là chuỗi văn bản trong C phải nằm trong cặp nháy kép `\"Hello\"` (nháy đơn `'H'` chỉ dành cho 1 ký tự), và thứ hai là thiếu dấu chấm phẩy `;` sau hàm printf."
+            "explanation": "Chương trình có 2 lỗi: thứ nhất là chuỗi văn bản trong C phải nằm trong cặp nháy kép \"Hello\" (nháy đơn 'H' chỉ dành cho 1 ký tự), và thứ hai là thiếu dấu chấm phẩy ; sau hàm printf."
           },
           {
             "id": "c_q1_1_9",
             "questionText": "GÕ PHÍM: Hãy nhập chính xác lệnh để in ra chuỗi \"CodeLingo\" (nhớ có dấu chấm phẩy ở cuối).",
             "codeSnippet": "int main() {\n    ...\n    return 0;\n}",
-            "options": ["printf(\"CodeLingo\");"],
+            "options": [
+              "printf(\"CodeLingo\");"
+            ],
             "correctAnswerIdx": -1,
             "explanation": "Lệnh printf(\"CodeLingo\"); là lệnh xuất ra chuỗi CodeLingo hợp lệ trong C."
           },
@@ -86,7 +128,9 @@
             "id": "c_q1_1_10",
             "questionText": "GÕ PHÍM: Hãy điền kiểu dữ liệu trả về chuẩn của hàm main.",
             "codeSnippet": "... main() {\n    return 0;\n}",
-            "options": ["int"],
+            "options": [
+              "int"
+            ],
             "correctAnswerIdx": -1,
             "explanation": "Hàm main theo chuẩn C phải luôn có kiểu trả về là số nguyên int."
           }
@@ -96,87 +140,131 @@
         "id": "c_l1_2",
         "title": "Bài 1.2: Định dạng & Kiểu số nguyên C",
         "description": "C quy định nghiêm ngặt về phân vùng dữ liệu số thực, số nguyên và ký tự.",
-        "estimatedMinutes": 5,
+        "estimatedMinutes": 6,
         "questions": [
           {
             "id": "c_q1_2_1",
-            "questionText": "Định dạng thu giữ nào dùng để đại diện in ra một số nguyên int trong printf?",
-            "codeSnippet": "int score = 100;\nprintf(\"...\", score);",
-            "options": ["%f", "%s", "%d", "%c"],
-            "correctAnswerIdx": 2,
-            "explanation": "Ký tự định dạng `%d` (hoặc `%i`) đại diện cho kiểu dữ liệu số nguyên có dấu (decimal integer)."
+            "questionText": "Đặc tả định dạng (Format Specifier) nào dùng cho số nguyên `int` trong hàm printf và scanf?",
+            "codeSnippet": "int age = 20;\nprintf(\"...\", age);",
+            "options": [
+              "%f",
+              "%d",
+              "%s",
+              "%c"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Ký hiệu `%d` (hoặc `%i`) đại diện cho số nguyên hệ thập phân (decimal integer) có dấu trong C."
           },
           {
             "id": "c_q1_2_2",
-            "questionText": "Kích thước ô nhớ chuẩn thông thường của kiểu dữ liệu char trong C là mấy byte?",
-            "codeSnippet": "char ch = 'A';",
-            "options": ["1 byte", "2 byte", "4 byte", "8 byte"],
+            "questionText": "Để in một số thực `float` ra màn hình, đặc tả định dạng nào sau đây là chính xác?",
+            "codeSnippet": "float pi = 3.14;\nprintf(\"...\", pi);",
+            "options": [
+              "%f",
+              "%d",
+              "%c",
+              "%lf"
+            ],
             "correctAnswerIdx": 0,
-            "explanation": "Một biến kiểu ký tự char trong ngôn ngữ C luôn sở hữu kích thước là 1 byte (8-bit), đủ chứa bảng mã ASCII."
+            "explanation": "`%f` được sử dụng để xuất biến kiểu số thực `float` ra màn hình."
           },
           {
             "id": "c_q1_2_3",
-            "questionText": "Kết quả in ra màn hình của biến x là bao nhiêu khi thực hiện phép chia nguyên sau?",
-            "codeSnippet": "int x = 5 / 2;\nprintf(\"%d\", x);",
-            "options": ["2.5", "2", "3", "Biên dịch lỗi"],
+            "questionText": "Toán tử nào bắt buộc phải đặt trước tên biến khi nhập dữ liệu bằng hàm `scanf` cho biến số nguyên?",
+            "codeSnippet": "int n;\nscanf(\"%d\", ...n);",
+            "options": [
+              "*",
+              "&",
+              "#",
+              "$"
+            ],
             "correctAnswerIdx": 1,
-            "explanation": "Vì cả tử và mẫu (5 và 2) đều là kiểu số nguyên, C thực hiện phép chia lấy phần nguyên và vứt bỏ phần dư thập phân, thu về 2."
+            "explanation": "Toán tử địa chỉ `&` dùng để truyền địa chỉ ô nhớ của biến `n` cho hàm scanf ghi dữ liệu vào."
           },
           {
             "id": "c_q1_2_4",
-            "questionText": "Kiểu dữ liệu nào được dùng để lưu trữ các con số có phần thập phân (số thực)?",
-            "codeSnippet": "... pi = 3.14;",
-            "options": ["int", "float", "char", "bool"],
+            "questionText": "Kiểu dữ liệu nào dùng để lưu trữ một ký tự đơn trong bảng mã ASCII?",
+            "codeSnippet": "... ch = 'A';",
+            "options": [
+              "string",
+              "char",
+              "letter",
+              "byte"
+            ],
             "correctAnswerIdx": 1,
-            "explanation": "Trong C, `float` (hoặc `double`) là kiểu dữ liệu được sử dụng để biểu diễn và lưu trữ số thực dấu phẩy động."
+            "explanation": "Kiểu `char` chiếm 1 byte trong bộ nhớ và lưu trữ đúng một ký tự đơn trong cặp dấu nháy đơn `'A'`."
           },
           {
             "id": "c_q1_2_5",
-            "questionText": "Định dạng nào dùng để nhập một số thực (float) từ bàn phím bằng hàm `scanf`?",
-            "codeSnippet": "float f;\nscanf(\"...\", &f);",
-            "options": ["%d", "%f", "%c", "%s"],
+            "questionText": "Kết quả in ra của đoạn mã sau là gì?",
+            "codeSnippet": "int a = 7, b = 2;\nprintf(\"%d\", a / b);",
+            "options": [
+              "3.5",
+              "3",
+              "4",
+              "Báo lỗi chia"
+            ],
             "correctAnswerIdx": 1,
-            "explanation": "Ký tự `%f` được sử dụng cho kiểu `float` trong cả hàm nhập `scanf` và hàm xuất `printf`."
+            "explanation": "Vì cả hai toán hạng đều là số nguyên (int), C sẽ thực hiện phép chia lấy phần nguyên (Integer Division), bỏ qua phần thập phân để được kết quả là 3."
           },
           {
             "id": "c_q1_2_6",
-            "questionText": "Đoạn code sau in ra gì?",
-            "codeSnippet": "int a = 10, b = 20;\nprintf(\"%d\", a + b);",
-            "options": ["1020", "a + b", "30", "Lỗi"],
-            "correctAnswerIdx": 2,
-            "explanation": "Biểu thức `a + b` tính toán kết quả là 30, sau đó truyền vào `%d` để in ra dưới dạng chuỗi."
+            "questionText": "Toán tử nào dùng để lấy số dư của phép chia giữa hai số nguyên trong C?",
+            "codeSnippet": "int rem = 10 ... 3; // rem = 1",
+            "options": [
+              "//",
+              "%",
+              "mod",
+              "^"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Toán tử phần trăm `%` (modulo) trả về phần dư của phép chia nguyên."
           },
           {
             "id": "c_q1_2_7",
-            "questionText": "Tên biến hợp lệ trong C là?",
-            "codeSnippet": "",
-            "options": ["2_number", "number 2", "_number2", "number-2"],
+            "questionText": "Cách khai báo một hằng số không thể thay đổi giá trị trong C là gì?",
+            "codeSnippet": "... int MAX = 100;",
+            "options": [
+              "final",
+              "static",
+              "const",
+              "immutable"
+            ],
             "correctAnswerIdx": 2,
-            "explanation": "Tên biến không được bắt đầu bằng chữ số, không chứa khoảng trắng và không dùng dấu gạch ngang (dễ nhầm với phép trừ). `_number2` là cách đặt tên hoàn toàn hợp lệ."
+            "explanation": "Từ khóa `const` đặt trước kiểu dữ liệu biến biến đó thành hằng số chỉ đọc (read-only)."
           },
           {
             "id": "c_q1_2_8",
-            "questionText": "Toán tử nào dùng để tăng giá trị của biến số nguyên lên 1 đơn vị?",
-            "codeSnippet": "int count = 0;\ncount...;",
-            "options": ["++", "**", "+1", "=="],
+            "questionText": "Làm thế nào để in số thực lấy chính xác 2 chữ số sau dấu phẩy?",
+            "codeSnippet": "float price = 12.3456;\nprintf(\"...\", price);",
+            "options": [
+              "%.2f",
+              "%2f",
+              "%0.2",
+              "%f.2"
+            ],
             "correctAnswerIdx": 0,
-            "explanation": "Toán tử `++` (tăng) sẽ cộng trực tiếp 1 vào giá trị hiện có của biến (`count++` tương đương `count = count + 1`)."
+            "explanation": "Cú pháp `%.2f` chỉ định độ chính xác (precision) là 2 chữ số phần thập phân."
           },
           {
             "id": "c_q1_2_9",
-            "questionText": "GÕ PHÍM: Hãy điền định dạng in ra một biến số thực (float).",
-            "codeSnippet": "float pi = 3.14;\nprintf(\"...\", pi);",
-            "options": ["%f"],
+            "questionText": "GÕ PHÍM: Gõ lệnh khai báo biến số nguyên x có giá trị khởi tạo bằng 10.",
+            "codeSnippet": "...",
+            "options": [
+              "int x = 10;"
+            ],
             "correctAnswerIdx": -1,
-            "explanation": "Định dạng thu giữ %f được dùng để in ra dữ liệu kiểu số thực float."
+            "explanation": "Khai báo kiểu dữ liệu int x = 10; với dấu chấm phẩy ở cuối là chuẩn ngữ pháp C."
           },
           {
             "id": "c_q1_2_10",
-            "questionText": "GÕ PHÍM: Khai báo một biến ký tự tên là ch và gán cho nó giá trị 'A' (có chấm phẩy).",
+            "questionText": "GÕ PHÍM: Nhập format specifier cho ký tự đơn (ví dụ dùng cho printf('ch = %...'))",
             "codeSnippet": "...",
-            "options": ["char ch = 'A';"],
+            "options": [
+              "%c"
+            ],
             "correctAnswerIdx": -1,
-            "explanation": "Trong C, char ch = 'A'; dùng để khai báo và khởi tạo một biến kiểu ký tự với giá trị 'A'."
+            "explanation": "Ký hiệu %c đại diện cho kiểu ký tự char."
           }
         ]
       }
@@ -190,160 +278,244 @@
       {
         "id": "c_l2_1",
         "title": "Bài 2.1: Câu lệnh rẽ nhánh if-else",
-        "description": "Sử dụng if-else để kiểm tra điều kiện và thay đổi luồng thực thi.",
-        "estimatedMinutes": 5,
+        "description": "Sử dụng if-else và switch-case để kiểm tra điều kiện và thay đổi luồng thực thi.",
+        "estimatedMinutes": 6,
         "questions": [
           {
             "id": "c_q2_1_1",
-            "questionText": "Cú pháp đúng của câu lệnh if trong C là gì?",
-            "codeSnippet": "",
-            "options": ["if x > 5 { }", "if (x > 5) { }", "if x > 5: ", "if (x > 5) then { }"],
-            "correctAnswerIdx": 1,
-            "explanation": "Trong C, điều kiện của câu lệnh if bắt buộc phải nằm trong cặp ngoặc đơn `()`."
+            "questionText": "Biểu thức điều kiện trong câu lệnh `if` của ngôn ngữ C bắt buộc phải đặt trong cặp dấu nào?",
+            "codeSnippet": "if ... x > 0 ... {\n    printf(\"Duong\");\n}",
+            "options": [
+              "[ ]",
+              "{ }",
+              "( )",
+              "< >"
+            ],
+            "correctAnswerIdx": 2,
+            "explanation": "Trong C, điều kiện của lệnh if bắt buộc phải được bao bọc bởi cặp dấu ngoặc đơn `( )`."
           },
           {
             "id": "c_q2_1_2",
-            "questionText": "Toán tử nào dùng để kiểm tra sự bằng nhau trong điều kiện if?",
-            "codeSnippet": "if (a ... b) { }",
-            "options": ["=", "==", "===", "!="],
-            "correctAnswerIdx": 1,
-            "explanation": "Toán tử `==` dùng để so sánh bằng nhau. Toán tử `=` là toán tử gán, sử dụng nhầm có thể gây ra lỗi logic nghiêm trọng."
+            "questionText": "Trong C (trước chuẩn C99), giá trị nào được coi là điều kiện SAI (False)?",
+            "codeSnippet": "if (0) { printf(\"A\"); } else { printf(\"B\"); }",
+            "options": [
+              "Số 0",
+              "Số âm (-1)",
+              "Số 1",
+              "Số khác 0"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Trong C cổ điển, số 0 đại diện cho False, bất kỳ giá trị nào khác 0 (kể cả số âm hay số dương) đều được coi là True."
           },
           {
             "id": "c_q2_1_3",
-            "questionText": "Đoạn mã sau in ra gì nếu x = 0?",
-            "codeSnippet": "if (x) {\n    printf(\"True\");\n} else {\n    printf(\"False\");\n}",
-            "options": ["True", "False", "Lỗi cú pháp", "Chương trình treo"],
+            "questionText": "Toán tử so sánh bằng (kiểm tra 2 vế bằng nhau) trong C được viết như thế nào?",
+            "codeSnippet": "if (score ... 100) { printf(\"Tuyet doi\"); }",
+            "options": [
+              "=",
+              "==",
+              "===",
+              "equals"
+            ],
             "correctAnswerIdx": 1,
-            "explanation": "Trong C không có kiểu boolean tự nhiên chuẩn (trừ C99 stdbool). Mọi giá trị `0` đều được coi là False, còn khác `0` là True. Vì `x = 0`, nhánh `else` sẽ được chạy."
+            "explanation": "Toán tử `==` dùng để so sánh bằng, trong khi dấu `=` đơn là toán tử gán giá trị."
           },
           {
             "id": "c_q2_1_4",
-            "questionText": "Toán tử nào đại diện cho logic AND (Và) trong C?",
-            "codeSnippet": "if (a > 0 ... b > 0)",
-            "options": ["and", "&", "&&", "||"],
+            "questionText": "Toán tử logic VÀ (AND) trong C được viết bằng ký hiệu nào?",
+            "codeSnippet": "if (a > 0 ... b > 0) { ... }",
+            "options": [
+              "and",
+              "&",
+              "&&",
+              "AND"
+            ],
             "correctAnswerIdx": 2,
-            "explanation": "Toán tử `&&` (Logical AND) yêu cầu cả 2 biểu thức hai bên phải đúng thì toàn bộ điều kiện mới đúng. `&` chỉ là toán tử Bitwise AND."
+            "explanation": "Toán tử logic AND là `&&`. Cả 2 vế đều phải True thì toàn bộ biểu thức mới True."
           },
           {
             "id": "c_q2_1_5",
-            "questionText": "Câu lệnh rẽ nhánh nào tốt nhất khi cần so sánh một biến số nguyên với nhiều giá trị cụ thể?",
-            "codeSnippet": "",
-            "options": ["Lồng nhiều if liên tục", "Sử dụng switch-case", "Sử dụng while", "Dùng hàm printf"],
-            "correctAnswerIdx": 1,
-            "explanation": "Cấu trúc `switch-case` thường hiệu quả, gọn gàng và dễ đọc hơn khi cần phân nhánh một biến số/ký tự ứng với các hằng số rõ ràng."
+            "questionText": "Từ khóa nào dùng để thoát ra khỏi khối `switch-case` khi tìm thấy trường hợp khớp?",
+            "codeSnippet": "switch(n) {\n    case 1: printf(\"Mot\"); ...\n}",
+            "options": [
+              "exit",
+              "stop",
+              "break",
+              "continue"
+            ],
+            "correctAnswerIdx": 2,
+            "explanation": "Lệnh `break` lập tức ngắt việc thực thi và thoát ra khỏi switch-case, tránh hiện tượng rơi tự do (fall-through)."
           },
           {
             "id": "c_q2_1_6",
-            "questionText": "Trong cấu trúc switch-case, lệnh gì phải dùng ở cuối mỗi case để không bị trôi sang case kế tiếp?",
-            "codeSnippet": "case 1:\n    printf(\"Mot\");\n    ...;",
-            "options": ["stop", "return", "exit", "break"],
-            "correctAnswerIdx": 3,
-            "explanation": "Nếu không có `break`, C sẽ tiếp tục thực thi các dòng code của các `case` bên dưới (hiện tượng fall-through) cho tới khi gặp `break` hoặc kết thúc switch."
+            "questionText": "Trong cấu trúc `switch-case`, nhánh nào sẽ được thực thi khi không có case nào khớp?",
+            "codeSnippet": "",
+            "options": [
+              "else",
+              "default",
+              "otherwise",
+              "catch"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Nhánh `default:` đóng vai trò tương tự như `else` cuối cùng, bắt các trường hợp không trùng khớp."
           },
           {
             "id": "c_q2_1_7",
-            "questionText": "Toán tử phủ định (NOT) trong C là gì?",
-            "codeSnippet": "if (...(x == 5))",
-            "options": ["not", "!", "~", "!=="],
+            "questionText": "Đoạn code sau in ra gì khi x = 5?",
+            "codeSnippet": "int x = 5;\nif (x = 0) {\n    printf(\"A\");\n} else {\n    printf(\"B\");\n}",
+            "options": [
+              "A",
+              "B",
+              "Lỗi cú pháp không thể gán",
+              "Không in ra gì"
+            ],
             "correctAnswerIdx": 1,
-            "explanation": "Dấu chấm than `!` được đặt trước một biểu thức boolean để đảo ngược kết quả (True thành False, False thành True)."
+            "explanation": "Đây là bug kinh điển! Phép gán `x = 0` trả về giá trị 0 (tương đương False), do đó chương trình nhảy vào nhánh else in ra B."
           },
           {
             "id": "c_q2_1_8",
-            "questionText": "Đoạn code nào tìm giá trị lớn nhất trong 2 số bằng toán tử ba ngôi hợp lệ?",
-            "codeSnippet": "",
-            "options": ["max = (a > b) ? a : b;", "max = a > b if a else b;", "max = a > b ?? a : b;", "max = (a > b) : a ? b;"],
+            "questionText": "Toán tử 3 ngôi (Ternary Operator) nào sau đây tương đương với cấu trúc if-else rút gọn?",
+            "codeSnippet": "int max = (a > b) ... a ... b;",
+            "options": [
+              "? và :",
+              "if và else",
+              "-> và :",
+              ": và ?"
+            ],
             "correctAnswerIdx": 0,
-            "explanation": "Cú pháp toán tử ba ngôi (Ternary) trong C là: `biểu_thức_điều_kiện ? giá_trị_nếu_đúng : giá_trị_nếu_sai;`"
+            "explanation": "Cú pháp: `điều_kiện ? giá_trị_nếu_đúng : giá_trị_nếu_sai`."
           },
           {
             "id": "c_q2_1_9",
-            "questionText": "GÕ PHÍM: Gõ lệnh if kiểm tra biến x bằng 5 (dùng đúng toán tử so sánh bằng).",
+            "questionText": "GÕ PHÍM: Gõ lệnh kiểm tra nếu biến tuổi `age` lớn hơn hoặc bằng 18 (không cần thân hàm).",
             "codeSnippet": "...",
-            "options": ["if (x == 5)"],
+            "options": [
+              "if(age >= 18)"
+            ],
             "correctAnswerIdx": -1,
-            "explanation": "Trong C, toán tử so sánh bằng là == và điều kiện phải bọc trong ngoặc tròn."
+            "explanation": "Cú pháp chuẩn là if(age >= 18) với điều kiện đặt trong ngoặc tròn."
           }
         ]
       },
       {
         "id": "c_l2_2",
         "title": "Bài 2.2: Vòng lặp for và while",
-        "description": "Thực hiện lặp lại một đoạn mã nhiều lần bằng for hoặc while.",
-        "estimatedMinutes": 5,
+        "description": "Thực hiện lặp lại một đoạn mã nhiều lần bằng for, while hoặc do-while.",
+        "estimatedMinutes": 6,
         "questions": [
           {
             "id": "c_q2_2_1",
-            "questionText": "Vòng lặp for sau đây sẽ in ra màn hình bao nhiêu lần?",
-            "codeSnippet": "for (int i = 0; i < 5; i++) {\n    printf(\"Hello\");\n}",
-            "options": ["4 lần", "5 lần", "6 lần", "Vô hạn lần"],
+            "questionText": "Cấu trúc vòng lặp for trong C gồm mấy thành phần cách nhau bởi dấu chấm phẩy?",
+            "codeSnippet": "for (khoi_tao; dieu_kien; buoc_nhay)",
+            "options": [
+              "2 thành phần",
+              "3 thành phần",
+              "4 thành phần",
+              "1 thành phần"
+            ],
             "correctAnswerIdx": 1,
-            "explanation": "Biến i bắt đầu từ 0 và lặp đến khi i < 5 (tức là 0, 1, 2, 3, 4). Vậy vòng lặp thực hiện 5 lần."
+            "explanation": "Vòng lặp for gồm 3 thành phần: Khởi tạo biến lặp, Điều kiện dừng, và Bước nhảy biến lặp sau mỗi vòng."
           },
           {
             "id": "c_q2_2_2",
-            "questionText": "Điều gì tạo nên một vòng lặp while vô hạn trong C?",
-            "codeSnippet": "while (...) { }",
-            "options": ["while(0)", "while(false)", "while(1)", "while(end)"],
-            "correctAnswerIdx": 2,
-            "explanation": "Trong C, mọi giá trị khác 0 đều được coi là True. `while(1)` luôn đúng nên tạo ra một vòng lặp vô hạn."
+            "questionText": "Vòng lặp sau sẽ in ra chữ \"Hi\" bao nhiêu lần?",
+            "codeSnippet": "for (int i = 0; i < 5; i++) {\n    printf(\"Hi\\n\");\n}",
+            "options": [
+              "4 lần",
+              "5 lần",
+              "6 lần",
+              "Vô hạn lần"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Biến i nhận các giá trị: 0, 1, 2, 3, 4 (tổng cộng 5 lần lặp). Khi i = 5 thì điều kiện 5 < 5 sai và thoát."
           },
           {
             "id": "c_q2_2_3",
-            "questionText": "Vòng lặp `do-while` khác với `while` ở điểm quan trọng nào?",
+            "questionText": "Điểm khác biệt quan trọng nhất giữa `while` và `do-while` là gì?",
             "codeSnippet": "",
-            "options": ["Chạy vô hạn lần", "Phải viết bằng chữ in hoa", "Luôn thực thi khối lệnh ít nhất 1 lần trước khi xét điều kiện", "Chỉ dùng cho số thực"],
-            "correctAnswerIdx": 2,
-            "explanation": "Trong `do-while`, điều kiện được kiểm tra ở **cuối** vòng lặp, do đó nó đảm bảo các câu lệnh bên trong sẽ được chạy ít nhất một lần dù điều kiện sai ngay từ đầu."
+            "options": [
+              "do-while luôn thực thi thân vòng lặp ít nhất 1 lần trước khi kiểm tra điều kiện",
+              "while nhanh hơn do-while",
+              "do-while không cần điều kiện dừng",
+              "while có thể lặp vô hạn còn do-while thì không"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "`do-while` kiểm tra điều kiện ở cuối (post-test loop), do đó thân vòng lặp được bảo đảm chạy ít nhất một lần đầu tiên."
           },
           {
             "id": "c_q2_2_4",
-            "questionText": "Câu lệnh `continue` trong vòng lặp có tác dụng gì?",
+            "questionText": "Lệnh nào dùng để bỏ qua các câu lệnh còn lại trong vòng lặp hiện tại và nhảy sang lần lặp kế tiếp?",
             "codeSnippet": "",
-            "options": ["Dừng hẳn vòng lặp lại", "Tạm dừng chương trình vài giây", "Bỏ qua các lệnh bên dưới và nhảy tới lần lặp tiếp theo", "Thoát khỏi hàm main"],
-            "correctAnswerIdx": 2,
-            "explanation": "`continue` cắt ngang bước chạy hiện tại của vòng lặp, chuyển thẳng lên phần cập nhật biến (với for) hoặc kiểm tra điều kiện lại (với while/do-while)."
+            "options": [
+              "break",
+              "continue",
+              "skip",
+              "pass"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "`continue` lập tức bỏ qua phần còn lại của thân vòng lặp hiện tại và chuyển sang bước tăng/kiểm tra cho vòng lặp mới."
           },
           {
             "id": "c_q2_2_5",
-            "questionText": "Đoạn code sau gây lỗi biên dịch ở vị trí nào? (Với chuẩn C89 cũ)",
-            "codeSnippet": "for (int i=0; i<10; i++) { }",
-            "options": ["Dùng từ khóa int trong biểu thức for", "Không có lệnh nào trong {}", "Điều kiện i<10 sai cú pháp", "Không có lỗi"],
-            "correctAnswerIdx": 0,
-            "explanation": "Trong tiêu chuẩn C rất cũ (C89/C90), biến vòng lặp không được khai báo bên trong lệnh `for`. Nó phải được khai báo trước đó. Tuy nhiên, chuẩn C99 trở lên đã cho phép làm điều này."
+            "questionText": "Vòng lặp sau đây gặp vấn đề nghiêm trọng gì?",
+            "codeSnippet": "int i = 1;\nwhile (i <= 5) {\n    printf(\"%d \", i);\n}",
+            "options": [
+              "Lỗi biên dịch thiếu chấm phẩy",
+              "Vòng lặp vô hạn (Infinite Loop)",
+              "Không in ra gì cả",
+              "Lỗi chia cho 0"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Biến `i` không bao giờ được tăng giá trị (thiếu i++), nên điều kiện 1 <= 5 luôn đúng mãi mãi $\\rightarrow$ Vòng lặp vô hạn!"
           },
           {
             "id": "c_q2_2_6",
-            "questionText": "Vòng lặp nào sau đây là vòng lặp vô hạn hợp lệ?",
-            "codeSnippet": "",
-            "options": ["for(;;)", "for( )", "for(;)", "for(1)"],
-            "correctAnswerIdx": 0,
-            "explanation": "Để tạo vòng lặp vô hạn với từ khóa `for`, bạn có thể bỏ trống cả 3 phần biểu thức nhưng vẫn phải giữ 2 dấu chấm phẩy `for(;;)`."
+            "questionText": "Đoạn code sau in ra giá trị nào của i?",
+            "codeSnippet": "int i;\nfor (i = 0; i < 3; i++) {}\nprintf(\"%d\", i);",
+            "options": [
+              "2",
+              "3",
+              "0",
+              "Báo lỗi biến i"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Khi i = 2, i++ tăng lên 3, điều kiện 3 < 3 sai nên thoát vòng for. Giá trị cuối cùng của i được giữ lại là 3."
           },
           {
             "id": "c_q2_2_7",
-            "questionText": "Đoạn code này in ra số cuối cùng là bao nhiêu?",
-            "codeSnippet": "int x = 0;\nwhile (x < 3) {\n    x++;\n}\nprintf(\"%d\", x);",
-            "options": ["2", "3", "4", "0"],
-            "correctAnswerIdx": 1,
-            "explanation": "Vòng lặp chạy cho x=0, x=1, x=2. Sau lượt x=2, `x++` làm biến tăng lên 3. Lượt kiểm tra tiếp theo 3 < 3 (False) nên vòng lặp dừng. Cuối cùng biến giữ giá trị 3."
+            "questionText": "Toán tử `i++` và `++i` khác nhau ở điểm nào khi dùng trong một biểu thức?",
+            "codeSnippet": "int a = 5; int b = a++;",
+            "options": [
+              "a++ gán giá trị cũ của a cho b trước rồi mới tăng a lên 1",
+              "++i chậm hơn i++",
+              "Hoàn toàn giống nhau không khác gì",
+              "a++ tăng a lên 2 đơn vị"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Hậu tố `a++` trả về giá trị trước khi tăng (b nhận 5, a thành 6). Tiền tố `++a` tăng trước rồi mới trả về giá trị mới."
           },
           {
             "id": "c_q2_2_8",
-            "questionText": "Biểu thức cuối cùng `i++` trong cú pháp for đóng vai trò gì?",
-            "codeSnippet": "for (khởi_tạo; điều_kiện; i++)",
-            "options": ["Khởi tạo giá trị", "Thay đổi giá trị biến sau mỗi vòng chạy", "Kiểm tra giới hạn", "In kết quả"],
-            "correctAnswerIdx": 1,
-            "explanation": "Biểu thức thứ 3 (Cập nhật) luôn được thực thi một cách tự động ở cuối mỗi lần lặp, nhằm tịnh tiến các biến chạy để chuẩn bị xét điều kiện kế tiếp."
+            "questionText": "Cách tạo một vòng lặp for vô hạn chuẩn trong C là gì?",
+            "codeSnippet": "",
+            "options": [
+              "for(;;)",
+              "for(1)",
+              "for(while)",
+              "for(0; 0; 0)"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Cú pháp `for(;;)` bỏ trống cả 3 thành phần được hiểu là một vòng lặp vô tận (tương đương `while(1)`)."
           },
           {
             "id": "c_q2_2_9",
-            "questionText": "GÕ PHÍM: Gõ toán tử logic AND để kết nối hai điều kiện trong C.",
+            "questionText": "GÕ PHÍM: Gõ từ khóa dùng để thoát hoàn toàn khỏi vòng lặp ngay lập tức.",
             "codeSnippet": "...",
-            "options": ["&&"],
+            "options": [
+              "break;"
+            ],
             "correctAnswerIdx": -1,
-            "explanation": "Toán tử && dùng cho phép logic AND."
+            "explanation": "Lệnh break; dùng để ngắt vòng lặp ngay tại thời điểm đó."
           }
         ]
       }
@@ -351,166 +523,1013 @@
   },
   {
     "id": "c_ch3",
-    "title": "Chương 3: Mảng & Con trỏ",
-    "subtitle": "Nền tảng bộ nhớ C",
+    "title": "Chương 3: Hàm & Cơ chế truyền tham số",
+    "subtitle": "Tái sử dụng mã nguồn & Call Stack",
     "lessons": [
       {
         "id": "c_l3_1",
-        "title": "Bài 3.1: Mảng 1 chiều",
-        "description": "Lưu trữ nhiều giá trị cùng kiểu dữ liệu liên tiếp trong bộ nhớ.",
-        "estimatedMinutes": 5,
+        "title": "Bài 3.1: Khai báo và Định nghĩa hàm",
+        "description": "Học cách chia nhỏ chương trình thành các hàm độc lập, nguyên mẫu hàm và giá trị trả về.",
+        "estimatedMinutes": 6,
         "questions": [
           {
             "id": "c_q3_1_1",
-            "questionText": "Khai báo mảng số nguyên gồm 10 phần tử nào sau đây là đúng?",
-            "codeSnippet": "",
-            "options": ["int a[10];", "array int a[10];", "int[10] a;", "int a(10);"],
-            "correctAnswerIdx": 0,
-            "explanation": "Cú pháp khai báo mảng trong C là `kiểu_dữ_liệu tên_mảng[số_phần_tử];`."
+            "questionText": "Từ khóa nào biểu thị một hàm KHÔNG trả về bất kỳ giá trị nào trong C?",
+            "codeSnippet": "... inLoiChao() {\n    printf(\"Xin chao!\\n\");\n}",
+            "options": [
+              "null",
+              "empty",
+              "void",
+              "none"
+            ],
+            "correctAnswerIdx": 2,
+            "explanation": "Kiểu `void` được dùng làm kiểu trả về của hàm khi hàm đó chỉ thực hiện hành động mà không trả về kết quả."
           },
           {
             "id": "c_q3_1_2",
-            "questionText": "Chỉ số của phần tử cuối cùng trong mảng `int a[5];` là bao nhiêu?",
-            "codeSnippet": "",
-            "options": ["5", "4", "0", "6"],
-            "correctAnswerIdx": 1,
-            "explanation": "Chỉ số mảng bắt đầu từ 0. Với mảng 5 phần tử, chỉ số lớn nhất là 5 - 1 = 4."
+            "questionText": "Nguyên mẫu hàm (Function Prototype) được đặt ở đâu và có vai trò gì?",
+            "codeSnippet": "int tinhTong(int a, int b); // Đây là gì?",
+            "options": [
+              "Khai báo trước với trình biên dịch về tên hàm, kiểu trả về và tham số trước khi định nghĩa chi tiết",
+              "Là hàm thực thi chính",
+              "Là chú thích code",
+              "Là một biến số đặc biệt"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Function Prototype giúp compiler biết thông tin về hàm nếu hàm đó được gọi trước khi phần thân hàm được viết ở dưới."
           },
           {
             "id": "c_q3_1_3",
-            "questionText": "Làm cách nào khởi tạo các giá trị đầu tiên cho mảng ngay khi khai báo?",
-            "codeSnippet": "",
-            "options": ["int a[3] = (1, 2, 3);", "int a[3] = [1, 2, 3];", "int a[3] = {1, 2, 3};", "int a[3] := 1,2,3;"],
+            "questionText": "Từ khóa nào dùng để trả kết quả từ một hàm về nơi đã gọi nó?",
+            "codeSnippet": "int binhPhuong(int x) {\n    ... x * x;\n}",
+            "options": [
+              "give",
+              "send",
+              "return",
+              "output"
+            ],
             "correctAnswerIdx": 2,
-            "explanation": "Ngôn ngữ C sử dụng cặp ngoặc nhọn `{}` để bao bọc các danh sách khởi tạo của mảng."
+            "explanation": "`return` trả về giá trị tính toán và ngay lập tức kết thúc quá trình thực thi của hàm đó."
           },
           {
             "id": "c_q3_1_4",
-            "questionText": "Điều gì xảy ra khi bạn truy cập vượt quá phạm vi mảng, ví dụ gọi `a[10]` của mảng 5 phần tử?",
-            "codeSnippet": "",
-            "options": ["Trình biên dịch báo lỗi ngay", "Chương trình sẽ truy cập một vùng nhớ ngẫu nhiên không xác định (Undefined Behavior)", "C tự động thêm phần tử", "C tự báo lỗi OutOfBounds"],
+            "questionText": "Các biến được khai báo bên trong thân một hàm có tính chất gì?",
+            "codeSnippet": "void test() {\n    int temp = 100;\n}",
+            "options": [
+              "Biến toàn cục, file nào cũng đọc được",
+              "Biến cục bộ (local variable), chỉ tồn tại trong phạm vi hàm test và bị hủy khi hàm kết thúc",
+              "Biến lưu vĩnh viễn trong ổ cứng",
+              "Biến con trỏ"
+            ],
             "correctAnswerIdx": 1,
-            "explanation": "C không tự động kiểm tra biên bảo vệ cho mảng lúc thực thi (runtime) để tối đa tốc độ. Việc truy cập ngoài mảng dẫn đến hành vi không xác định, có thể gây crash."
+            "explanation": "Biến khai báo trong hàm được cấp phát trên Stack Frame của hàm đó và bị giải phóng tự động khi hàm return."
           },
           {
             "id": "c_q3_1_5",
-            "questionText": "Để duyệt mảng 1 chiều, vòng lặp nào thường được dùng phổ biến nhất?",
-            "codeSnippet": "",
-            "options": ["for", "while", "do-while", "foreach"],
-            "correctAnswerIdx": 0,
-            "explanation": "Vòng lặp `for` sinh ra hoàn hảo cho việc duyệt qua mảng do nó chứa sẵn các tham số cấu hình: điểm xuất phát `i=0`, điểm kết thúc `i<n` và biến nhảy `i++`."
+            "questionText": "Đoạn code sau in ra kết quả gì?",
+            "codeSnippet": "int nhanDoi(int n) {\n    return n * 2;\n}\nint main() {\n    printf(\"%d\", nhanDoi(5));\n    return 0;\n}",
+            "options": [
+              "5",
+              "10",
+              "2",
+              "Lỗi biên dịch"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Hàm nhanDoi(5) nhận tham số n = 5, tính 5 * 2 = 10 và return 10, printf in ra 10."
           },
           {
             "id": "c_q3_1_6",
-            "questionText": "Chuỗi văn bản (String) trong C bản chất thực sự là gì?",
-            "codeSnippet": "char s[] = \"CodeLingo\";",
-            "options": ["Một kiểu dữ liệu class string", "Một mảng các ký tự (char array)", "Một con trỏ hàm", "Một tệp tin"],
+            "questionText": "Một hàm có thể gọi lại chính nó được gọi là kỹ thuật gì?",
+            "codeSnippet": "int giaiThua(int n) {\n    if (n <= 1) return 1;\n    return n * giaiThua(n - 1);\n}",
+            "options": [
+              "Vòng lặp",
+              "Đệ quy (Recursion)",
+              "Kế thừa",
+              "Đa hình"
+            ],
             "correctAnswerIdx": 1,
-            "explanation": "C không cung cấp kiểu chuỗi phức tạp. Một chuỗi chỉ là một mảng 1 chiều chứa liên tiếp nhiều ký tự `char`, và kết thúc bởi ký tự NULL (`'\\0'`)."
+            "explanation": "Kỹ thuật một hàm tự gọi lại chính nó với bài toán con nhỏ hơn kèm điều kiện dừng được gọi là Đệ quy (Recursion)."
           },
           {
             "id": "c_q3_1_7",
-            "questionText": "Ký tự kết thúc chuỗi bí mật luôn có ở cuối mọi string C là gì?",
-            "codeSnippet": "char str[] = \"A\";",
-            "options": ["\\n", "EOF", "\\0", "\\end"],
-            "correctAnswerIdx": 2,
-            "explanation": "Ký tự Null character `\\0` được tự động nối vào cuối mỗi chuỗi do người dùng khai báo, cho hệ thống C biết ranh giới nơi chuỗi kết thúc."
+            "questionText": "Điều gì xảy ra nếu hàm đệ quy không có điều kiện dừng (base case)?",
+            "codeSnippet": "",
+            "options": [
+              "Chương trình chạy nhanh hơn",
+              "Tràn ngăn xếp gọi hàm (Stack Overflow)",
+              "Hệ điều hành tắt máy",
+              "Không có lỗi gì"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Các stack frame liên tục được đẩy vào Call Stack mà không bao giờ được pop giải phóng, dẫn tới lỗi tràn bộ nhớ Stack Overflow (Segfault)."
           },
           {
             "id": "c_q3_1_8",
-            "questionText": "Dùng hàm nào trong thư viện `<string.h>` để lấy độ dài của một chuỗi chữ?",
-            "codeSnippet": "char str[] = \"Hello\";\nint len = ...;",
-            "options": ["str_len(str)", "length(str)", "strlen(str)", "size(str)"],
-            "correctAnswerIdx": 2,
-            "explanation": "Hàm `strlen` (string length) sẽ đếm các ký tự trong mảng (cho đến khi chạm trán NULL terminator) và trả về số lượng ký tự."
+            "questionText": "Tham số hình thức (Parameter) và Đối số thực sự (Argument) khác nhau như thế nào?",
+            "codeSnippet": "int add(int a, int b) { ... } // a, b là gì?\nadd(10, 20); // 10, 20 là gì?",
+            "options": [
+              "a, b là Parameter (khai báo); 10, 20 là Argument (giá trị thực tế khi gọi)",
+              "Hoàn toàn giống nhau không phân biệt",
+              "a, b là Argument; 10, 20 là Parameter",
+              "C không có khái niệm tham số"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Parameter là biến định nghĩa trong tiêu đề hàm; Argument là giá trị thực tế truyền vào khi gọi hàm."
           },
           {
             "id": "c_q3_1_9",
-            "questionText": "GÕ PHÍM: Gõ từ khóa để dừng hoàn toàn vòng lặp (nhớ có chấm phẩy).",
+            "questionText": "GÕ PHÍM: Khai báo tiêu đề hàm tên là `xinChao`, không nhận tham số và không trả về giá trị (thêm dấu mở ngoặc nhọn).",
             "codeSnippet": "...",
-            "options": ["break;"],
+            "options": [
+              "void xinChao() {"
+            ],
             "correctAnswerIdx": -1,
-            "explanation": "Lệnh break; giúp nhảy ra khỏi vòng lặp ngay lập tức."
+            "explanation": "void xinChao() { là cú pháp định nghĩa hàm không trả về giá trị và không có tham số."
           }
         ]
       },
       {
         "id": "c_l3_2",
-        "title": "Bài 3.2: Cơ bản về Con trỏ",
-        "description": "Con trỏ (Pointer) lưu trữ địa chỉ bộ nhớ của một biến khác.",
-        "estimatedMinutes": 5,
+        "title": "Bài 3.2: Truyền tham trị vs Truyền con trỏ",
+        "description": "Hiểu rõ cơ chế sao chép giá trị (Pass-by-value) và cách dùng con trỏ để sửa đổi biến gốc.",
+        "estimatedMinutes": 7,
         "questions": [
           {
             "id": "c_q3_2_1",
-            "questionText": "Toán tử nào dùng để lấy địa chỉ của một biến?",
-            "codeSnippet": "int x = 10;\nint *ptr = ...x;",
-            "options": ["*", "->", "&", "@"],
-            "correctAnswerIdx": 2,
-            "explanation": "Toán tử `&` (address-of) được dùng để lấy địa chỉ bộ nhớ của một biến trong C."
+            "questionText": "Theo mặc định trong C, cơ chế truyền tham số vào hàm hoạt động theo kiểu nào?",
+            "codeSnippet": "void tang(int x) { x++; }",
+            "options": [
+              "Truyền tham chiếu trực tiếp",
+              "Truyền tham trị (Pass-by-value - sao chép giá trị)",
+              "Truyền con trỏ ẩn",
+              "Truyền địa chỉ"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "C thuần túy chỉ có Pass-by-value. Khi truyền một biến, C sẽ copy giá trị của biến đó sang một ô nhớ mới trong Stack của hàm con."
           },
           {
             "id": "c_q3_2_2",
-            "questionText": "Toán tử nào dùng để lấy giá trị tại địa chỉ mà con trỏ đang trỏ tới?",
-            "codeSnippet": "int x = 10;\nint *ptr = &x;\nprintf(\"%d\", ...ptr);",
-            "options": ["&", "*", "->", "$"],
+            "questionText": "Đoạn code sau in ra giá trị của a là bao nhiêu sau khi gọi hàm tangLen?",
+            "codeSnippet": "void tangLen(int x) {\n    x = x + 10;\n}\nint main() {\n    int a = 5;\n    tangLen(a);\n    printf(\"%d\", a);\n    return 0;\n}",
+            "options": [
+              "15",
+              "5",
+              "10",
+              "Báo lỗi biên dịch"
+            ],
             "correctAnswerIdx": 1,
-            "explanation": "Toán tử `*` (dereference) dùng để truy xuất hoặc sửa đổi giá trị tại vùng nhớ mà con trỏ đang trỏ tới."
+            "explanation": "Vì hàm chỉ thay đổi bản sao `x`, biến gốc `a` trong main hoàn toàn không bị ảnh hưởng, vẫn giữ nguyên giá trị 5."
           },
           {
             "id": "c_q3_2_3",
-            "questionText": "Một con trỏ kiểu `int*` được tạo ra để trỏ tới loại dữ liệu gì?",
-            "codeSnippet": "",
-            "options": ["Ký tự", "Số thực", "Số nguyên", "Một mảng bất kỳ"],
-            "correctAnswerIdx": 2,
-            "explanation": "Kiểu của con trỏ phản ánh kiểu của giá trị tại ô nhớ mà nó trỏ tới. `int*` có nghĩa nó lưu địa chỉ của một ô nhớ kiểu `int`."
+            "questionText": "Để hàm có thể thay đổi trực tiếp giá trị của biến `a` ở hàm gọi, ta phải truyền cái gì vào hàm?",
+            "codeSnippet": "void tangThat(int *p) { ... }\n// Trong main:\ntangThat(...);",
+            "options": [
+              "Giá trị a",
+              "Địa chỉ của biến &a",
+              "Chuỗi \"a\"",
+              "Số 0"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Ta phải truyền địa chỉ ô nhớ `&a` cho một biến con trỏ `int *p` tiếp nhận, từ đó hàm can thiệp trực tiếp vào ô nhớ gốc."
           },
           {
             "id": "c_q3_2_4",
-            "questionText": "Tên của một mảng bản thân nó cũng đóng vai trò là một cái gì?",
-            "codeSnippet": "int arr[5];",
-            "options": ["Một số nguyên", "Một hằng số con trỏ trỏ vào phần tử đầu tiên", "Một vòng lặp", "Một struct"],
-            "correctAnswerIdx": 1,
-            "explanation": "Trong C, bản chất tên mảng phân rã thành một con trỏ trỏ trực tiếp đến phần tử đầu tiên (`&arr[0]`)."
+            "questionText": "Cách viết thân hàm hoán vị hai số `swap` chuẩn xác trong C là gì?",
+            "codeSnippet": "void swap(int *a, int *b) {\n    ...\n}",
+            "options": [
+              "int temp = *a; *a = *b; *b = temp;",
+              "int temp = a; a = b; b = temp;",
+              "*a = *b; *b = *a;",
+              "a = &b; b = &a;"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Dùng biến phụ temp lưu giá trị `*a`, gán giá trị tại `*b` cho `*a`, sau đó gán `temp` cho `*b`."
           },
           {
             "id": "c_q3_2_5",
-            "questionText": "Con trỏ có thể chứa một giá trị đặc biệt ám chỉ nó \"không trỏ đi đâu cả\" là gì?",
-            "codeSnippet": "int *p = ...;",
-            "options": ["NONE", "0x00", "NULL", "EMPTY"],
+            "questionText": "Khi gọi hàm `swap(int *a, int *b)`, lời gọi trong hàm main phải viết thế nào với 2 biến x và y?",
+            "codeSnippet": "int x = 1, y = 2;\nswap(...);",
+            "options": [
+              "swap(x, y);",
+              "swap(*x, *y);",
+              "swap(&x, &y);",
+              "swap(int x, int y);"
+            ],
             "correctAnswerIdx": 2,
-            "explanation": "Khởi tạo một con trỏ bằng `NULL` (hay số 0) đảm bảo rằng con trỏ đó hiện tại đang rỗng và an toàn, tránh trỏ tới các vùng nhớ rác nguy hiểm."
+            "explanation": "Vì hàm yêu cầu 2 con trỏ, ta phải dùng toán tử `&` để truyền địa chỉ ô nhớ: `swap(&x, &y);`."
           },
           {
             "id": "c_q3_2_6",
-            "questionText": "Con trỏ tới mảng ký tự thường dùng để tạo loại dữ liệu gì cực phổ biến trong C?",
-            "codeSnippet": "char *msg = \"Hi\";",
-            "options": ["Mảng 2 chiều", "Struct", "Chuỗi ký tự (String) động", "File"],
-            "correctAnswerIdx": 2,
-            "explanation": "Thay vì khai báo mảng `char[]`, một chuỗi cũng có thể được quản lý linh hoạt bằng con trỏ `char*` trỏ tới dãy ký tự."
+            "questionText": "Khi truyền một mảng `int arr[]` vào hàm, thực chất C đang truyền cái gì?",
+            "codeSnippet": "void xuatMang(int a[], int n) { ... }",
+            "options": [
+              "Sao chép toàn bộ các phần tử của mảng",
+              "Truyền con trỏ trỏ đến phần tử đầu tiên của mảng (&a[0])",
+              "Chỉ truyền độ dài mảng",
+              "Tạo một mảng mới"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Tên mảng tự động phân rã thành con trỏ tới phần tử đầu tiên, do đó hàm con có thể chỉnh sửa trực tiếp các phần tử của mảng gốc!"
           },
           {
             "id": "c_q3_2_7",
-            "questionText": "Toán tử số học áp dụng lên con trỏ (`ptr + 1`) hoạt động như thế nào?",
-            "codeSnippet": "",
-            "options": ["Cộng thêm số học 1 vào địa chỉ gốc", "Tiến lên vị trí bộ nhớ tiếp theo dựa theo kích thước kiểu dữ liệu", "Báo lỗi", "Làm thay đổi giá trị x"],
-            "correctAnswerIdx": 1,
-            "explanation": "Khi cộng `1` vào con trỏ, C sẽ nhảy địa chỉ tiến thêm một khoảng đúng bằng kích thước Byte của kiểu dữ liệu mà nó đang trỏ (Ví dụ int là tăng 4 byte)."
+            "questionText": "Tại sao khi viết hàm xử lý mảng trong C, ta thường phải truyền kèm tham số `int n` (kích thước mảng)?",
+            "codeSnippet": "void process(int arr[], int n)",
+            "options": [
+              "Vì con trỏ mảng không lưu thông tin về độ dài mảng, sizeof(arr) bên trong hàm chỉ trả về kích thước của con trỏ (4 hoặc 8 byte)",
+              "Bắt buộc theo cú pháp C++",
+              "Để mảng không bị tràn bộ nhớ",
+              "Không bắt buộc, C có hàm arr.length"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Trong hàm, `arr` chỉ là con trỏ thuần túy nên `sizeof(arr)` chỉ là 4 hoặc 8 byte. C bắt buộc phải truyền thêm kích thước `n`."
           },
           {
             "id": "c_q3_2_8",
-            "questionText": "Làm sao để gán một giá trị mới cho ô nhớ mà con trỏ đang nắm giữ?",
-            "codeSnippet": "int x = 5;\nint *p = &x;\n... = 99;",
-            "options": ["p = 99", "*p = 99", "&p = 99", "x = &99"],
-            "correctAnswerIdx": 1,
-            "explanation": "Sử dụng lại toán tử giải tham chiếu `*`. Lệnh `*p = 99` sẽ ghi đè giá trị 99 trực tiếp lên ô nhớ của biến `x` mà `p` đang trỏ đến."
+            "questionText": "Từ khóa `const` đặt trước con trỏ tham số `const int *p` có tác dụng bảo vệ gì?",
+            "codeSnippet": "void xem(const int *p) { ... }",
+            "options": [
+              "Ngăn chặn hàm con sửa đổi giá trị ô nhớ mà p trỏ tới (chỉ đọc)",
+              "Làm con trỏ chạy nhanh gấp đôi",
+              "Biến p thành số thực",
+              "Không có tác dụng gì"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "`const int *p` cam kết hàm chỉ đọc dữ liệu chứ không được phép ghi đè (`*p = val` sẽ bị báo lỗi biên dịch)."
           },
           {
             "id": "c_q3_2_9",
-            "questionText": "GÕ PHÍM: Gõ lệnh vòng lặp while với điều kiện đúng mãi mãi (dùng số 1).",
+            "questionText": "GÕ PHÍM: Gọi hàm swap cho 2 biến số nguyên x và y (có dấu chấm phẩy).",
             "codeSnippet": "...",
-            "options": ["while(1)"],
+            "options": [
+              "swap(&x, &y);"
+            ],
             "correctAnswerIdx": -1,
-            "explanation": "Trong C, while(1) tạo một vòng lặp vô hạn vì 1 tương đương với true."
+            "explanation": "Cú pháp truyền địa chỉ để swap là swap(&x, &y);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c_ch4",
+    "title": "Chương 4: Mảng & Chuỗi ký tự",
+    "subtitle": "Cấu trúc dữ liệu tuyến tính & Thư viện string.h",
+    "lessons": [
+      {
+        "id": "c_l4_1",
+        "title": "Bài 4.1: Mảng 1 chiều & Mảng 2 chiều",
+        "description": "Khai báo, khởi tạo và thao tác trên mảng số nguyên, duyệt mảng bằng vòng lặp.",
+        "estimatedMinutes": 6,
+        "questions": [
+          {
+            "id": "c_q4_1_1",
+            "questionText": "Chỉ số (index) của phần tử đầu tiên trong mảng C luôn luôn bắt đầu từ số mấy?",
+            "codeSnippet": "int arr[10];\n// Phần tử đầu tiên là gì?",
+            "options": [
+              "1",
+              "0",
+              "-1",
+              "Tùy thuộc vào người lập trình"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Trong C, mảng tuân thủ quy tắc 0-indexed (đánh số chỉ mục bắt đầu từ 0 đến N-1)."
+          },
+          {
+            "id": "c_q4_1_2",
+            "questionText": "Nếu khai báo `int a[5] = {1, 2};`, các phần tử còn lại `a[2], a[3], a[4]` sẽ có giá trị là bao nhiêu?",
+            "codeSnippet": "",
+            "options": [
+              "Giá trị rác ngẫu nhiên",
+              "Số 0",
+              "Số 1",
+              "Báo lỗi thiếu phần tử"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Khi mảng được khởi tạo một phần, chuẩn C quy định tất cả các phần tử còn lại chưa được gán giá trị sẽ tự động khởi tạo bằng 0."
+          },
+          {
+            "id": "c_q4_1_3",
+            "questionText": "Chuyện gì xảy ra nếu bạn cố gắng đọc hoặc ghi vào `arr[10]` của một mảng có 10 phần tử (`int arr[10]`)?",
+            "codeSnippet": "",
+            "options": [
+              "Trình biên dịch tự động mở rộng mảng",
+              "Lỗi truy cập ngoài vùng nhớ (Buffer Overflow / Undefined Behavior)",
+              "Giá trị luôn trả về 0 an toàn",
+              "Chương trình chạy bình thường không có gì sai"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Chỉ số hợp lệ chỉ từ 0 đến 9. Truy cập index 10 là truy cập vượt biên mảng (Out of bounds), gây crash chương trình hoặc hỏng dữ liệu."
+          },
+          {
+            "id": "c_q4_1_4",
+            "questionText": "Cách tính số lượng phần tử của một mảng số nguyên `arr` tại nơi khai báo là gì?",
+            "codeSnippet": "int arr[] = {1, 4, 9, 16, 25};",
+            "options": [
+              "arr.length",
+              "sizeof(arr) / sizeof(arr[0])",
+              "len(arr)",
+              "count(arr)"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Lấy tổng kích thước byte của toàn bộ mảng chia cho kích thước byte của 1 phần tử: `sizeof(arr) / sizeof(arr[0])`."
+          },
+          {
+            "id": "c_q4_1_5",
+            "questionText": "Khai báo ma trận 3 hàng, 4 cột số nguyên trong C như thế nào?",
+            "codeSnippet": "",
+            "options": [
+              "int matrix[3][4];",
+              "int matrix[4][3];",
+              "matrix<3, 4> m;",
+              "int matrix[3, 4];"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Mảng 2 chiều trong C có cú pháp `kiểu_dữ_liệu tên[số_hàng][số_cột]`, do đó `int matrix[3][4];` có 3 hàng và 4 cột."
+          },
+          {
+            "id": "c_q4_1_6",
+            "questionText": "Để duyệt qua toàn bộ các phần tử của một mảng 2 chiều, ta cần cấu trúc gì?",
+            "codeSnippet": "",
+            "options": [
+              "1 vòng lặp while",
+              "2 vòng lặp lồng nhau (Nested loops)",
+              "3 câu lệnh if",
+              "Hàm scanf"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Cần 2 vòng lặp lồng nhau: vòng ngoài duyệt từng hàng (i), vòng trong duyệt từng cột của hàng đó (j)."
+          },
+          {
+            "id": "c_q4_1_7",
+            "questionText": "Các phần tử của mảng được sắp xếp như thế nào trong bộ nhớ máy tính?",
+            "codeSnippet": "",
+            "options": [
+              "Nằm rải rác ngẫu nhiên khắp nơi trong RAM",
+              "Nằm liên tục, liền kề nhau trên các ô nhớ kề cận",
+              "Lưu trên ổ cứng",
+              "Tùy vào hệ điều hành"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Mảng là cấu trúc dữ liệu liên tục (contiguous memory), các phần tử nằm nối tiếp nhau liền kề trong bộ nhớ."
+          },
+          {
+            "id": "c_q4_1_8",
+            "questionText": "Giá trị của đoạn code sau in ra là gì?",
+            "codeSnippet": "int a[3] = {10, 20, 30};\nprintf(\"%d\", a[1] + a[2]);",
+            "options": [
+              "30",
+              "50",
+              "20",
+              "60"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "`a[1]` là phần tử thứ hai (20), `a[2]` là phần tử thứ ba (30). Tổng 20 + 30 = 50."
+          },
+          {
+            "id": "c_q4_1_9",
+            "questionText": "GÕ PHÍM: Khai báo một mảng số nguyên tên `scores` có 100 phần tử (kèm dấu chấm phẩy).",
+            "codeSnippet": "...",
+            "options": [
+              "int scores[100];"
+            ],
+            "correctAnswerIdx": -1,
+            "explanation": "int scores[100]; là cú pháp chuẩn để khai báo mảng 100 số nguyên."
+          }
+        ]
+      },
+      {
+        "id": "c_l4_2",
+        "title": "Bài 4.2: Chuỗi ký tự char[] & Thư viện string.h",
+        "description": "Bản chất chuỗi trong C là mảng ký tự kết thúc bởi null byte ('\\0') và các hàm xử lý chuỗi.",
+        "estimatedMinutes": 7,
+        "questions": [
+          {
+            "id": "c_q4_2_1",
+            "questionText": "Ký tự đặc biệt nào đánh dấu kết thúc của một chuỗi văn bản (String) trong C?",
+            "codeSnippet": "char s[] = \"Hello\";",
+            "options": [
+              "'\\n'",
+              "'\\0' (Null Terminator)",
+              "' '",
+              "EOF"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Chuỗi trong C bắt buộc kết thúc bằng ký tự byte 0 (`'\\0'`). Nhờ đó các hàm xử lý chuỗi biết điểm dừng."
+          },
+          {
+            "id": "c_q4_2_2",
+            "questionText": "Chuỗi `\"ABC\"` chiếm bao nhiêu byte trong bộ nhớ máy tính?",
+            "codeSnippet": "char str[] = \"ABC\";\nprintf(\"%zu\", sizeof(str));",
+            "options": [
+              "3 byte",
+              "4 byte",
+              "5 byte",
+              "2 byte"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Gồm 3 ký tự 'A', 'B', 'C' cộng thêm 1 ký tự kết thúc chuỗi `'\\0'`, tổng cộng chiếm đúng 4 byte."
+          },
+          {
+            "id": "c_q4_2_3",
+            "questionText": "Thư viện chuẩn nào chứa các hàm thao tác chuỗi như strlen, strcpy, strcmp?",
+            "codeSnippet": "#include <...>",
+            "options": [
+              "<string.h>",
+              "<stdlib.h>",
+              "<stdio.h>",
+              "<math.h>"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Thư viện `<string.h>` cung cấp đầy đủ các hàm xử lý chuỗi ký tự trong C."
+          },
+          {
+            "id": "c_q4_2_4",
+            "questionText": "Hàm `strlen(\"CodeLingo\")` trả về kết quả là bao nhiêu?",
+            "codeSnippet": "#include <string.h>\nint len = strlen(\"CodeLingo\");",
+            "options": [
+              "9",
+              "10",
+              "8",
+              "Không xác định"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Từ \"CodeLingo\" có 9 ký tự. Hàm `strlen` đếm số lượng ký tự thực tế (không tính ký tự null '\\0')."
+          },
+          {
+            "id": "c_q4_2_5",
+            "questionText": "Vì sao ta KHÔNG THỂ gán chuỗi bằng toán tử bằng `str = \"Moi\";` sau khi đã khai báo?",
+            "codeSnippet": "char str[20];\nstr = \"Moi\"; // Lỗi biên dịch!",
+            "options": [
+              "Vì tên mảng str là một hằng con trỏ, không thể thay đổi địa chỉ của nó",
+              "Vì chuỗi C chỉ được ghi 1 lần",
+              "Vì thiếu ký tự nháy kép",
+              "C không hỗ trợ chuỗi"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Tên mảng không phải là l-value có thể gán được. Để sao chép nội dung chuỗi, ta phải dùng hàm `strcpy(str, \"Moi\");`."
+          },
+          {
+            "id": "c_q4_2_6",
+            "questionText": "Hàm nào dùng để so sánh nội dung của hai chuỗi ký tự xem có giống nhau không?",
+            "codeSnippet": "",
+            "options": [
+              "strcmp(s1, s2)",
+              "s1 == s2",
+              "strcat(s1, s2)",
+              "strcpy(s1, s2)"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Hàm `strcmp(s1, s2)` so sánh theo thứ tự từ điển, trả về 0 nếu 2 chuỗi hoàn toàn giống hệt nhau."
+          },
+          {
+            "id": "c_q4_2_7",
+            "questionText": "Hàm `strcat(dest, src)` thực hiện công việc gì?",
+            "codeSnippet": "",
+            "options": [
+              "Nối chuỗi src vào đuôi chuỗi dest (String Concatenation)",
+              "Xóa chuỗi dest",
+              "Đếm số từ",
+              "Đảo ngược chuỗi"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "`strcat` (String Concatenate) nối nội dung chuỗi `src` vào sau ký tự cuối của chuỗi `dest`."
+          },
+          {
+            "id": "c_q4_2_8",
+            "questionText": "Tại sao dùng hàm `gets()` để nhập chuỗi từ bàn phím lại cực kỳ nguy hiểm và bị xóa khỏi chuẩn C11?",
+            "codeSnippet": "",
+            "options": [
+              "Vì gets() không kiểm tra kích thước bộ đệm, dễ dẫn đến lỗi tràn bộ đệm Buffer Overflow làm sập ứng dụng hoặc bị tấn công bảo mật",
+              "Vì nó chạy quá chậm",
+              "Vì nó không đọc được chữ hoa",
+              "Vì nó tốn RAM"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "`gets()` không giới hạn số ký tự người dùng gõ vào, gây tràn mảng nghiêm trọng. Nên thay thế bằng `fgets(str, sizeof(str), stdin);`."
+          },
+          {
+            "id": "c_q4_2_9",
+            "questionText": "GÕ PHÍM: Nhập thư viện cần include để dùng hàm strlen.",
+            "codeSnippet": "...",
+            "options": [
+              "#include <string.h>"
+            ],
+            "correctAnswerIdx": -1,
+            "explanation": "Cần khai báo #include <string.h> để dùng các hàm xử lý chuỗi."
+          },
+          {
+            "id": "c_q4_2_10",
+            "questionText": "GÕ PHÍM: Nhập ký tự null kết thúc chuỗi (kèm cặp dấu nháy đơn).",
+            "codeSnippet": "...",
+            "options": [
+              "'\\0'"
+            ],
+            "correctAnswerIdx": -1,
+            "explanation": "'\\0' là ký tự null byte đánh dấu kết thúc chuỗi trong C."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c_ch5",
+    "title": "Chương 5: Con trỏ & Quản lý bộ nhớ",
+    "subtitle": "Bản chất con trỏ, ô nhớ & Cấp phát động",
+    "lessons": [
+      {
+        "id": "c_l5_1",
+        "title": "Bài 5.1: Con trỏ & Số học địa chỉ ô nhớ",
+        "description": "Làm chủ con trỏ, toán tử giải tham chiếu, mối quan hệ giữa con trỏ và mảng.",
+        "estimatedMinutes": 7,
+        "questions": [
+          {
+            "id": "c_q5_1_1",
+            "questionText": "Toán tử `&` đặt trước một biến có ý nghĩa gì?",
+            "codeSnippet": "int x = 10;\nprintf(\"%p\", &x);",
+            "options": [
+              "Lấy giá trị của x",
+              "Lấy địa chỉ ô nhớ của biến x trong RAM",
+              "Nhân đôi giá trị",
+              "Ép kiểu x"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Toán tử `&` (address-of operator) trả về địa chỉ vật lý của biến đó trong bộ nhớ RAM."
+          },
+          {
+            "id": "c_q5_1_2",
+            "questionText": "Toán tử `*` (giải tham chiếu - dereference) khi áp dụng lên biến con trỏ dùng để làm gì?",
+            "codeSnippet": "int x = 20;\nint *p = &x;\nprintf(\"%d\", *p);",
+            "options": [
+              "Truy xuất hoặc thay đổi trực tiếp giá trị nằm tại địa chỉ ô nhớ mà p đang trỏ tới",
+              "Nhân địa chỉ lên 2 lần",
+              "Xóa con trỏ",
+              "Tạo con trỏ mới"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "`*p` sẽ đi tới ô nhớ mà `p` đang nắm giữ địa chỉ để đọc hoặc ghi đè giá trị tại đó."
+          },
+          {
+            "id": "c_q5_1_3",
+            "questionText": "Giá trị đặc biệt nào biểu thị con trỏ hiện tại \"rỗng\" và chưa trỏ tới bất kỳ ô nhớ hợp lệ nào?",
+            "codeSnippet": "int *ptr = ...;",
+            "options": [
+              "NONE",
+              "NULL",
+              "0x00",
+              "EMPTY"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "`NULL` (tương đương 0) là hằng số biểu thị con trỏ rỗng an toàn, tránh trỏ vào vùng nhớ rác (wild pointer)."
+          },
+          {
+            "id": "c_q5_1_4",
+            "questionText": "Nếu `p` là con trỏ kiểu `int*` (giả sử int = 4 byte) đang trỏ tới địa chỉ `1000`, thì `p + 1` sẽ có giá trị địa chỉ là bao nhiêu?",
+            "codeSnippet": "",
+            "options": [
+              "1001",
+              "1004",
+              "1002",
+              "1008"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Số học con trỏ (Pointer Arithmetic) tăng theo kích thước kiểu dữ liệu: 1000 + 1 * sizeof(int) = 1004."
+          },
+          {
+            "id": "c_q5_1_5",
+            "questionText": "Biểu thức `*(arr + i)` hoàn toàn tương đương với cú pháp truy xuất mảng nào?",
+            "codeSnippet": "",
+            "options": [
+              "arr[i]",
+              "&arr[i]",
+              "arr + i",
+              "arr.get(i)"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Trong C, cú pháp mảng `arr[i]` thực chất chỉ là cú pháp đường mật (syntactic sugar) của `*(arr + i)`."
+          },
+          {
+            "id": "c_q5_1_6",
+            "questionText": "Con trỏ vô kiểu `void*` có đặc điểm gì đặc biệt?",
+            "codeSnippet": "void *ptr;",
+            "options": [
+              "Có thể trỏ tới bất kỳ kiểu dữ liệu nào (Generic Pointer)",
+              "Không thể trỏ tới đâu",
+              "Chỉ trỏ tới hàm",
+              "Tự động giải phóng bộ nhớ"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "`void*` là con trỏ tổng quát có thể lưu địa chỉ của bất kỳ loại dữ liệu nào, thường dùng trong malloc và qsort."
+          },
+          {
+            "id": "c_q5_1_7",
+            "questionText": "Đoạn code sau in ra giá trị gì?",
+            "codeSnippet": "int a = 5;\nint *p = &a;\n*p = 100;\nprintf(\"%d\", a);",
+            "options": [
+              "5",
+              "100",
+              "Địa chỉ ô nhớ",
+              "Báo lỗi"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Lệnh `*p = 100` ghi đè giá trị 100 trực tiếp lên biến `a`, do đó biến `a` mang giá trị 100."
+          },
+          {
+            "id": "c_q5_1_8",
+            "questionText": "Lỗi \"Segmentation Fault\" thường xảy ra nhất do hành vi bất hợp pháp nào liên quan đến con trỏ?",
+            "codeSnippet": "int *p = NULL;\n*p = 10; // Chuyện gì xảy ra?",
+            "options": [
+              "Giải tham chiếu con trỏ NULL hoặc con trỏ trỏ tới vùng nhớ bị cấm truy cập",
+              "Bộ nhớ RAM quá lớn",
+              "Dùng nhầm lệnh printf",
+              "Hàm main không có return"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Cố tình đọc hoặc ghi vào con trỏ NULL (`Dereferencing NULL pointer`) sẽ bị Hệ điều hành chặn lại ngay lập tức và bắn lỗi Segfault."
+          },
+          {
+            "id": "c_q5_1_9",
+            "questionText": "GÕ PHÍM: Khai báo một con trỏ số nguyên tên `ptr` và gán cho nó địa chỉ của biến `x`.",
+            "codeSnippet": "int x = 10;\n...",
+            "options": [
+              "int *ptr = &x;"
+            ],
+            "correctAnswerIdx": -1,
+            "explanation": "int *ptr = &x; là cú pháp chuẩn để khai báo con trỏ và gán địa chỉ ô nhớ."
+          }
+        ]
+      },
+      {
+        "id": "c_l5_2",
+        "title": "Bài 5.2: Cấp phát bộ nhớ động (malloc & free)",
+        "description": "Quản lý vùng nhớ Heap, sử dụng malloc, calloc và giải phóng bộ nhớ bằng free.",
+        "estimatedMinutes": 8,
+        "questions": [
+          {
+            "id": "c_q5_2_1",
+            "questionText": "Vùng nhớ Heap khác vùng nhớ Stack ở điểm cơ bản nào?",
+            "codeSnippet": "",
+            "options": [
+              "Stack được hệ thống tự động cấp phát và giải phóng; Heap do lập trình viên chủ động xin cấp phát và phải tự giải phóng",
+              "Heap nhanh hơn Stack",
+              "Stack chỉ lưu chuỗi",
+              "Heap không cần địa chỉ"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Bộ nhớ động trên Heap cho phép dữ liệu tồn tại vượt ra ngoài phạm vi hàm, nhưng đòi hỏi người lập trình phải quản lý vòng đời của nó."
+          },
+          {
+            "id": "c_q5_2_2",
+            "questionText": "Thư viện nào bắt buộc phải include để sử dụng hàm `malloc()` và `free()`?",
+            "codeSnippet": "",
+            "options": [
+              "<stdlib.h>",
+              "<stdio.h>",
+              "<string.h>",
+              "<math.h>"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Các hàm cấp phát bộ nhớ động chuẩn nằm trong Standard Library `<stdlib.h>`."
+          },
+          {
+            "id": "c_q5_2_3",
+            "questionText": "Cú pháp chuẩn để xin cấp phát động một mảng `n` số nguyên trên Heap bằng hàm `malloc` là gì?",
+            "codeSnippet": "int *arr = (... ) malloc(...);",
+            "options": [
+              "(int*) malloc(n * sizeof(int));",
+              "malloc(n);",
+              "new int[n];",
+              "allocate(n * 4);"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "`malloc(n * sizeof(int))` tính tổng số byte cần thiết và trả về con trỏ vùng nhớ trên Heap."
+          },
+          {
+            "id": "c_q5_2_4",
+            "questionText": "Nếu máy tính hết bộ nhớ RAM và không thể cấp phát được nữa, hàm `malloc` sẽ trả về giá trị gì?",
+            "codeSnippet": "int *p = malloc(huge_size);",
+            "options": [
+              "Số 0",
+              "Con trỏ NULL",
+              "Báo lỗi compiler",
+              "Treo máy"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Khi thất bại, `malloc` trả về con trỏ `NULL`. Do đó sau khi gọi malloc, ta luôn phải kiểm tra `if (p == NULL)`."
+          },
+          {
+            "id": "c_q5_2_5",
+            "questionText": "Hàm `calloc(n, size)` có điểm gì vượt trội hơn hàm `malloc()`?",
+            "codeSnippet": "",
+            "options": [
+              "calloc tự động xóa sạch và gán tất cả các byte vùng nhớ vừa cấp phát về giá trị 0",
+              "calloc không bao giờ bị tràn RAM",
+              "calloc tự giải phóng vùng nhớ",
+              "calloc chỉ dùng cho kiểu char"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "`malloc` để nguyên dữ liệu rác cũ, trong khi `calloc` (clean allocate) khởi tạo sẵn toàn bộ các ô nhớ bằng 0."
+          },
+          {
+            "id": "c_q5_2_6",
+            "questionText": "Hiện tượng Rò rỉ bộ nhớ (Memory Leak) xảy ra khi nào?",
+            "codeSnippet": "",
+            "options": [
+              "Khi xin cấp phát bộ nhớ bằng malloc/calloc nhưng quên không gọi hàm free() trước khi kết thúc hoặc mất dấu con trỏ",
+              "Khi ghi mảng quá dài",
+              "Khi chia cho số 0",
+              "Khi dùng con trỏ NULL"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Khi mất con trỏ quản lý mà chưa `free()`, vùng nhớ đó bị chiếm dụng vô ích và không thể tái sử dụng, làm cạn kiệt RAM."
+          },
+          {
+            "id": "c_q5_2_7",
+            "questionText": "Sau khi gọi `free(ptr);`, ta nên thực hiện thao tác an toàn nào tiếp theo với biến con trỏ ptr?",
+            "codeSnippet": "free(ptr);\n... = NULL;",
+            "options": [
+              "ptr = NULL;",
+              "ptr = 0x01;",
+              "free(ptr); lần 2",
+              "Không cần làm gì"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Gán `ptr = NULL;` để tránh biến nó thành con trỏ lơ lửng (Dangling Pointer), phòng ngừa lỗi Double Free hoặc truy cập vùng nhớ chết."
+          },
+          {
+            "id": "c_q5_2_8",
+            "questionText": "Hàm `realloc(ptr, new_size)` được sử dụng trong tình huống nào?",
+            "codeSnippet": "",
+            "options": [
+              "Thay đổi (thu nhỏ hoặc mở rộng) kích thước của vùng nhớ đã được cấp phát động trước đó",
+              "Xóa sạch vùng nhớ",
+              "Nhân bản mảng sang vùng nhớ mới",
+              "Chỉ dùng để đổi kiểu dữ liệu"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "`realloc` giúp mở rộng hoặc thu hẹp vùng nhớ Heap linh hoạt mà vẫn giữ nguyên nội dung dữ liệu hiện có."
+          },
+          {
+            "id": "c_q5_2_9",
+            "questionText": "GÕ PHÍM: Gõ lệnh giải phóng vùng nhớ cho con trỏ `ptr` (kèm dấu chấm phẩy).",
+            "codeSnippet": "...",
+            "options": [
+              "free(ptr);"
+            ],
+            "correctAnswerIdx": -1,
+            "explanation": "free(ptr); là lệnh tiêu chuẩn để trả lại vùng nhớ Heap cho hệ điều hành."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c_ch6",
+    "title": "Chương 6: Cấu trúc Struct & Bản ghi",
+    "subtitle": "Kiểu dữ liệu người dùng tự định nghĩa",
+    "lessons": [
+      {
+        "id": "c_l6_1",
+        "title": "Bài 6.1: Khai báo Struct & Toán tử truy cập dấu chấm",
+        "description": "Gom nhóm các biến thuộc các kiểu dữ liệu khác nhau thành một thực thể duy nhất bằng struct.",
+        "estimatedMinutes": 6,
+        "questions": [
+          {
+            "id": "c_q6_1_1",
+            "questionText": "Từ khóa nào trong C dùng để tạo kiểu dữ liệu cấu trúc gom nhóm nhiều trường dữ liệu?",
+            "codeSnippet": "... SinhVien {\n    char ten[50];\n    int tuoi;\n    float gpa;\n};",
+            "options": [
+              "class",
+              "struct",
+              "object",
+              "type"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "Từ khóa `struct` cho phép định nghĩa một kiểu dữ liệu hỗn hợp gồm nhiều trường có kiểu dữ liệu khác nhau."
+          },
+          {
+            "id": "c_q6_1_2",
+            "questionText": "Toán tử nào dùng để truy cập vào từng trường (member) của một biến struct thông thường?",
+            "codeSnippet": "struct SinhVien sv1;\nsv1...tuoi = 20;",
+            "options": [
+              ". (dấu chấm)",
+              "-> (mũi tên)",
+              ":: (hai dấu hai chấm)",
+              "$"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Dấu chấm `.` (dot operator) dùng để truy cập các thuộc tính của một biến struct trực tiếp."
+          },
+          {
+            "id": "c_q6_1_3",
+            "questionText": "Sau dấu ngoặc nhọn đóng `}` của định nghĩa struct bắt buộc phải có ký tự gì?",
+            "codeSnippet": "struct Point {\n    int x;\n    int y;\n}...",
+            "options": [
+              "Dấu chấm phẩy ( ; )",
+              "Không cần gì",
+              "Dấu hai chấm ( : )",
+              "Từ khóa end"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Ngôn ngữ C bắt buộc phải có dấu chấm phẩy `;` sau dấu ngoặc nhọn đóng của định nghĩa struct."
+          },
+          {
+            "id": "c_q6_1_4",
+            "questionText": "Từ khóa nào thường kết hợp với struct để tạo tên bí danh ngắn gọn, không cần gõ lại chữ `struct`?",
+            "codeSnippet": "... struct {\n    int x, y;\n} Point;",
+            "options": [
+              "typedef",
+              "define",
+              "alias",
+              "rename"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "`typedef` tạo định danh mới giúp bạn có thể khai báo trực tiếp `Point p1;` thay vì `struct Point p1;`."
+          },
+          {
+            "id": "c_q6_1_5",
+            "questionText": "Cách khởi tạo giá trị nhanh cho một struct ngay khi khai báo là gì?",
+            "codeSnippet": "struct Point {\n    int x, y;\n};\nstruct Point p1 = ...;",
+            "options": [
+              "{10, 20}",
+              "[10, 20]",
+              "(10, 20)",
+              "\"10, 20\""
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Dùng cặp dấu ngoặc nhọn `{10, 20}` để khởi tạo tuần tự các trường dữ liệu theo thứ tự khai báo."
+          },
+          {
+            "id": "c_q6_1_6",
+            "questionText": "Một mảng chứa nhiều phần tử kiểu struct được khai báo như thế nào?",
+            "codeSnippet": "typedef struct { char ten[30]; } SinhVien;",
+            "options": [
+              "SinhVien danhSach[50];",
+              "array<SinhVien, 50>",
+              "struct list[50];",
+              "SinhVien[50] ds;"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Khai báo mảng struct hoàn toàn tương tự mảng thông thường: `SinhVien danhSach[50];` chứa 50 sinh viên."
+          },
+          {
+            "id": "c_q6_1_7",
+            "questionText": "Khi gán hai biến struct cùng kiểu cho nhau `sv2 = sv1;`, điều gì diễn ra?",
+            "codeSnippet": "",
+            "options": [
+              "C sao chép từng byte toàn bộ giá trị các trường của sv1 sang sv2 (shallow copy)",
+              "C chỉ trỏ sv2 vào sv1",
+              "Báo lỗi biên dịch không thể gán",
+              "Chỉ sao chép trường đầu tiên"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Trong C, phép gán struct thực hiện sao chép toàn bộ khối dữ liệu byte của các thuộc tính."
+          },
+          {
+            "id": "c_q6_1_8",
+            "questionText": "Một struct có thể chứa một biến của struct khác làm thuộc tính bên trong nó không (Struct lồng nhau)?",
+            "codeSnippet": "struct NgaySinh { int ngay, thang, nam; };\nstruct NhanVien { char ten[30]; struct NgaySinh ns; };",
+            "options": [
+              "Hoàn toàn được, đó là cấu trúc lồng nhau (Nested Struct)",
+              "Không thể, C báo lỗi",
+              "Chỉ chứa được số nguyên",
+              "Chỉ được chứa con trỏ"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Struct lồng nhau giúp mô hình hóa các thực thể phức tạp trong thế giới thực một cách bài bản."
+          },
+          {
+            "id": "c_q6_1_9",
+            "questionText": "GÕ PHÍM: Gõ lệnh gán giá trị 10 cho thuộc tính `x` của biến struct `p1` (kèm chấm phẩy).",
+            "codeSnippet": "...",
+            "options": [
+              "p1.x = 10;"
+            ],
+            "correctAnswerIdx": -1,
+            "explanation": "p1.x = 10; sử dụng toán tử dấu chấm để truy cập và gán giá trị."
+          }
+        ]
+      },
+      {
+        "id": "c_l6_2",
+        "title": "Bài 6.2: Con trỏ Struct & Toán tử mũi tên (->)",
+        "description": "Làm việc với con trỏ struct, toán tử mũi tên, cấp phát động struct và nền tảng danh sách liên kết.",
+        "estimatedMinutes": 8,
+        "questions": [
+          {
+            "id": "c_q6_2_1",
+            "questionText": "Toán tử nào dùng để truy cập thuộc tính của struct thông qua một con trỏ trỏ tới struct đó?",
+            "codeSnippet": "struct SinhVien *ptr = &sv1;\nptr...gpa = 3.8;",
+            "options": [
+              "-> (mũi tên)",
+              ". (dấu chấm)",
+              "::",
+              "*."
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Toán tử mũi tên `->` là cách viết tắt trực quan của `(*ptr).thuoc_tinh`."
+          },
+          {
+            "id": "c_q6_2_2",
+            "questionText": "Biểu thức `ptr->name` tương đương hoàn toàn với cách viết nào sau đây?",
+            "codeSnippet": "",
+            "options": [
+              "(*ptr).name",
+              "*ptr.name",
+              "&ptr->name",
+              "ptr.name"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Dấu ngoặc tròn `(*ptr)` là bắt buộc vì toán tử dấu chấm `.` có độ ưu tiên cao hơn toán tử `*`."
+          },
+          {
+            "id": "c_q6_2_3",
+            "questionText": "Cấp phát động một biến struct trên Heap bằng hàm malloc như thế nào?",
+            "codeSnippet": "typedef struct { int id; char code[10]; } Node;",
+            "options": [
+              "Node *n = (Node*) malloc(sizeof(Node));",
+              "Node *n = malloc(Node);",
+              "Node n = new Node();",
+              "Node *n = allocate(Node);"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Dùng `malloc(sizeof(Node))` để cấp phát đúng số byte của cấu trúc Node trên vùng nhớ Heap."
+          },
+          {
+            "id": "c_q6_2_4",
+            "questionText": "Tại sao khi truyền một biến struct kích thước lớn vào hàm, người ta luôn truyền bằng con trỏ `const Struct*` thay vì truyền giá trị trực tiếp?",
+            "codeSnippet": "void inThongTin(const SinhVien *sv)",
+            "options": [
+              "Để tránh tốn chi phí sao chép toàn bộ dữ liệu struct lớn vào Stack, giúp chương trình chạy nhanh và tiết kiệm bộ nhớ",
+              "Vì struct không cho phép truyền giá trị",
+              "Để đổi được kiểu dữ liệu",
+              "Chỉ là thói quen không có tác dụng gì"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Truyền con trỏ chỉ tốn 4 hoặc 8 byte địa chỉ, tránh việc phải copy hàng trăm byte của struct lớn vào Call Stack."
+          },
+          {
+            "id": "c_q6_2_5",
+            "questionText": "Một struct chứa một con trỏ trỏ tới chính kiểu struct đó (Self-referential struct) là nền tảng của cấu trúc dữ liệu nào?",
+            "codeSnippet": "struct Node {\n    int data;\n    struct Node *next;\n};",
+            "options": [
+              "Danh sách liên kết (Linked List)",
+              "Biến số thực",
+              "Vòng lặp",
+              "Mảng tĩnh"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Đây là khối xây dựng cơ bản của Danh sách liên kết đơn (Linked List), Cây nhị phân (Binary Tree) và Hàng đợi (Queue)."
+          },
+          {
+            "id": "c_q6_2_6",
+            "questionText": "Đoạn code sau in ra giá trị gì?",
+            "codeSnippet": "typedef struct {\n    int val;\n} Box;\nBox b = {10};\nBox *p = &b;\np->val = 50;\nprintf(\"%d\", b.val);",
+            "options": [
+              "10",
+              "50",
+              "Địa chỉ ô nhớ",
+              "0"
+            ],
+            "correctAnswerIdx": 1,
+            "explanation": "`p->val = 50;` thay đổi trực tiếp giá trị của trường val trong ô nhớ của biến `b`, do đó `b.val` bằng 50."
+          },
+          {
+            "id": "c_q6_2_7",
+            "questionText": "Khi cấp phát động một struct bằng malloc, ta cần làm gì trước khi chương trình kết thúc?",
+            "codeSnippet": "Node *p = malloc(sizeof(Node));\n// ...\n...;",
+            "options": [
+              "free(p);",
+              "delete p;",
+              "p.destroy();",
+              "close(p);"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Phải giải phóng bộ nhớ bằng `free(p);` để tránh rò rỉ bộ nhớ (Memory Leak)."
+          },
+          {
+            "id": "c_q6_2_8",
+            "questionText": "Con trỏ hàm (Function Pointer) có thể được lưu trữ làm một trường bên trong struct không?",
+            "codeSnippet": "",
+            "options": [
+              "Có, đây là cách C mô phỏng phương thức (Methods) của Lập trình Hướng đối tượng OOP",
+              "Không thể, C không cho phép",
+              "Chỉ lưu được trong mảng",
+              "Gây lỗi crash"
+            ],
+            "correctAnswerIdx": 0,
+            "explanation": "Con trỏ hàm trong struct là kỹ thuật kinh điển giúp ngôn ngữ C hiện thực hóa tính đóng gói và đa hình như OOP."
+          },
+          {
+            "id": "c_q6_2_9",
+            "questionText": "GÕ PHÍM: Gõ toán tử mũi tên dùng để truy cập thuộc tính qua con trỏ struct.",
+            "codeSnippet": "...",
+            "options": [
+              "->"
+            ],
+            "correctAnswerIdx": -1,
+            "explanation": "Toán tử -> (mũi tên tạo bởi dấu gạch ngang và dấu lớn hơn) dùng để truy cập trường qua con trỏ struct."
           }
         ]
       }

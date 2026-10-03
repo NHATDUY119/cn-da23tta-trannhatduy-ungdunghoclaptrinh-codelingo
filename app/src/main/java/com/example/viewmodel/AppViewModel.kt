@@ -54,7 +54,8 @@ enum class AppScreen {
     LOGIN,          // Màn hình Đăng nhập / Đăng ký
     LEADERBOARD,    // Bảng xếp hạng toàn cầu Realtime
     SETTINGS,       // Màn hình Cài đặt hệ thống & Tài khoản
-    PLAYGROUND      // Sân chơi lập trình tự do (Interactive Code Playground)
+    PLAYGROUND,     // Sân chơi lập trình tự do (Interactive Code Playground)
+    BOSS_BATTLE     // Đấu trường Diệt Trùm Bug Monster (Cyber RPG Boss Fight)
 }
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -64,14 +65,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ╚══════════════════════════════════════════════════════════════════════╝
     private val database = AppDatabase.getDatabase(application)
     private val aiNoteDao = database.aiNoteDao()
-    val aiNotesList: StateFlow<List<AiNoteEntity>> = aiNoteDao.getAllAiNotesFlow()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    private val userProgressRepo = com.example.data.repository.UserProgressRepository(database.userProgressDao(), application)
-    private val lessonRepo = com.example.data.repository.LessonRepository(database.lessonProgressDao(), application)
-    private val mistakeRepo = com.example.data.repository.MistakeRepository(database.mistakeDao(), application)
     val authRepo = com.example.data.repository.AuthRepository(application)
     val leaderboardRepo = com.example.data.repository.LeaderboardRepository(application)
     val curriculumRepo = com.example.data.repository.CurriculumRepository(application)
+    private val guestDataManager = com.example.utils.GuestDataManager(application)
+
+    /** Luồng bí kíp AI được cô lập và tự động phản ứng chuyển đổi theo tài khoản hiện tại */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val aiNotesList: StateFlow<List<AiNoteEntity>> = authRepo.currentUserFlow.flatMapLatest { user ->
+        val uid = user?.uid ?: "guest_local"
+        aiNoteDao.getAiNotesFlowByUserId(uid)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val userProgressRepo = com.example.data.repository.UserProgressRepository(database.userProgressDao(), application)
+    private val lessonRepo = com.example.data.repository.LessonRepository(database.lessonProgressDao(), application)
+    private val mistakeRepo = com.example.data.repository.MistakeRepository(database.mistakeDao(), application)
 
     /** Luồng giáo trình bài học động theo thời gian thực (Remote Dynamic Curriculum StateFlow) */
     private val _currentChapters = MutableStateFlow<List<Chapter>>(emptyList())
@@ -158,10 +166,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     refreshCurriculum(lang)
                 }
 
-                syncMessage = if (curriculumResult.hasUpdate) {
-                    curriculumResult.message
-                } else {
-                    "Đã đồng bộ dữ liệu!"
+                syncMessage = when {
+                    curriculumResult.hasUpdate -> curriculumResult.message
+                    isGuest -> "Tiến độ Khách lưu trên máy. Đăng nhập để lưu Cloud!"
+                    else -> "Đã đồng bộ 2 chiều dữ liệu với Cloud!"
                 }
                 onComplete?.invoke(true)
             } catch (e: Exception) {
@@ -393,8 +401,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             try {
+                val currentUid = authRepo.getCurrentUserId() ?: "guest_local"
                 aiNoteDao.insertAiNote(
                     AiNoteEntity(
+                        userId = currentUid,
                         questionText = qText,
                         codeSnippet = code,
                         language = lang,
@@ -574,6 +584,36 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * Tự động sao lưu tiến trình của Khách vào bộ nhớ an toàn (Guest Snapshot)
+     */
+    fun backupCurrentGuestSnapshot() {
+        if (isGuestUser) {
+            viewModelScope.launch {
+                val prog = userProgressRepo.getUserProgressDirect() ?: return@launch
+                val lessons = lessonProgressList.value
+                guestDataManager.saveGuestSnapshot(prog, lessons)
+            }
+        }
+    }
+
+    /**
+     * Khôi phục toàn bộ tiến trình, vật phẩm và bài học của Khách từ Snapshot
+     */
+    suspend fun restoreGuestData() {
+        val guestProg = guestDataManager.getGuestUserProgress()
+        val guestLessons = guestDataManager.getGuestLessons()
+        userProgressRepo.saveUserProgress(guestProg)
+        lessonRepo.clearLessonProgress()
+        for (l in guestLessons) {
+            lessonRepo.saveLessonProgress(l)
+        }
+        mistakeRepo.clearAllMistakes()
+        activeLesson = null
+        activeChapter = null
+        Log.d("AppViewModel", "Đã khôi phục hoàn chỉnh dữ liệu Khách: Gems=${guestProg.gems}, StreakFreeze=${guestProg.streakFreezeCount}, DoubleXP=${guestProg.doubleXpEndTimeMillis}, Lessons=${guestLessons.size}")
+    }
+
+    /**
      * Xóa sạch toàn bộ dữ liệu cục bộ trên máy để cô lập phiên làm việc giữa các tài khoản (Session Isolation),
      * hoặc khởi tạo trạng thái với thông tin tài khoản vừa đăng nhập từ Server (Gems, XP, Hearts, Streak).
      */
@@ -598,6 +638,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun signUpWithEmail(email: String, pass: String, displayName: String, onResult: (Boolean, String?) -> Unit) {
         val cleanEmail = email.trim().lowercase()
         viewModelScope.launch {
+            // Nếu trước đó đang chơi Khách, sao lưu ngay snapshot trước khi đăng ký tài khoản mới
+            if (isGuestUser) {
+                val currentProg = userProgressRepo.getUserProgressDirect()
+                if (currentProg != null) {
+                    guestDataManager.saveGuestSnapshot(currentProg, lessonProgressList.value)
+                }
+            }
+
             authRepo.signUpWithEmail(cleanEmail, pass, displayName) { success, err ->
                 if (success) {
                     val initialUser = authRepo.latestUserDto
@@ -613,6 +661,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun signInWithEmail(email: String, pass: String, onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
+            // Nếu trước đó đang chơi Khách, sao lưu ngay snapshot trước khi đăng nhập tài khoản chính thức
+            if (isGuestUser) {
+                val currentProg = userProgressRepo.getUserProgressDirect()
+                if (currentProg != null) {
+                    guestDataManager.saveGuestSnapshot(currentProg, lessonProgressList.value)
+                }
+            }
+
             authRepo.signInWithEmail(email, pass) { success, err ->
                 if (success) {
                     val initialUser = authRepo.latestUserDto
@@ -628,10 +684,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun continueAsGuest(onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
-            resetLocalUserData()
+            // Tài khoản khách hoạt động độc lập trên thiết bị hiện tại, khôi phục toàn bộ tiến trình và vật phẩm đã có
             authRepo.signInAnonymously { success, err ->
                 if (success) {
-                    syncWithCloud()
+                    viewModelScope.launch {
+                        restoreGuestData()
+                    }
                 }
                 onResult(success, err)
             }
@@ -641,7 +699,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun signOut() {
         viewModelScope.launch {
             authRepo.signOut()
-            resetLocalUserData()
+            // Khi đăng xuất khỏi tài khoản chính thức, khôi phục lại nguyên vẹn toàn bộ dữ liệu & vật phẩm của Khách!
+            restoreGuestData()
             navigateTo(AppScreen.LOGIN)
         }
     }
@@ -772,23 +831,40 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 authRepo.signInAnonymously { success, _ ->
                     if (success) {
                         Log.d("AppViewModel", "Anonymous Guest initialized: ${authRepo.getCurrentUserId()}")
-                        syncWithCloud()
+                        // Khách hoạt động độc lập trên máy, không gọi syncWithCloud
                     }
                 }
-            } else {
+            } else if (!authRepo.isGuestUser()) {
+                // Tài khoản chính thức: tự động đồng bộ khi khởi động
                 syncWithCloud()
+            }
+        }
+
+        // Tự động lắng nghe kết nối Internet và kích hoạt đồng bộ 2 chiều (Silent Auto-Sync)
+        val networkObserver = com.example.utils.NetworkConnectivityObserver(application)
+        viewModelScope.launch {
+            networkObserver.observe().collect { isOnline ->
+                if (isOnline && !authRepo.isGuestUser() && authRepo.isUserLoggedIn()) {
+                    Log.d("AppViewModel", "Phát hiện Internet kết nối trở lại. Tự động kích hoạt đồng bộ 2 chiều...")
+                    syncWithCloud()
+                }
             }
         }
 
         viewModelScope.launch {
             val existing = userProgressRepo.getUserProgressDirect()
             if (existing == null) {
-                userProgressRepo.saveUserProgress(UserProgress(
-                    xp = 50,
-                    hearts = 10,
-                    streak = 0,
-                    lastActiveDate = ""
-                ), authRepo.getCurrentUserId())
+                if (guestDataManager.hasGuestSnapshot()) {
+                    restoreGuestData()
+                } else {
+                    userProgressRepo.saveUserProgress(UserProgress(
+                        xp = 0,
+                        gems = 100,
+                        hearts = 10,
+                        streak = 0,
+                        lastActiveDate = ""
+                    ), authRepo.getCurrentUserId())
+                }
             } else {
                 userProgressRepo.checkAndRecoverHearts(existing)
                 userProgressRepo.updateStreakIfNeeded(existing)
@@ -805,9 +881,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         NotificationHelper.createNotificationChannel(application)
-        NotificationHelper.scheduleDailyReminder(application)
-        
-        loadDailyQuests()
+        // Lắng nghe thay đổi tài khoản để tự động nạp đúng bảng nhiệm vụ của tài khoản đó
+        viewModelScope.launch {
+            authRepo.currentUserFlow.collect { user ->
+                loadDailyQuests()
+            }
+        }
 
         // Khởi tạo giáo trình và lắng nghe thay đổi ngôn ngữ học
         refreshCurriculum()
@@ -817,6 +896,33 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     refreshCurriculum(progress.currentLanguage)
                 }
             }
+        }
+
+        // TỰ ĐỘNG KIỂM TRA VÀ CẬP NHẬT GIÁO TRÌNH OTA TỪ CLOUD
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            kotlinx.coroutines.delay(1000)
+            val lang = userProgress.value?.currentLanguage ?: "Python"
+            try {
+                val result = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, lang)
+                if (result.hasUpdate) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        refreshCurriculum(lang)
+                        android.util.Log.d("AppViewModel", "Tự động cập nhật OTA giáo trình $lang thành công!")
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("AppViewModel", "Kiểm tra OTA nền thất bại: ${e.message}")
+            }
+        }
+    }
+
+    /** Xóa sạch cache cục bộ và nạp mới giáo trình từ server */
+    fun clearAndReloadCurriculum() {
+        viewModelScope.launch {
+            val lang = userProgress.value?.currentLanguage ?: "Python"
+            curriculumRepo.clearCache()
+            refreshCurriculum(lang)
+            syncCurriculum(lang)
         }
     }
 
@@ -844,11 +950,38 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Đồng bộ trạng thái màn hình khi điều hướng bằng phím Back hệ thống hoặc Navigation Compose
+     */
+    fun syncCurrentScreen(screen: AppScreen) {
+        if (currentScreen != screen) {
+            currentScreen = screen
+            shopMessage = null
+            if (screen == AppScreen.HOME) {
+                activeLesson = null
+                showLessonFinishedScreen = false
+            }
+        }
+    }
+
     fun switchLanguage(language: String) {
         SoundPlayer.playClick()
         viewModelScope.launch {
             val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
             userProgressRepo.saveUserProgress(progress.copy(currentLanguage = language), authRepo.getCurrentUserId())
+            // Tự động kiểm tra OTA cho ngôn ngữ vừa chuyển
+            launch(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    val result = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, language)
+                    if (result.hasUpdate) {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            refreshCurriculum(language)
+                        }
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.w("AppViewModel", "Lỗi sync OTA switchLanguage: ${e.message}")
+                }
+            }
         }
     }
 
@@ -1142,6 +1275,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 } catch (e: Exception) {
                     // Offline mode: dữ liệu đã được bảo đảm an toàn ở Room local
                 }
+                backupCurrentGuestSnapshot()
             }
 
             // [4] Cập nhật quest "Chăm chỉ" (id=1): hoàn thành +1 bài
@@ -1287,11 +1421,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 SoundPlayer.playCorrect()
                 val nextHearts = progress.hearts + 1
                 val nextLastLostTime = if (nextHearts >= 10) 0L else progress.lastHeartLostTimeMillis
-                userProgressRepo.saveUserProgress(progress.copy(
+                val updated = progress.copy(
                     gems = progress.gems - 15,
                     hearts = nextHearts,
                     lastHeartLostTimeMillis = nextLastLostTime
-                ), authRepo.getCurrentUserId())
+                )
+                userProgressRepo.saveUserProgress(updated, authRepo.getCurrentUserId())
+                backupCurrentGuestSnapshot()
                 shopMessage = "Đã mua thành công +1 Mạng Sống! ❤️ (-15 💎)"
             }
         }
@@ -1309,11 +1445,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 shopMessage = "Mạng sống của bạn đã đầy sẵn (10/10)!"
             } else {
                 SoundPlayer.playCorrect()
-                userProgressRepo.saveUserProgress(progress.copy(
+                val updated = progress.copy(
                     gems = progress.gems - 100,
                     hearts = 10,
                     lastHeartLostTimeMillis = 0L // Đầy mạng → ngừng đồng hồ hồi
-                ), authRepo.getCurrentUserId())
+                )
+                userProgressRepo.saveUserProgress(updated, authRepo.getCurrentUserId())
+                backupCurrentGuestSnapshot()
                 shopMessage = "Đã hồi phục tối đa 10 Mạng Sống! Học tẹt ga thôi! 🎉 (-100 💎)"
             }
         }
@@ -1358,6 +1496,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     shopMessage = "❤️ Mở rương nhận thêm: +$bonusHearts Mạng sống!"
                 }
                 userProgressRepo.saveUserProgress(updatedProgress, authRepo.getCurrentUserId())
+                backupCurrentGuestSnapshot()
             }
         }
     }
@@ -1374,10 +1513,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 shopMessage = "Túi đồ của bạn đã có tối đa 2 lượt Đóng Băng Chuỗi Ngày! Hãy sử dụng trước khi mua thêm."
             } else {
                 SoundPlayer.playCorrect()
-                userProgressRepo.saveUserProgress(progress.copy(
+                val updated = progress.copy(
                     gems = progress.gems - 50,
                     streakFreezeCount = progress.streakFreezeCount + 1
-                ), authRepo.getCurrentUserId())
+                )
+                userProgressRepo.saveUserProgress(updated, authRepo.getCurrentUserId())
+                backupCurrentGuestSnapshot()
                 shopMessage = "Đã trang bị ❄️ Đóng Băng Chuỗi Ngày! Bạn được bảo vệ nếu lỡ quên học 1 ngày."
             }
         }
@@ -1395,10 +1536,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val currentEnd = if (progress.doubleXpEndTimeMillis > now) progress.doubleXpEndTimeMillis else now
                 val newEnd = currentEnd + (15 * 60 * 1000L) // +15 phút
                 SoundPlayer.playCorrect()
-                userProgressRepo.saveUserProgress(progress.copy(
+                val updated = progress.copy(
                     gems = progress.gems - 45,
                     doubleXpEndTimeMillis = newEnd
-                ), authRepo.getCurrentUserId())
+                )
+                userProgressRepo.saveUserProgress(updated, authRepo.getCurrentUserId())
+                backupCurrentGuestSnapshot()
                 shopMessage = "⚡ Đã kích hoạt 2X XP Booster trong 15 phút! Hoàn thành bài học để nhân đôi kinh nghiệm!"
             }
         }
@@ -1416,17 +1559,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ║    4 = "Thợ săn kho báu"  → Đạt điểm 100% bài học (Thưởng Gems)   ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
+    private fun getQuestUserPrefix(): String {
+        return authRepo.getCurrentUserId() ?: "guest_local"
+    }
+
     /**
-     * Tải nhiệm vụ hàng ngày từ SharedPreferences.
+     * Tải nhiệm vụ hàng ngày từ SharedPreferences theo tài khoản hiện tại.
      * Nếu ngày mới (khác quest_date) → reset về mặc định.
-     * Nếu cùng ngày → khôi phục tiến độ đã lưu.
+     * Nếu cùng ngày → khôi phục tiến độ đã lưu của tài khoản này.
      */
-    private fun loadDailyQuests() {
+    fun loadDailyQuests() {
+        val prefix = getQuestUserPrefix()
         val today = getTodayDate()
-        val savedDate = prefs.getString("quest_date", "")
+        val savedDate = prefs.getString("${prefix}_quest_date", "")
         
         if (savedDate != today) {
-            // Ngày mới → reset toàn bộ nhiệm vụ
+            // Ngày mới → reset toàn bộ nhiệm vụ cho tài khoản này
             val defaultQuests = listOf(
                 DailyQuest(1, "Chăm chỉ", "Hoàn thành 2 bài học", 2, 0, false, "HEART", 1),
                 DailyQuest(2, "Học giả", "Trả lời chính xác 10 câu hỏi", 10, 0, false, "XP", 10),
@@ -1436,15 +1584,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             dailyQuests = defaultQuests
             saveDailyQuests(defaultQuests, today)
         } else {
-            // Cùng ngày → khôi phục tiến độ từ SharedPreferences
-            val q1Prog = prefs.getInt("quest_1_prog", 0)
-            val q1Claimed = prefs.getBoolean("quest_1_claimed", false)
-            val q2Prog = prefs.getInt("quest_2_prog", 0)
-            val q2Claimed = prefs.getBoolean("quest_2_claimed", false)
-            val q3Prog = prefs.getInt("quest_3_prog", 0)
-            val q3Claimed = prefs.getBoolean("quest_3_claimed", false)
-            val q4Prog = prefs.getInt("quest_4_prog", 0)
-            val q4Claimed = prefs.getBoolean("quest_4_claimed", false)
+            // Cùng ngày → khôi phục tiến độ từ SharedPreferences của tài khoản này
+            val q1Prog = prefs.getInt("${prefix}_quest_1_prog", 0)
+            val q1Claimed = prefs.getBoolean("${prefix}_quest_1_claimed", false)
+            val q2Prog = prefs.getInt("${prefix}_quest_2_prog", 0)
+            val q2Claimed = prefs.getBoolean("${prefix}_quest_2_claimed", false)
+            val q3Prog = prefs.getInt("${prefix}_quest_3_prog", 0)
+            val q3Claimed = prefs.getBoolean("${prefix}_quest_3_claimed", false)
+            val q4Prog = prefs.getInt("${prefix}_quest_4_prog", 0)
+            val q4Claimed = prefs.getBoolean("${prefix}_quest_4_claimed", false)
             
             dailyQuests = listOf(
                 DailyQuest(1, "Chăm chỉ", "Hoàn thành 2 bài học", 2, q1Prog, q1Claimed, "HEART", 1),
@@ -1455,13 +1603,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Lưu tiến độ nhiệm vụ vào SharedPreferences */
+    /** Lưu tiến độ nhiệm vụ vào SharedPreferences của tài khoản hiện tại */
     private fun saveDailyQuests(quests: List<DailyQuest>, date: String = getTodayDate()) {
+        val prefix = getQuestUserPrefix()
         prefs.edit().apply {
-            putString("quest_date", date)
+            putString("${prefix}_quest_date", date)
             quests.forEach { q ->
-                putInt("quest_${q.id}_prog", q.progress)
-                putBoolean("quest_${q.id}_claimed", q.isClaimed)
+                putInt("${prefix}_quest_${q.id}_prog", q.progress)
+                putBoolean("${prefix}_quest_${q.id}_claimed", q.isClaimed)
             }
             apply()
         }
@@ -1520,6 +1669,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Trao thưởng Kim Cương (Gems) và XP khi người chơi chiến thắng Trùm Bug Monster.
+     * Tự động đồng bộ vào Room DB và sao lưu snapshot cho tài khoản Khách nếu đang dùng Guest Mode.
+     */
+    fun awardBossReward(xpEarned: Int, gemsEarned: Int) {
+        viewModelScope.launch {
+            val currentProg = userProgressRepo.getUserProgressDirect() ?: return@launch
+            val updated = currentProg.copy(
+                xp = currentProg.xp + xpEarned,
+                gems = currentProg.gems + gemsEarned
+            )
+            userProgressRepo.saveUserProgress(updated, authRepo.getCurrentUserId())
+
+            // Cập nhật nhiệm vụ hàng ngày kiếm XP nếu có
+            updateQuestProgress(1, xpEarned)
+
+            // Sao lưu nếu là tài khoản Khách
+            if (isGuestUser) {
+                guestDataManager.saveGuestSnapshot(updated, lessonProgressList.value)
+            }
+            android.util.Log.d("AppViewModel", "Đã trao thưởng Boss: +$xpEarned XP, +$gemsEarned Gems. Tổng Gems hiện tại = ${updated.gems}")
         }
     }
 }

@@ -135,6 +135,9 @@ interface MistakeDao {
 @Dao
 interface AiNoteDao {
 
+    @Query("SELECT * FROM ai_notes WHERE userId = :userId ORDER BY timestamp DESC")
+    fun getAiNotesFlowByUserId(userId: String): Flow<List<AiNoteEntity>>
+
     @Query("SELECT * FROM ai_notes ORDER BY timestamp DESC")
     fun getAllAiNotesFlow(): Flow<List<AiNoteEntity>>
 
@@ -143,6 +146,9 @@ interface AiNoteDao {
 
     @Query("DELETE FROM ai_notes WHERE id = :noteId")
     suspend fun deleteAiNote(noteId: Long)
+
+    @Query("DELETE FROM ai_notes WHERE userId = :userId")
+    suspend fun clearAiNotesByUser(userId: String)
 
     @Query("DELETE FROM ai_notes")
     suspend fun clearAllAiNotes()

@@ -52,20 +52,47 @@ class LessonRepository(
                 val apiService = ApiClient.getService(ctx)
                 val summaryRes = apiService.getProgressSummary()
                 if (summaryRes.isSuccessful && summaryRes.body()?.success == true) {
-                    val completed = summaryRes.body()?.completedLessons ?: emptyList()
-                    for (item in completed) {
+                    val localLessons = lessonProgressDao.getAllLessonProgressDirect()
+                    val cloudCompleted = summaryRes.body()?.completedLessons ?: emptyList()
+                    val cloudMap = cloudCompleted.associateBy { it.lessonId }
+
+                    // [BƯỚC 1: PUSH] Đẩy các bài học hoàn thành lúc Offline lên Cloud PostgreSQL
+                    val offlineCompleted = localLessons.filter { it.completed }
+                    for (localLesson in offlineCompleted) {
+                        val cloudItem = cloudMap[localLesson.lessonId]
+                        if (cloudItem == null || localLesson.lastScorePercent > cloudItem.bestScore) {
+                            try {
+                                apiService.submitLessonProgress(
+                                    LessonProgressRequest(
+                                        lessonId = localLesson.lessonId,
+                                        score = localLesson.lastScorePercent,
+                                        xpGained = 15
+                                    )
+                                )
+                                Log.d(tag, "Đã đẩy bài học hoàn thành lúc Offline [${localLesson.lessonId}] lên Cloud!")
+                            } catch (e: Exception) {
+                                Log.w(tag, "Không thể đẩy bài học [${localLesson.lessonId}] lên Cloud: ${e.message}")
+                            }
+                        }
+                    }
+
+                    // [BƯỚC 2: PULL & MERGE] Kéo các bài học trên Cloud về Room DB cục bộ
+                    for (item in cloudCompleted) {
+                        val localItem = localLessons.find { it.lessonId == item.lessonId }
+                        val bestScore = maxOf(localItem?.lastScorePercent ?: 0, item.bestScore)
+                        val isCompleted = (localItem?.completed == true) || item.isCompleted
                         lessonProgressDao.saveLessonProgress(
                             LessonProgress(
                                 lessonId = item.lessonId,
-                                completed = item.isCompleted,
-                                lastScorePercent = item.bestScore
+                                completed = isCompleted,
+                                lastScorePercent = bestScore
                             )
                         )
                     }
-                    Log.d(tag, "Đã kéo ${completed.size} bài học hoàn thành từ PostgreSQL Cloud về Room DB!")
+                    Log.d(tag, "Đã hoàn tất đồng bộ 2 chiều bài học (${cloudCompleted.size} bài từ Cloud, ${offlineCompleted.size} bài cục bộ)")
                 }
             } catch (e: Exception) {
-                Log.w(tag, "Không thể kéo bài học hoàn thành từ Cloud (${e.localizedMessage})")
+                Log.w(tag, "Không thể đồng bộ bài học với Cloud (${e.localizedMessage})")
             }
         }
 
