@@ -53,6 +53,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
     val email = viewModel.authRepo.getCurrentUserEmail()
     val isSyncing = viewModel.isSyncingCloud
     val syncMsg = viewModel.syncMessage
+    val pendingActions by viewModel.pendingActions.collectAsState()
 
     val currentProgress by viewModel.userProgress.collectAsState()
     val currentLang = currentProgress?.currentLanguage ?: "Python"
@@ -102,6 +103,16 @@ fun SettingsScreen(viewModel: AppViewModel) {
             )
         }
 
+        if(pendingActions.isNotEmpty()) {
+            Surface(shape=RoundedCornerShape(12.dp),color=CyberPrimary.copy(alpha=0.1f),modifier=Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text("Có ${pendingActions.count { it.error.isEmpty() }} thao tác đang chờ đồng bộ.",color=CyberMuted)
+                    pendingActions.filter { it.error.isNotEmpty() }.take(5).forEach { action -> Text(action.error,color=CyberRed,fontSize=12.sp) }
+                    TextButton(onClick={viewModel.syncWithCloud()},enabled=!isSyncing){Text("Đồng bộ lại")}
+                    if(pendingActions.any { it.error.isNotEmpty() }) TextButton(onClick={viewModel.discardRejectedActions()},enabled=!isSyncing){Text("Bỏ thao tác bị từ chối")}
+                }
+            }
+        }
         // ── THÔNG BÁO ĐỒNG BỘ NẾU CÓ ──
         AnimatedVisibility(visible = syncMsg != null) {
             Surface(

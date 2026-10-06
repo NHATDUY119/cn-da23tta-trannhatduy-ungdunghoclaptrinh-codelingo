@@ -50,9 +50,9 @@ class UserProgressRepositoryTest {
     }
 
     @Test
-    fun checkAndRecoverHearts_recoversOneHeartAfterTenMinutes() = runTest {
-        // Arrange: 8 tim, mất tim từ 15 phút trước (15 * 60 * 1000 ms)
-        val lostTime = System.currentTimeMillis() - (15 * 60 * 1000L)
+    fun checkAndRecoverHearts_recoversOneHeartAfterThirtyMinutes() = runTest {
+        // Arrange: 8 tim, mất tim từ 30 phút trước (15 * 60 * 1000 ms)
+        val lostTime = System.currentTimeMillis() - (30 * 60 * 1000L)
         val initialProgress = UserProgress(hearts = 8, lastHeartLostTimeMillis = lostTime)
         fakeDao.savedProgress = initialProgress
 

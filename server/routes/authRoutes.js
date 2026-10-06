@@ -5,6 +5,9 @@ const { query } = require('../db');
 const { verifyToken, JWT_SECRET } = require('../middleware/authMiddleware');
 
 const router = express.Router();
+function validCredentials(email,password) {
+ return typeof email==='string' && email.length<=255 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && typeof password==='string' && password.length>=6 && Buffer.byteLength(password,'utf8')<=72;
+}
 
 // ============================================================================
 // FILE: authRoutes.js
@@ -15,7 +18,8 @@ const router = express.Router();
  * 1. ĐĂNG KÝ HỌC VIÊN MỚI (POST /api/auth/register)
  */
 router.post('/register', async (req, res) => {
-  const { email, password, fullName } = req.body;
+  const { email, password, fullName } = req.body || {};
+  if (!validCredentials(email,password) || typeof fullName !== 'string' || !fullName.trim() || fullName.length>100) return res.status(400).json({success:false,error:'Thông tin đăng ký không hợp lệ.'});
 
   if (!email || !password || !fullName) {
     return res.status(400).json({ success: false, error: 'Vui lòng cung cấp đầy đủ email, mật khẩu và họ tên!' });
@@ -60,7 +64,7 @@ router.post('/register', async (req, res) => {
     });
   } catch (err) {
     console.error('[Auth Error - Register]:', err);
-    res.status(500).json({ success: false, error: 'Lỗi máy chủ khi đăng ký: ' + err.message });
+    res.status(err.code==='23505'?409:500).json({success:false,error:err.code==='23505'?'Email đã được sử dụng.':'Không thể đăng ký. Vui lòng thử lại.'});
   }
 });
 
@@ -68,7 +72,8 @@ router.post('/register', async (req, res) => {
  * 2. ĐĂNG NHẬP (POST /api/auth/login)
  */
 router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
+  if (!validCredentials(email,password)) return res.status(400).json({success:false,error:'Email hoặc mật khẩu không hợp lệ.'});
 
   if (!email || !password) {
     return res.status(400).json({ success: false, error: 'Vui lòng nhập email và mật khẩu!' });
@@ -114,7 +119,7 @@ router.post('/login', async (req, res) => {
     });
   } catch (err) {
     console.error('[Auth Error - Login]:', err);
-    res.status(500).json({ success: false, error: 'Lỗi máy chủ khi đăng nhập: ' + err.message });
+    res.status(500).json({ success: false, error: 'Không thể đăng nhập. Vui lòng thử lại.' });
   }
 });
 
@@ -139,7 +144,7 @@ router.get('/me', verifyToken, async (req, res) => {
     });
   } catch (err) {
     console.error('[Auth Error - Me]:', err);
-    res.status(500).json({ success: false, error: 'Lỗi máy chủ: ' + err.message });
+    res.status(500).json({ success: false, error: 'Không thể tải hồ sơ. Vui lòng thử lại.' });
   }
 });
 

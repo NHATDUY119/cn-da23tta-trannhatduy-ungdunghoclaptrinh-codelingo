@@ -9,15 +9,12 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const connectionString = process.env.DATABASE_URL;
 
-if (!connectionString || connectionString.includes('[YOUR-PASSWORD]')) {
-  console.warn('⚠️ [DB Warning] DATABASE_URL chưa được cấu hình mật khẩu thực tế trong file server/.env');
-}
+if (!connectionString || connectionString.includes('[YOUR-PASSWORD]')) throw new Error('DATABASE_URL chưa được cấu hình.');
+const localDatabase=['localhost','127.0.0.1','::1','[::1]'].includes(new URL(connectionString).hostname);
 
 const pool = new Pool({
   connectionString: connectionString,
-  ssl: {
-    rejectUnauthorized: false // Bắt buộc cho kết nối SSL của Supabase Cloud
-  },
+  ssl: localDatabase ? false : { rejectUnauthorized:true, ...(process.env.DATABASE_CA_CERT ? {ca:process.env.DATABASE_CA_CERT} : {}) },
   max: process.env.VERCEL ? 3 : 20, // Tối ưu số kết nối cho Serverless (tránh quá tải Supabase)
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000

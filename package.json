@@ -5,7 +5,8 @@
   "main": "api/index.js",
   "scripts": {
     "start": "node server/server.js",
-    "dev": "node --watch server/server.js"
+    "dev": "node --watch server/server.js",
+    "test": "npm --prefix server test"
   },
   "keywords": [
     "codelingo",
@@ -19,7 +20,7 @@
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^18.0.4",
-    "express": "^4.21.2",
+    "express": "^4.22.3",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.0"
   }

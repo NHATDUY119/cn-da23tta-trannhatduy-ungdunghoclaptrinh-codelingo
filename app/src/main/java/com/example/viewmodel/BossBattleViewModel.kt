@@ -24,6 +24,11 @@ import kotlinx.coroutines.launch
 
 class BossBattleViewModel(application: Application) : AndroidViewModel(application) {
 
+    private var accountId = application.getSharedPreferences("auth_session_prefs", Context.MODE_PRIVATE).getString("user_uid",null) ?: "guest_local"
+    private var commands = org.json.JSONArray()
+    fun setAccount(userId: String) {
+        if(accountId!=userId){exitBattle();accountId=userId;loadDefeatedBosses()}
+    }
     private val prefs = application.getSharedPreferences("boss_battle_prefs", Context.MODE_PRIVATE)
 
     // Danh sách các Boss trong Game
@@ -68,6 +73,8 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
     var timeRemaining by mutableIntStateOf(15)
         private set
     private var timerJob: Job? = null
+    private var battleJob: Job? = null
+    private var rewardClaimedBeforeBattle=false
 
     // Lời thoại & Hiệu ứng chiến đấu
     var bossSpeech by mutableStateOf("")
@@ -106,7 +113,7 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     private fun loadDefeatedBosses() {
-        val key = "defeated_bosses_${battleLanguage.lowercase()}"
+        val key = "${accountId}:defeated_bosses_${battleLanguage.lowercase()}"
         val saved = prefs.getStringSet(key, emptySet()) ?: emptySet()
         defeatedBossIds = saved
     }
@@ -114,7 +121,7 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
     private fun saveBossDefeated(bossId: String) {
         val updated = defeatedBossIds.toMutableSet().apply { add(bossId) }
         defeatedBossIds = updated
-        val key = "defeated_bosses_${battleLanguage.lowercase()}"
+        val key = "${accountId}:defeated_bosses_${battleLanguage.lowercase()}"
         prefs.edit().putStringSet(key, updated).apply()
     }
 
@@ -123,11 +130,13 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun startBattle(boss: BossData) {
         currentBoss = boss
+        commands = org.json.JSONArray()
         bossHp = boss.maxHp
         heroHp = maxHeroHp
         heroEnergy = 0
         hasShield = false
         hasHealed = false
+        rewardClaimedBeforeBattle=boss.id in defeatedBossIds
         currentQuizIndex = 0
 
         // Lọc câu hỏi 100% theo ngôn ngữ người chơi đã chọn (Python hoặc C)
@@ -142,7 +151,8 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
         SoundPlayer.playClick()
 
         // Sau 1.8s intro, chuyển sang lượt người chơi và bắt đầu đếm giờ
-        viewModelScope.launch {
+        battleJob?.cancel()
+        battleJob=viewModelScope.launch {
             delay(1800)
             battleState = BossBattleState.PLAYER_TURN
             startTimer()
@@ -153,6 +163,7 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
      * Quay về màn hình chọn Boss
      */
     fun exitBattle() {
+        battleJob?.cancel()
         timerJob?.cancel()
         currentBoss = null
         battleState = BossBattleState.SELECTING_BOSS
@@ -196,9 +207,10 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
         val quiz = currentQuiz
         val boss = currentBoss ?: return
 
+        commands.put(org.json.JSONObject().put("type","answer").put("id",quiz?.id).put("index",selectedIndex))
         val isCorrect = (selectedIndex == quiz?.correctIndex)
 
-        viewModelScope.launch {
+        battleJob=viewModelScope.launch {
             if (isCorrect) {
                 // ── TRẢ LỜI ĐÚNG: HERO TẤN CÔNG REFACTOR SLASH ──
                 val damage = 45
@@ -286,6 +298,7 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun useShieldSkill() {
         if (hasShield || isActionInProgress || battleState != BossBattleState.PLAYER_TURN) return
+        commands.put(org.json.JSONObject().put("type","shield"))
         hasShield = true
         floatingText = "🛡️ ĐÃ KÍCH HOẠT TRY-CATCH SHIELD!"
         SoundPlayer.playShield()
@@ -302,6 +315,7 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun useHealSkill() {
         if (hasHealed || isActionInProgress || battleState != BossBattleState.PLAYER_TURN) return
+        commands.put(org.json.JSONObject().put("type","heal"))
         hasHealed = true
         val healAmount = 40
         heroHp = (heroHp + healAmount).coerceAtMost(maxHeroHp)
@@ -322,11 +336,12 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
         if (heroEnergy < 100 || isActionInProgress || battleState != BossBattleState.PLAYER_TURN) return
         isActionInProgress = true
         timerJob?.cancel()
+        commands.put(org.json.JSONObject().put("type","ultimate"))
         heroEnergy = 0
 
         val boss = currentBoss ?: return
 
-        viewModelScope.launch {
+        battleJob=viewModelScope.launch {
             floatingText = "⚡ KILL -9 ULTIMATE TERMINAL: -100 HP!"
             SoundPlayer.playUltimate()
             delay(400)
@@ -367,11 +382,13 @@ class BossBattleViewModel(application: Application) : AndroidViewModel(applicati
      * Cộng thưởng cho tiến trình người chơi trong AppViewModel
      */
     private fun awardBossRewardToApp(appViewModel: AppViewModel, xpEarned: Int, gemsEarned: Int) {
-        appViewModel.awardBossReward(xpEarned, gemsEarned)
+        if(accountId!=appViewModel.authRepo.getCurrentUserId() || rewardClaimedBeforeBattle)return
+        appViewModel.awardBossReward(xpEarned, gemsEarned,currentBoss?.id ?: "",battleLanguage,org.json.JSONArray(commands.toString()))
     }
 
     override fun onCleared() {
         super.onCleared()
         timerJob?.cancel()
+        battleJob?.cancel()
     }
 }

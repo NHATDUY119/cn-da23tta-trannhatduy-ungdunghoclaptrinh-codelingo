@@ -28,7 +28,8 @@ import java.io.File
 data class CurriculumSyncResult(
     val hasUpdate: Boolean,
     val newVersion: Int,
-    val message: String
+    val message: String,
+    val success: Boolean = true
 )
 
 class CurriculumRepository(
@@ -62,6 +63,8 @@ class CurriculumRepository(
     /** Lấy phiên bản giáo trình cục bộ hiện tại (mặc định v1) */
     fun getLocalVersion(language: String): Int {
         val langKey = language.lowercase().trim()
+        val file=getCacheFile(langKey)
+        if(file.exists()) runCatching { org.json.JSONObject(file.readText()).optInt("version",0) }.getOrNull()?.takeIf { it>0 }?.let { return it }
         return prefs.getInt("version_$langKey", 1)
     }
 
@@ -83,6 +86,7 @@ class CurriculumRepository(
                 prefs.edit().clear().apply()
             }
             Log.d(tag, "Đã xóa sạch cache giáo trình thành công!")
+        } catch(e:kotlinx.coroutines.CancellationException){throw e
         } catch (e: Exception) {
             Log.w(tag, "Lỗi khi xóa cache giáo trình: ${e.localizedMessage}")
         }
@@ -102,12 +106,14 @@ class CurriculumRepository(
         if (cacheFile.exists() && cacheFile.length() > 0) {
             try {
                 val json = cacheFile.readText()
-                val cachedChapters = chapterListAdapter.fromJson(json)
-                if (!cachedChapters.isNullOrEmpty()) {
+                val chaptersJson=if(json.trimStart().startsWith("{")) org.json.JSONObject(json).getJSONArray("chapters").toString() else json
+                val cachedChapters = chapterListAdapter.fromJson(chaptersJson)
+                if (cachedChapters != null) {
                     Log.d(tag, "Nạp giáo trình $language thành công từ Local Cache (v${getLocalVersion(langKey)})")
                     return cachedChapters
                 }
-            } catch (e: Exception) {
+            } catch(e:kotlinx.coroutines.CancellationException){throw e
+        } catch (e: Exception) {
                 Log.w(tag, "Lỗi đọc file cache $langKey: ${e.localizedMessage}")
             }
         }
@@ -121,11 +127,13 @@ class CurriculumRepository(
                 try {
                     val jsonToCache = chapterListAdapter.toJson(loadedFromAsset)
                     cacheFile.writeText(jsonToCache)
-                } catch (e: Exception) {
+                } catch(e:kotlinx.coroutines.CancellationException){throw e
+        } catch (e: Exception) {
                     Log.w(tag, "Không thể ghi cache khởi đầu: ${e.localizedMessage}")
                 }
                 return loadedFromAsset
             }
+        } catch(e:kotlinx.coroutines.CancellationException){throw e
         } catch (e: Exception) {
             Log.w(tag, "Không thể đọc assets: ${e.localizedMessage}")
         }
@@ -146,6 +154,7 @@ class CurriculumRepository(
     fun parseJson(json: String): List<Chapter> {
         return try {
             chapterListAdapter.fromJson(json) ?: emptyList()
+        } catch(e:kotlinx.coroutines.CancellationException){throw e
         } catch (e: Exception) {
             Log.e(tag, "Lỗi parse JSON giáo trình", e)
             emptyList()
@@ -181,7 +190,7 @@ class CurriculumRepository(
     /** Lấy địa chỉ máy chủ riêng đã lưu (Tự động chuyển IP LAN sang Vercel Cloud) */
     fun getCustomServerUrl(): String {
         val saved = prefs.getString("custom_server_url", null)
-        if (saved.isNullOrBlank() || saved.contains("192.168.") || saved.contains("10.0.2.2") || saved.contains("localhost") || !saved.startsWith("https://")) {
+        if (saved.isNullOrBlank() || !(saved.startsWith("https://") || saved.startsWith("http://"))) {
             setCustomServerUrl("https://codelingo-server.vercel.app")
             return "https://codelingo-server.vercel.app"
         }
@@ -212,6 +221,7 @@ class CurriculumRepository(
             } else {
                 Pair(false, "Máy chủ phản hồi HTTP ${conn.responseCode} 🔴")
             }
+        } catch(e:kotlinx.coroutines.CancellationException){throw e
         } catch (e: Exception) {
             Pair(false, "Không thể kết nối ($cleanUrl): ${e.localizedMessage} 🔴")
         }
@@ -235,13 +245,13 @@ class CurriculumRepository(
             }
 
             if (conn.responseCode != 200) {
-                return@withContext CurriculumSyncResult(false, localVersion, "Máy chủ phản hồi: HTTP ${conn.responseCode}")
+                return@withContext CurriculumSyncResult(false, localVersion, "Máy chủ phản hồi: HTTP ${conn.responseCode}",success=false)
             }
 
             val versionJson = conn.inputStream.bufferedReader().use { it.readText() }
             val remoteVersion = org.json.JSONObject(versionJson).optInt("version", localVersion)
 
-            if (remoteVersion > localVersion) {
+            if (remoteVersion != localVersion) {
                 // [2] Tải toàn bộ danh sách bài học mới
                 val fullUrl = java.net.URL("$cleanUrl/api/curriculum/$langKey")
                 val fullConn = (fullUrl.openConnection() as java.net.HttpURLConnection).apply {
@@ -258,18 +268,21 @@ class CurriculumRepository(
                     if (chaptersArray != null) {
                         val chaptersJson = chaptersArray.toString()
                         val parsed = chapterListAdapter.fromJson(chaptersJson)
-                        if (!parsed.isNullOrEmpty()) {
-                            getCacheFile(langKey).writeText(chaptersJson)
-                            setLocalVersion(langKey, remoteVersion)
+                        if (parsed != null && rootObj.has("version")) {
+                            val atomic = android.util.AtomicFile(getCacheFile(langKey))
+                            val output = atomic.startWrite()
+                            try { output.write(fullJson.toByteArray(Charsets.UTF_8)); atomic.finishWrite(output) }
+                            catch(e: Exception) { atomic.failWrite(output); throw e }
+                            setLocalVersion(langKey, rootObj.optInt("version",remoteVersion))
                             return@withContext CurriculumSyncResult(
                                 hasUpdate = true,
-                                newVersion = remoteVersion,
+                                newVersion = rootObj.getInt("version"),
                                 message = "Đã cập nhật $language lên v$remoteVersion từ Máy Chủ Riêng! 🚀"
                             )
                         }
                     }
                 }
-                CurriculumSyncResult(false, localVersion, "Dữ liệu máy chủ không đúng định dạng")
+                CurriculumSyncResult(false, localVersion, "Dữ liệu máy chủ không đúng định dạng",success=false)
             } else {
                 CurriculumSyncResult(
                     hasUpdate = false,
@@ -277,12 +290,13 @@ class CurriculumRepository(
                     message = "Giáo trình $language đã là bản mới nhất (v$localVersion)"
                 )
             }
+        } catch(e:kotlinx.coroutines.CancellationException){throw e
         } catch (e: Exception) {
             Log.e(tag, "Lỗi kết nối tới Máy chủ riêng: ${e.localizedMessage}")
             CurriculumSyncResult(
                 hasUpdate = false,
                 newVersion = localVersion,
-                message = "Lỗi kết nối máy chủ: ${e.localizedMessage}"
+                message = "Lỗi kết nối máy chủ: ${e.localizedMessage}",success=false
             )
         }
     }

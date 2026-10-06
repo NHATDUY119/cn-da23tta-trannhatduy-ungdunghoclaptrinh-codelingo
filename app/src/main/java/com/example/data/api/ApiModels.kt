@@ -35,7 +35,11 @@ data class UserDto(
     val hearts: Int = 10,
     val streak: Int = 0,
     @Json(name = "current_language") val currentLanguage: String = "Python",
-    @Json(name = "last_active_date") val lastActiveDate: String? = null
+    @Json(name = "last_active_date") val lastActiveDate: String? = null,
+    @Json(name = "streak_freeze_count") val streakFreezeCount: Int = 0,
+    @Json(name = "double_xp_end_at") val doubleXpEndAt: String? = null,
+    @Json(name = "last_heart_lost_at") val lastHeartLostAt: String? = null,
+    @Json(name = "state_revision") val stateRevision: Long = 0
 )
 
 @JsonClass(generateAdapter = true)
@@ -95,26 +99,6 @@ data class LeaderboardResponse(
 // ── 4. PROGRESS DTOS ──
 
 @JsonClass(generateAdapter = true)
-data class LessonProgressRequest(
-    val lessonId: String,
-    val score: Int = 100,
-    val xpGained: Int = 15
-)
-
-@JsonClass(generateAdapter = true)
-data class LessonProgressResponse(
-    val success: Boolean,
-    val message: String? = null,
-    val error: String? = null
-)
-
-@JsonClass(generateAdapter = true)
-data class AddMistakeRequest(
-    val questionId: String,
-    val wrongAnswer: String
-)
-
-@JsonClass(generateAdapter = true)
 data class BaseApiResponse(
     val success: Boolean,
     val message: String? = null,
@@ -122,18 +106,10 @@ data class BaseApiResponse(
 )
 
 @JsonClass(generateAdapter = true)
-data class UpdateUserStateRequest(
-    val gems: Int? = null,
-    val hearts: Int? = null,
-    val xp: Int? = null,
-    val streak: Int? = null
-)
-
-@JsonClass(generateAdapter = true)
 data class CompletedLessonSummaryDto(
     @Json(name = "lesson_id") val lessonId: String,
     @Json(name = "is_completed") val isCompleted: Boolean = true,
-    @Json(name = "best_score") val bestScore: Int = 100
+    @Json(name = "best_score") val bestScore: Int = 0
 )
 
 @JsonClass(generateAdapter = true)
@@ -141,8 +117,14 @@ data class ProgressSummaryResponse(
     val success: Boolean,
     val user: UserDto? = null,
     val completedLessons: List<CompletedLessonSummaryDto> = emptyList(),
+    val quests: QuestActivityDto? = null,
+    val defeatedBosses: List<String> = emptyList(),
     val error: String? = null
 )
+
+@JsonClass(generateAdapter = true)
+data class QuestActivityDto(val day: String, val lessons: Int = 0, @Json(name="correct_answers") val correctAnswers: Int = 0,
+    @Json(name="mistakes_fixed") val mistakesFixed: Int = 0, @Json(name="perfect_lessons") val perfectLessons: Int = 0, val claimed: List<Int> = emptyList())
 
 // ── 5. AI TUTOR & COMPILER DTOS ──
 
@@ -178,7 +160,8 @@ data class CodeRunResponse(
     val stdout: String = "",
     val stderr: String = "",
     val output: String = "",
-    val exitCode: Int = 0,
+    val exitCode: Int? = null,
+    val status: String = "UNAVAILABLE",
     val executionTimeMs: Long = 0,
     val engine: String = "Piston Sandbox",
     val error: String? = null
@@ -193,3 +176,23 @@ data class ServerHealthResponse(
     val localIp: String? = null
 )
 
+
+@JsonClass(generateAdapter = true)
+data class ProgressEventRequest(val eventId: String, val kind: String, val payload: Map<String, Any?>, val occurredAt: String)
+@JsonClass(generateAdapter = true)
+data class ProgressEventResponse(val success: Boolean, val user: UserDto? = null, val error: String? = null)
+@JsonClass(generateAdapter = true)
+data class MistakesResponse(val success: Boolean, val mistakes: List<MistakeDto> = emptyList())
+@JsonClass(generateAdapter = true)
+data class MistakeDto(
+    @Json(name="question_id") val questionId: String,
+    @Json(name="chapter_id") val chapterId: String,
+    @Json(name="lesson_id") val lessonId: String,
+    @Json(name="lesson_title") val lessonTitle: String,
+    val prompt: String, @Json(name="code_snippet") val codeSnippet: String = "",
+    val options: List<String> = emptyList(), @Json(name="correct_answer") val correctAnswer: Any?,
+    @Json(name="question_type") val questionType: String, val explanation: String = ""
+) {
+    fun toEntity(userId: String) = com.example.data.MistakeEntity(questionId,chapterId,lessonId,lessonTitle,prompt,codeSnippet,
+        (if(questionType=="FILL_BLANK" && options.isEmpty()) listOf(correctAnswer?.toString().orEmpty()) else options).joinToString("||"),if(questionType=="FILL_BLANK")-1 else (correctAnswer as? Number)?.toInt() ?: 0,explanation,userId)
+}

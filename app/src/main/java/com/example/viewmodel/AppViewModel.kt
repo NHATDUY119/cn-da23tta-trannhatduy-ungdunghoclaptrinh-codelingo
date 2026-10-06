@@ -20,26 +20,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
 
-// ============================================================================
-// FILE: AppViewModel.kt
-// MÔ TẢ: ĐÂY LÀ "TRÁI TIM" CỦA TOÀN BỘ ỨNG DỤNG CODELINGO.
-//
-// Chứa toàn bộ Business Logic và State Management:
-//   1. Quản lý trạng thái điều hướng (Navigation State)
-//   2. Kết nối với Room Database qua DAO và phơi bày StateFlow cho UI
-//   3. Xử lý logic trò chơi: bắt đầu bài, kiểm tra đáp án, tính XP, trừ mạng
-//   4. Cơ chế tự động hồi mạng (Heart Recovery Engine)
-//   5. Quản lý chuỗi học liên tiếp (Streak System)
-//   6. Hệ thống cửa hàng (Shop System): mua mạng, mở rương
-//   7. Hệ thống nhiệm vụ hàng ngày (Daily Quests)
-//   8. Cài đặt ứng dụng: Dark Mode, Sound
-//
-// KIẾN TRÚC:
-//   - Kế thừa AndroidViewModel (có access Application context cho Room + Prefs)
-//   - UI gọi các hàm public → ViewModel cập nhật State → UI tự recompose
-//   - Luồng dữ liệu đơn hướng (Unidirectional Data Flow):
-//     EVENT (từ UI) → STATE (cập nhật trong ViewModel) → UI (recompose)
-// ============================================================================
+/** Phiên, điều hướng và các trạng thái dùng chung; luồng chuyên biệt giao cho ViewModel tương ứng. */
 
 /**
  * Enum định nghĩa các màn hình chính trong ứng dụng.
@@ -58,28 +39,52 @@ enum class AppScreen {
     BOSS_BATTLE     // Đấu trường Diệt Trùm Bug Monster (Cyber RPG Boss Fight)
 }
 
-class AppViewModel(application: Application) : AndroidViewModel(application) {
+class AppViewModel @JvmOverloads constructor(application: Application, private val enableBackgroundWork:Boolean=true) : AndroidViewModel(application) {
 
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║                KHỞI TẠO REPOSITORIES & DATA SOURCES                  ║
     // ╚══════════════════════════════════════════════════════════════════════╝
-    private val database = AppDatabase.getDatabase(application)
-    private val aiNoteDao = database.aiNoteDao()
-    val authRepo = com.example.data.repository.AuthRepository(application)
-    val leaderboardRepo = com.example.data.repository.LeaderboardRepository(application)
-    val curriculumRepo = com.example.data.repository.CurriculumRepository(application)
+    private val container = AppContainer(application)
+    private val toolsRepository = container.tools
+    private val progressSyncRepo = container.sync
+
+    private fun recordAction(kind: String, payload: org.json.JSONObject, transform: (UserProgress) -> UserProgress = { it }) {
+        val owner = authRepo.getCurrentUserId() ?: return
+        viewModelScope.launch {
+            try { progressSyncRepo.record(kind,payload,owner,transform=transform) }
+            catch(e: kotlinx.coroutines.CancellationException) { throw e }
+            catch(e: Exception) { syncMessage = e.localizedMessage }
+        }
+    }
+
+    val authRepo = container.auth
+    val pendingActions=combine(authRepo.currentUserFlow,progressSyncRepo.pendingFlow) { user,actions -> actions.filter { it.userId==user?.uid } }
+        .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
+    private val learningTools = LearningToolsViewModel(application,authRepo) { awardStudyXp(2) }
+    val leaderboardRepo = container.leaderboard
+    val curriculumRepo = container.curriculum
     private val guestDataManager = com.example.utils.GuestDataManager(application)
+    private val authModel = AuthViewModel(authRepo, {
+        if(isGuestUser) userProgressRepo.getUserProgressDirect()?.let { guestDataManager.saveGuestSnapshot(it,lessonProgressList.value) }
+    }, { user -> resetLocalUserData(user);syncWithCloud() }, ::restoreGuestData, { navigateTo(AppScreen.LOGIN) })
 
     /** Luồng bí kíp AI được cô lập và tự động phản ứng chuyển đổi theo tài khoản hiện tại */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val aiNotesList: StateFlow<List<AiNoteEntity>> = authRepo.currentUserFlow.flatMapLatest { user ->
         val uid = user?.uid ?: "guest_local"
-        aiNoteDao.getAiNotesFlowByUserId(uid)
+        toolsRepository.notes(uid)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val userProgressRepo = com.example.data.repository.UserProgressRepository(database.userProgressDao(), application)
-    private val lessonRepo = com.example.data.repository.LessonRepository(database.lessonProgressDao(), application)
-    private val mistakeRepo = com.example.data.repository.MistakeRepository(database.mistakeDao(), application)
+    private val userProgressRepo = container.progress
+    private val lessonRepo = container.lessons
+    private val lessonModel = LessonViewModel(progressSyncRepo, { authRepo.getCurrentUserId() }, { userProgress.value },
+        { lessonProgressList.value }, { currentCurriculumVersion }, { currentScreen=AppScreen.LESSON },
+        { shopMessage="Bạn đã hết tim. Vào Cửa hàng để hồi phục.";navigateTo(AppScreen.SHOP) },
+        { syncMessage=it }, { id,amount -> updateQuestProgress(id,amount) }, ::backupCurrentGuestSnapshot, ::clearCodeRunOutput)
+    private val questModel = QuestViewModel(container.quests,progressSyncRepo,{authRepo.getCurrentUserId()},{isGuestUser},{syncMessage=it})
+    private val shopModel = ShopViewModel(progressSyncRepo,{authRepo.getCurrentUserId()},{isGuestUser},::backupCurrentGuestSnapshot)
+    private val mistakeRepo = container.mistakes
+    private val reviewModel=MistakeReviewViewModel(mistakeRepo,progressSyncRepo,{authRepo.getCurrentUserId()},{id,amount->updateQuestProgress(id,amount)},{syncMessage=it})
 
     /** Luồng giáo trình bài học động theo thời gian thực (Remote Dynamic Curriculum StateFlow) */
     private val _currentChapters = MutableStateFlow<List<Chapter>>(emptyList())
@@ -120,12 +125,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val isGuestUser: Boolean get() = authRepo.isGuestUser()
 
     /** Luồng Bảng Xếp Hạng Toàn Cầu Thời Gian Thực (Tài khoản Khách KHÔNG ĐƯỢC xếp hạng) */
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val leaderboardUsers: StateFlow<List<LeaderboardUser>> = currentUser.flatMapLatest { user ->
-        val uid = user?.uid
-        val isGuest = user == null || user.isAnonymous
-        leaderboardRepo.getLeaderboardFlow(uid, isGuest)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), leaderboardRepo.getFallbackLeaderboard(authRepo.getCurrentUserId(), authRepo.isGuestUser()))
+    private val leaderboardModel=LeaderboardViewModel(leaderboardRepo,currentUser)
+    val leaderboardUsers=leaderboardModel.leaderboardUsers
 
     /** Trạng thái đang đồng bộ Cloud */
     var isSyncingCloud by mutableStateOf(false)
@@ -149,19 +150,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * Kích hoạt đồng bộ 2 chiều với Node.js REST API & PostgreSQL.
      */
     fun syncWithCloud(onComplete: ((Boolean) -> Unit)? = null) {
+        if(isSyncingCloud)return
         val uid = authRepo.getCurrentUserId() ?: return
         viewModelScope.launch {
             isSyncingCloud = true
             try {
                 val displayName = authRepo.getUserDisplayName()
                 val isGuest = authRepo.isGuestUser()
-                userProgressRepo.syncWithCloud(uid, displayName, isGuest)
+                userProgressRepo.syncWithCloud(uid, displayName, isGuest).getOrThrow()
                 lessonRepo.syncLessonsWithCloud(uid)
                 mistakeRepo.syncMistakesWithCloud(uid)
 
                 // Đồng bộ giáo trình OTA trực tiếp từ REST API Server
                 val lang = userProgress.value?.currentLanguage ?: "Python"
                 val curriculumResult = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, lang)
+                if(!curriculumResult.success)error(curriculumResult.message)
                 if (curriculumResult.hasUpdate) {
                     refreshCurriculum(lang)
                 }
@@ -172,6 +175,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     else -> "Đã đồng bộ 2 chiều dữ liệu với Cloud!"
                 }
                 onComplete?.invoke(true)
+            } catch(e:kotlinx.coroutines.CancellationException){throw e
             } catch (e: Exception) {
                 syncMessage = "Lỗi đồng bộ: ${e.localizedMessage}"
                 onComplete?.invoke(false)
@@ -215,7 +219,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun updateCustomServerUrl(url: String) {
         customServerUrl = url
         curriculumRepo.setCustomServerUrl(url)
-        com.example.data.api.ApiClient.setBaseUrl(getApplication(), url)
+        toolsRepository.setServer(url)
     }
 
     /** Kiểm tra kết nối tới Máy Chủ Riêng (Ping Test) */
@@ -224,7 +228,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             isPingingServer = true
             serverPingMessage = "Đang kiểm tra kết nối tới máy chủ..."
             try {
-                val (success, msg) = com.example.data.api.ApiClient.pingServer(getApplication())
+                val (success, msg) = toolsRepository.ping()
                 serverPingMessage = msg
             } catch (e: Exception) {
                 serverPingMessage = "Lỗi: ${e.localizedMessage} 🔴"
@@ -235,21 +239,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // ── TÍNH NĂNG ĐỘT PHÁ: GIA SƯ AI TOÀN DIỆN (MULTI-TURN CHAT THREAD + BÍ KÍP ROOM DB) ──
-    var isAskingAi by mutableStateOf(false)
-        private set
-    var isAskingFollowUp by mutableStateOf(false)
-        private set
-    var aiExplanation by mutableStateOf<String?>(null)
-        private set
-    val aiChatHistory = mutableStateListOf<AiChatMessage>()
-    var lastAiQuestion by mutableStateOf<Question?>(null)
-        private set
-    var lastAiUserAnswer by mutableStateOf("")
-        private set
-    var lastAiLanguage by mutableStateOf("python")
-        private set
-    var aiNoteSavedMessage by mutableStateOf<String?>(null)
-        private set
+    val isAskingAi get() = learningTools.isAskingAi
+    val isAskingFollowUp get() = learningTools.isAskingFollowUp
+    val aiExplanation get() = learningTools.aiExplanation
+    val aiChatHistory get() = learningTools.aiChatHistory
+    val lastAiQuestion get() = learningTools.lastAiQuestion
+    val lastAiUserAnswer get() = learningTools.lastAiUserAnswer
+    val lastAiLanguage get() = learningTools.lastAiLanguage
+    val aiNoteSavedMessage get() = learningTools.aiNoteSavedMessage
+    val isRunningCode get() = learningTools.isRunningCode
+    val codeRunOutput get() = learningTools.codeRunOutput
+    val codeRunSuccess get() = learningTools.codeRunSuccess
+    val codeRunExecutionTime get() = learningTools.codeRunExecutionTime
 
     // Trạng thái Sân chơi Lập trình (Code Playground Bridge)
     var playgroundInitialCode by mutableStateOf<String?>(null)
@@ -274,233 +275,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         playgroundInitialLanguage = null
     }
 
-    fun askAiTutor(question: Question, userAnswer: String, language: String) {
-        lastAiQuestion = question
-        lastAiUserAnswer = userAnswer
-        lastAiLanguage = language
-        aiNoteSavedMessage = null
-        aiChatHistory.clear()
-        viewModelScope.launch {
-            isAskingAi = true
-            isAskingFollowUp = false
-            aiExplanation = null
-            try {
-                val service = com.example.data.api.ApiClient.getService(getApplication())
-                val res = service.explainQuestion(
-                    com.example.data.api.AiExplainRequest(
-                        questionText = question.questionText,
-                        codeSnippet = question.codeSnippet,
-                        userAnswer = userAnswer,
-                        correctAnswer = if (question.isTextInput()) question.getCorrectTextAnswer() else question.options.getOrNull(question.correctAnswerIdx) ?: "",
-                        explanation = question.explanation,
-                        language = language
-                    )
-                )
-                val resp = res.body()?.tutorResponse
-                if (res.isSuccessful && !resp.isNullOrBlank()) {
-                    aiExplanation = resp
-                    aiChatHistory.add(AiChatMessage(sender = "AI", content = resp))
-                } else {
-                    val fallback = question.explanation.ifBlank { "Không thể kết nối Trợ lý AI. Vui lòng thử lại sau!" }
-                    aiExplanation = fallback
-                    aiChatHistory.add(AiChatMessage(sender = "AI", content = fallback))
-                }
-            } catch (e: Exception) {
-                val errFallback = when (e) {
-                    is java.net.SocketTimeoutException ->
-                        "⏱️ [Kết nối quá hạn / Timeout]\nMáy chủ AI đang phản hồi lâu hơn thường lệ do mạng chậm. Bạn có thể nhấn Thử lại hoặc tham khảo giải thích sẵn có:\n\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
-                    is java.net.UnknownHostException ->
-                        "🌐 [Mất kết nối Internet]\nKhông thể kết nối đến máy chủ. Bạn vui lòng kiểm tra lại kết nối Wi-Fi hoặc 4G nhé!\n\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
-                    else ->
-                        "🤖 [Thông tin bài học]\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
-                }
-                aiExplanation = errFallback
-                aiChatHistory.add(AiChatMessage(sender = "AI", content = errFallback))
-            } finally {
-                isAskingAi = false
-            }
-        }
+    fun awardStudyXp(amount:Int=2) {
+        val source=(lastAiQuestion?.id ?: "theory")+":"+(aiExplanation ?: currentChapters.value.toString())
+        val hash=java.security.MessageDigest.getInstance("SHA-256").digest(source.toByteArray()).joinToString("") { "%02x".format(it) }
+        recordAction("study",org.json.JSONObject().put("sourceId",hash)) { it.copy(xp=it.xp+2) }
     }
-
-    /**
-     * Thử lại truy vấn Gia sư AI cho bài học hiện tại nếu vừa bị timeout hoặc mất mạng
-     */
-    fun retryAiTutor() {
-        val q = lastAiQuestion ?: return
-        askAiTutor(q, lastAiUserAnswer, lastAiLanguage)
-    }
-
-    /**
-     * Hỏi sâu hơn câu hỏi hiện tại (Contextual Multi-turn Follow-up).
-     * Lưu câu hỏi vào lịch sử chat và hiển thị tiếp nối mà không làm mất câu trả lời trước đó.
-     */
-    fun askAiFollowUp(followUpQuestion: String) {
-        val question = lastAiQuestion ?: return
-        val trimmed = followUpQuestion.trim()
-        if (trimmed.isBlank()) return
-
-        // Thêm ngay câu hỏi của học viên vào luồng chat
-        aiChatHistory.add(AiChatMessage(sender = "USER", content = trimmed))
-        aiNoteSavedMessage = null
-
-        viewModelScope.launch {
-            isAskingFollowUp = true
-            try {
-                val service = com.example.data.api.ApiClient.getService(getApplication())
-                val res = service.explainQuestion(
-                    com.example.data.api.AiExplainRequest(
-                        questionText = question.questionText,
-                        codeSnippet = question.codeSnippet,
-                        userAnswer = lastAiUserAnswer,
-                        correctAnswer = if (question.isTextInput()) question.getCorrectTextAnswer() else question.options.getOrNull(question.correctAnswerIdx) ?: "",
-                        explanation = question.explanation,
-                        language = lastAiLanguage,
-                        followUpQuestion = trimmed
-                    )
-                )
-                val resp = res.body()?.tutorResponse
-                if (res.isSuccessful && !resp.isNullOrBlank()) {
-                    aiChatHistory.add(AiChatMessage(sender = "AI", content = resp))
-                    aiExplanation = aiChatHistory.joinToString("\n\n---\n\n") {
-                        if (it.sender == "USER") "💬 **Bạn hỏi:** ${it.content}" else it.content
-                    }
-                } else {
-                    val errMsg = "⚠️ Chưa nhận được câu trả lời cho thắc mắc này. Vui lòng thử lại sau!"
-                    aiChatHistory.add(AiChatMessage(sender = "AI", content = errMsg))
-                }
-            } catch (e: Exception) {
-                val netErr = when (e) {
-                    is java.net.SocketTimeoutException -> "⏱️ [Quá hạn phản hồi] Câu hỏi tiếp theo chưa nhận được phản hồi kịp thời do mạng chậm. Bạn hãy bấm gửi lại nhé!"
-                    is java.net.UnknownHostException -> "🌐 [Mất kết nối Internet] Không có kết nối mạng Internet. Vui lòng kiểm tra lại đường truyền!"
-                    else -> "🤖 Lỗi kết nối: ${e.localizedMessage ?: "Vui lòng thử lại sau!"}"
-                }
-                aiChatHistory.add(AiChatMessage(sender = "AI", content = netErr))
-            } finally {
-                isAskingFollowUp = false
-            }
-        }
-    }
-
-    /**
-     * Lưu toàn bộ chuỗi hội thoại của Gia sư AI vào Room Database (Bí kíp AI) và thưởng +2 XP Tự học.
-     */
-    fun saveCurrentAiNote(customExplanation: String? = null) {
-        val textToSave = customExplanation ?: if (aiChatHistory.isNotEmpty()) {
-            aiChatHistory.joinToString("\n\n---\n\n") { msg ->
-                if (msg.sender == "USER") "❓ **Học viên hỏi thêm:** ${msg.content}"
-                else msg.content
-            }
-        } else {
-            aiExplanation
-        } ?: return
-
-        val q = lastAiQuestion
-        val qText = q?.questionText ?: "Kiến thức lập trình cốt lõi"
-        val code = q?.codeSnippet ?: ""
-        val lang = lastAiLanguage
-
-        viewModelScope.launch {
-            try {
-                val currentUid = authRepo.getCurrentUserId() ?: "guest_local"
-                aiNoteDao.insertAiNote(
-                    AiNoteEntity(
-                        userId = currentUid,
-                        questionText = qText,
-                        codeSnippet = code,
-                        language = lang,
-                        explanation = textToSave,
-                        timestamp = System.currentTimeMillis()
-                    )
-                )
-                awardStudyXp(2)
-                aiNoteSavedMessage = "Đã lưu vào Bí kíp AI! (+2 XP Tự học) ⭐"
-            } catch (e: Exception) {
-                aiNoteSavedMessage = "Lỗi khi lưu bí kíp: ${e.localizedMessage}"
-            }
-        }
-    }
-
-    fun deleteAiNote(note: AiNoteEntity) {
-        viewModelScope.launch {
-            aiNoteDao.deleteAiNote(note.id)
-        }
-    }
-
-    fun clearAiNoteSavedMessage() {
-        aiNoteSavedMessage = null
-    }
-
-    fun awardStudyXp(amount: Int = 2) {
-        viewModelScope.launch {
-            val currentProgress = userProgressRepo.getUserProgressDirect() ?: userProgress.value
-            if (currentProgress != null) {
-                userProgressRepo.saveUserProgress(
-                    currentProgress.copy(
-                        xp = currentProgress.xp + amount
-                    ),
-                    authRepo.getCurrentUserId()
-                )
-            }
-        }
-    }
-
-    fun clearAiExplanation() {
-        aiExplanation = null
-        aiChatHistory.clear()
-        isAskingAi = false
-        isAskingFollowUp = false
-        aiNoteSavedMessage = null
-    }
-
-    // ── TÍNH NĂNG ĐỘT PHÁ: TRÌNH THỰC THI CODE TRỰC TUYẾN (CODE RUNNER) ──
-    var isRunningCode by mutableStateOf(false)
-        private set
-    var codeRunOutput by mutableStateOf<String?>(null)
-        private set
-    var codeRunSuccess by mutableStateOf<Boolean?>(null)
-        private set
-    var codeRunExecutionTime by mutableStateOf<Long?>(null)
-        private set
-
-    fun runCodeOnline(code: String, language: String, stdin: String = "") {
-        viewModelScope.launch {
-            isRunningCode = true
-            codeRunOutput = "Đang kết nối Cloud Sandbox & thực thi mã nguồn..."
-            codeRunSuccess = null
-            codeRunExecutionTime = null
-            try {
-                val service = com.example.data.api.ApiClient.getService(getApplication())
-                val res = service.runCode(
-                    com.example.data.api.CodeRunRequest(
-                        language = language.lowercase(),
-                        code = code,
-                        stdin = stdin
-                    )
-                )
-                if (res.isSuccessful && res.body() != null) {
-                    val body = res.body()!!
-                    codeRunOutput = body.output
-                    codeRunSuccess = body.success
-                    codeRunExecutionTime = body.executionTimeMs
-                } else {
-                    codeRunOutput = "Lỗi thực thi: HTTP ${res.code()}"
-                    codeRunSuccess = false
-                }
-            } catch (e: Exception) {
-                codeRunOutput = "Lỗi kết nối máy chủ thực thi: ${e.localizedMessage}"
-                codeRunSuccess = false
-            } finally {
-                isRunningCode = false
-            }
-        }
-    }
-
-    fun clearCodeRunOutput() {
-        codeRunOutput = null
-        codeRunSuccess = null
-        codeRunExecutionTime = null
-        isRunningCode = false
-    }
+    fun askAiTutor(question: Question, userAnswer: String, language: String) = learningTools.askAiTutor(question, userAnswer, language)
+    fun retryAiTutor() = learningTools.retryAiTutor()
+    fun askAiFollowUp(followUpQuestion: String) = learningTools.askAiFollowUp(followUpQuestion)
+    fun saveCurrentAiNote(customExplanation: String? = null) = learningTools.saveCurrentAiNote(customExplanation)
+    fun deleteAiNote(note: AiNoteEntity) = learningTools.deleteAiNote(note)
+    fun clearAiNoteSavedMessage() = learningTools.clearAiNoteSavedMessage()
+    fun clearAiExplanation() = learningTools.clearAiExplanation()
+    fun runCodeOnline(code: String, language: String, stdin: String = "") = learningTools.runCodeOnline(code, language, stdin)
+    fun clearCodeRunOutput() = learningTools.clearCodeRunOutput()
 
     /**
      * Thuật toán phân tích dữ liệu học tập (Learning Analytics Engine):
@@ -511,7 +299,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val completed = lessonProgressList.value
         val mistakes = mistakesList.value
         val totalCompletedCount = completed.count { it.completed }
-        
+
         // Trọng số cơ sở từ tiến độ chung
         val baseScore = (totalCompletedCount * 12f).coerceAtMost(50f)
 
@@ -587,11 +375,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * Tự động sao lưu tiến trình của Khách vào bộ nhớ an toàn (Guest Snapshot)
      */
     fun backupCurrentGuestSnapshot() {
+        val owner=authRepo.getCurrentUserId() ?: return
         if (isGuestUser) {
             viewModelScope.launch {
-                val prog = userProgressRepo.getUserProgressDirect() ?: return@launch
-                val lessons = lessonProgressList.value
-                guestDataManager.saveGuestSnapshot(prog, lessons)
+                val snapshot=progressSyncRepo.snapshot(owner) ?: return@launch
+                guestDataManager.saveGuestSnapshot(snapshot.first,snapshot.second)
             }
         }
     }
@@ -600,111 +388,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * Khôi phục toàn bộ tiến trình, vật phẩm và bài học của Khách từ Snapshot
      */
     suspend fun restoreGuestData() {
-        val guestProg = guestDataManager.getGuestUserProgress()
-        val guestLessons = guestDataManager.getGuestLessons()
-        userProgressRepo.saveUserProgress(guestProg)
-        lessonRepo.clearLessonProgress()
-        for (l in guestLessons) {
-            lessonRepo.saveLessonProgress(l)
+        val uid = authRepo.getCurrentUserId()?.takeIf { it.startsWith("guest_") }
+            ?: authRepo.getPersistentGuestId()
+        val existed = progressSyncRepo.hasAccount(uid)
+        progressSyncRepo.selectAccount(uid)
+        if (!existed && guestDataManager.hasGuestSnapshot()) {
+            userProgressRepo.saveUserProgress(guestDataManager.getGuestUserProgress(),uid)
+            guestDataManager.getGuestLessons().forEach { lessonRepo.saveLessonProgress(it,uid) }
         }
-        mistakeRepo.clearAllMistakes()
-        activeLesson = null
-        activeChapter = null
-        Log.d("AppViewModel", "Đã khôi phục hoàn chỉnh dữ liệu Khách: Gems=${guestProg.gems}, StreakFreeze=${guestProg.streakFreezeCount}, DoubleXP=${guestProg.doubleXpEndTimeMillis}, Lessons=${guestLessons.size}")
+        activeLesson=null; activeChapter=null
     }
 
-    /**
-     * Xóa sạch toàn bộ dữ liệu cục bộ trên máy để cô lập phiên làm việc giữa các tài khoản (Session Isolation),
-     * hoặc khởi tạo trạng thái với thông tin tài khoản vừa đăng nhập từ Server (Gems, XP, Hearts, Streak).
-     */
     suspend fun resetLocalUserData(initialUser: UserDto? = null) {
-        userProgressRepo.saveUserProgress(
-            UserProgress(
-                id = 1,
-                xp = initialUser?.xp ?: 0,
-                gems = initialUser?.gems ?: 100,
-                hearts = initialUser?.hearts ?: 10,
-                streak = initialUser?.streak ?: 0,
-                lastActiveDate = initialUser?.lastActiveDate ?: "",
-                currentLanguage = if (!initialUser?.currentLanguage.isNullOrBlank()) initialUser!!.currentLanguage else "Python"
-            )
-        )
-        lessonRepo.clearLessonProgress()
-        mistakeRepo.clearAllMistakes()
-        activeLesson = null
-        activeChapter = null
+        val uid=authRepo.getCurrentUserId() ?: return
+        progressSyncRepo.selectAccount(uid,initialUser)
+        activeLesson=null; activeChapter=null
     }
 
-    fun signUpWithEmail(email: String, pass: String, displayName: String, onResult: (Boolean, String?) -> Unit) {
-        val cleanEmail = email.trim().lowercase()
-        viewModelScope.launch {
-            // Nếu trước đó đang chơi Khách, sao lưu ngay snapshot trước khi đăng ký tài khoản mới
-            if (isGuestUser) {
-                val currentProg = userProgressRepo.getUserProgressDirect()
-                if (currentProg != null) {
-                    guestDataManager.saveGuestSnapshot(currentProg, lessonProgressList.value)
-                }
-            }
-
-            authRepo.signUpWithEmail(cleanEmail, pass, displayName) { success, err ->
-                if (success) {
-                    val initialUser = authRepo.latestUserDto
-                    viewModelScope.launch {
-                        resetLocalUserData(initialUser)
-                        syncWithCloud()
-                    }
-                }
-                onResult(success, err)
-            }
-        }
-    }
-
-    fun signInWithEmail(email: String, pass: String, onResult: (Boolean, String?) -> Unit) {
-        viewModelScope.launch {
-            // Nếu trước đó đang chơi Khách, sao lưu ngay snapshot trước khi đăng nhập tài khoản chính thức
-            if (isGuestUser) {
-                val currentProg = userProgressRepo.getUserProgressDirect()
-                if (currentProg != null) {
-                    guestDataManager.saveGuestSnapshot(currentProg, lessonProgressList.value)
-                }
-            }
-
-            authRepo.signInWithEmail(email, pass) { success, err ->
-                if (success) {
-                    val initialUser = authRepo.latestUserDto
-                    viewModelScope.launch {
-                        resetLocalUserData(initialUser)
-                        syncWithCloud()
-                    }
-                }
-                onResult(success, err)
-            }
-        }
-    }
-
-    fun continueAsGuest(onResult: (Boolean, String?) -> Unit) {
-        viewModelScope.launch {
-            // Tài khoản khách hoạt động độc lập trên thiết bị hiện tại, khôi phục toàn bộ tiến trình và vật phẩm đã có
-            authRepo.signInAnonymously { success, err ->
-                if (success) {
-                    viewModelScope.launch {
-                        restoreGuestData()
-                    }
-                }
-                onResult(success, err)
-            }
-        }
-    }
-
-    fun signOut() {
-        viewModelScope.launch {
-            authRepo.signOut()
-            // Khi đăng xuất khỏi tài khoản chính thức, khôi phục lại nguyên vẹn toàn bộ dữ liệu & vật phẩm của Khách!
-            restoreGuestData()
-            navigateTo(AppScreen.LOGIN)
-        }
-    }
-
+    fun signUpWithEmail(email: String, pass: String, displayName: String, onResult: (Boolean, String?) -> Unit) = authModel.register(email,pass,displayName,onResult)
+    fun signInWithEmail(email: String, pass: String, onResult: (Boolean, String?) -> Unit) = authModel.login(email,pass,onResult)
+    fun continueAsGuest(onResult: (Boolean, String?) -> Unit) = authModel.guest(onResult)
+    fun signOut() = authModel.logout()
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║              STATE STREAMS (Luồng dữ liệu phản ứng)               ║
     // ║                                                                    ║
@@ -712,15 +416,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     /** Tiến độ tổng thể: XP, hearts, streak, ngôn ngữ đang học */
-    val userProgress: StateFlow<UserProgress?> = userProgressRepo.userProgressFlow
+    val userProgress: StateFlow<UserProgress?> = combine(authRepo.currentUserFlow,userProgressRepo.userProgressFlow) { user,progress -> progress?.takeIf { it.userId==user?.uid } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     /** Danh sách trạng thái hoàn thành của tất cả bài học */
-    val lessonProgressList: StateFlow<List<LessonProgress>> = lessonRepo.allLessonProgressFlow
+    val lessonProgressList: StateFlow<List<LessonProgress>> = combine(authRepo.currentUserFlow,lessonRepo.allLessonProgressFlow) { user,lessons -> lessons.filter { it.userId==user?.uid } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** Danh sách câu hỏi trả lời sai (Sổ lỗi) */
-    val mistakesList: StateFlow<List<MistakeEntity>> = mistakeRepo.allMistakesFlow
+    val mistakesList: StateFlow<List<MistakeEntity>> = combine(authRepo.currentUserFlow,mistakeRepo.allMistakesFlow) { user,mistakes -> mistakes.filter { it.userId==user?.uid } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
 
@@ -738,55 +442,66 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ── Trạng thái Nhiệm vụ hàng ngày ──
     /** Danh sách 3 nhiệm vụ hàng ngày (load từ SharedPreferences) */
-    var dailyQuests by mutableStateOf<List<DailyQuest>>(emptyList())
-        private set
+    val dailyQuests get()=questModel.dailyQuests
 
     // ── Trạng thái Bài học đang làm (Lesson Quiz State) ──
-    var activeChapter by mutableStateOf<Chapter?>(null)        // Chương đang làm
-        private set
-    var activeLesson by mutableStateOf<Lesson?>(null)          // Bài học đang làm (đã shuffle)
-        private set
-    var currentQuestionIdx by mutableStateOf(0)                 // Chỉ số câu hỏi hiện tại (0-based)
-        private set
-    var selectedOptionIdx by mutableStateOf<Int?>(null)         // Đáp án trắc nghiệm đã chọn (null = chưa chọn)
-        private set
-    var inputTextAnswer by mutableStateOf("")                   // Nội dung đáp án điền text
-        private set
-
-    /** Cập nhật nội dung đáp án điền text - gọi từ OutlinedTextField trong UI */
-    fun updateInputTextAnswer(text: String) {
-        inputTextAnswer = text
-    }
-    var isAnswerChecked by mutableStateOf(false)                // Đã bấm "Kiểm tra" chưa?
-        private set
-    var isCorrectAnswer by mutableStateOf(false)                // Câu trả lời có đúng không?
-        private set
-    var showLessonFinishedScreen by mutableStateOf(false)       // Hiển thị màn hình hoàn thành?
-        private set
-    var lessonXPEarned by mutableStateOf(0)                     // Tổng XP kiếm được trong bài
-        private set
-    var lessonGemsEarned by mutableStateOf(0)                   // Tổng Kim Cương (Gems) kiếm được trong bài
-        private set
-    var lessonCorrectCount by mutableStateOf(0)                 // Số câu trả lời đúng
-        private set
-    var lessonTotalTimeSec by mutableStateOf(0)                 // Tổng thời gian làm bài (giây)
-        private set
-    private var lessonStartTimeMillis = 0L                      // Mốc thời gian bắt đầu (để tính duration)
+    var activeChapter: Chapter?
+        get()=lessonModel.activeChapter
+        private set(value){lessonModel.activeChapter=value}
+    var activeLesson: Lesson?
+        get()=lessonModel.activeLesson
+        private set(value){lessonModel.activeLesson=value}
+    var currentQuestionIdx: Int
+        get()=lessonModel.currentQuestionIdx
+        private set(value){lessonModel.currentQuestionIdx=value}
+    var selectedOptionIdx: Int?
+        get()=lessonModel.selectedOptionIdx
+        private set(value){lessonModel.selectedOptionIdx=value}
+    var inputTextAnswer: String
+        get()=if(currentScreen==AppScreen.MISTAKE_BOOK)reviewModel.inputTextAnswer else lessonModel.inputTextAnswer
+        private set(value){if(currentScreen==AppScreen.MISTAKE_BOOK)reviewModel.inputTextAnswer=value else lessonModel.inputTextAnswer=value}
+    var isAnswerChecked: Boolean
+        get()=lessonModel.isAnswerChecked
+        private set(value){lessonModel.isAnswerChecked=value}
+    var isCorrectAnswer: Boolean
+        get()=lessonModel.isCorrectAnswer
+        private set(value){lessonModel.isCorrectAnswer=value}
+    var showLessonFinishedScreen: Boolean
+        get()=lessonModel.showLessonFinishedScreen
+        private set(value){lessonModel.showLessonFinishedScreen=value}
+    var lessonXPEarned: Int
+        get()=lessonModel.lessonXPEarned
+        private set(value){lessonModel.lessonXPEarned=value}
+    var lessonGemsEarned: Int
+        get()=lessonModel.lessonGemsEarned
+        private set(value){lessonModel.lessonGemsEarned=value}
+    var lessonCorrectCount: Int
+        get()=lessonModel.lessonCorrectCount
+        private set(value){lessonModel.lessonCorrectCount=value}
+    var lessonTotalTimeSec: Int
+        get()=lessonModel.lessonTotalTimeSec
+        private set(value){lessonModel.lessonTotalTimeSec=value}
+    fun updateInputTextAnswer(text: String) { inputTextAnswer=text }
 
     // ── Trạng thái Sổ lỗi (Mistake Book Review) ──
-    var activeMistakeIndex by mutableStateOf(0)                 // Chỉ số câu sai đang xem
-        private set
-    var selectedMistakeOptionIdx by mutableStateOf<Int?>(null)  // Đáp án đã chọn trong sổ lỗi
-        private set
-    var isMistakeAnswerChecked by mutableStateOf(false)         // Đã kiểm tra chưa?
-        private set
-    var isMistakeCorrect by mutableStateOf(false)               // Trả lời lại đúng không?
-        private set
+    var activeMistakeIndex: Int
+        get()=reviewModel.activeMistakeIndex
+        private set(value){reviewModel.activeMistakeIndex=value}
+    var selectedMistakeOptionIdx: Int?
+        get()=reviewModel.selectedMistakeOptionIdx
+        private set(value){reviewModel.selectedMistakeOptionIdx=value}
+    var isMistakeAnswerChecked: Boolean
+        get()=reviewModel.isMistakeAnswerChecked
+        private set(value){reviewModel.isMistakeAnswerChecked=value}
+    var isMistakeCorrect: Boolean
+        get()=reviewModel.isMistakeCorrect
+        private set(value){reviewModel.isMistakeCorrect=value}
 
     // ── Trạng thái Cửa hàng ──
     /** Thông báo nổi (Snackbar-like) hiển thị kết quả mua hàng */
-    var shopMessage by mutableStateOf<String?>(null)
-        private set
+    var shopMessage:String?
+        get()=shopModel.message
+        private set(value){shopModel.message=value}
 
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║            CÀI ĐẶT ỨNG DỤNG (SharedPreferences)                      ║
@@ -794,8 +509,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ║  Lưu trạng thái Dark Mode và Sound Enable vào SharedPreferences      ║
     // ║  để duy trì cài đặt giữa các lần mở app.                             ║
     // ╚══════════════════════════════════════════════════════════════════════╝
-    private val prefs = userProgressRepo.getPrefs()
-    
+
     /** Chế độ giao diện tối - đọc từ SharedPreferences khi khởi tạo */
     var isDarkMode by mutableStateOf(userProgressRepo.isDarkMode())
         private set
@@ -823,97 +537,78 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         SoundPlayer.isSoundEnabled = isSoundEnabled
-        com.example.data.api.ApiClient.setBaseUrl(application, customServerUrl)
+        toolsRepository.setServer(customServerUrl)
 
-        // Tự động khởi tạo phiên đăng nhập hoặc nạp tài khoản khách nếu chưa có
-        viewModelScope.launch {
-            if (!authRepo.isUserLoggedIn()) {
-                authRepo.signInAnonymously { success, _ ->
-                    if (success) {
-                        Log.d("AppViewModel", "Anonymous Guest initialized: ${authRepo.getCurrentUserId()}")
-                        // Khách hoạt động độc lập trên máy, không gọi syncWithCloud
-                    }
-                }
-            } else if (!authRepo.isGuestUser()) {
-                // Tài khoản chính thức: tự động đồng bộ khi khởi động
-                syncWithCloud()
-            }
-        }
-
-        // Tự động lắng nghe kết nối Internet và kích hoạt đồng bộ 2 chiều (Silent Auto-Sync)
-        val networkObserver = com.example.utils.NetworkConnectivityObserver(application)
-        viewModelScope.launch {
-            networkObserver.observe().collect { isOnline ->
-                if (isOnline && !authRepo.isGuestUser() && authRepo.isUserLoggedIn()) {
-                    Log.d("AppViewModel", "Phát hiện Internet kết nối trở lại. Tự động kích hoạt đồng bộ 2 chiều...")
+        if(enableBackgroundWork) {
+            viewModelScope.launch {
+                if (!authRepo.isUserLoggedIn()) authRepo.signInAnonymously { _, _ -> }
+                if (authRepo.isGuestUser()) restoreGuestData() else {
+                    resetLocalUserData()
                     syncWithCloud()
                 }
-            }
-        }
-
-        viewModelScope.launch {
-            val existing = userProgressRepo.getUserProgressDirect()
-            if (existing == null) {
-                if (guestDataManager.hasGuestSnapshot()) {
-                    restoreGuestData()
-                } else {
-                    userProgressRepo.saveUserProgress(UserProgress(
-                        xp = 0,
-                        gems = 100,
-                        hearts = 10,
-                        streak = 0,
-                        lastActiveDate = ""
-                    ), authRepo.getCurrentUserId())
-                }
-            } else {
-                userProgressRepo.checkAndRecoverHearts(existing)
-                userProgressRepo.updateStreakIfNeeded(existing)
-            }
-        }
-
-        viewModelScope.launch {
-            while (true) {
-                delay(15000)
                 userProgressRepo.getUserProgressDirect()?.let {
                     userProgressRepo.checkAndRecoverHearts(it)
+                    userProgressRepo.getUserProgressDirect()?.let { fresh -> userProgressRepo.updateStreakIfNeeded(fresh) }
                 }
             }
-        }
 
-        NotificationHelper.createNotificationChannel(application)
-        // Lắng nghe thay đổi tài khoản để tự động nạp đúng bảng nhiệm vụ của tài khoản đó
-        viewModelScope.launch {
-            authRepo.currentUserFlow.collect { user ->
-                loadDailyQuests()
-            }
-        }
-
-        // Khởi tạo giáo trình và lắng nghe thay đổi ngôn ngữ học
-        refreshCurriculum()
-        viewModelScope.launch {
-            userProgress.collect { progress ->
-                if (progress != null) {
-                    refreshCurriculum(progress.currentLanguage)
-                }
-            }
-        }
-
-        // TỰ ĐỘNG KIỂM TRA VÀ CẬP NHẬT GIÁO TRÌNH OTA TỪ CLOUD
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            kotlinx.coroutines.delay(1000)
-            val lang = userProgress.value?.currentLanguage ?: "Python"
-            try {
-                val result = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, lang)
-                if (result.hasUpdate) {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        refreshCurriculum(lang)
-                        android.util.Log.d("AppViewModel", "Tự động cập nhật OTA giáo trình $lang thành công!")
+            // Tự động lắng nghe kết nối Internet và kích hoạt đồng bộ 2 chiều (Silent Auto-Sync)
+            val networkObserver = com.example.utils.NetworkConnectivityObserver(application)
+            viewModelScope.launch {
+                networkObserver.observe().collect { isOnline ->
+                    if (isOnline && !authRepo.isGuestUser() && authRepo.isUserLoggedIn()) {
+                        Log.d("AppViewModel", "Phát hiện Internet kết nối trở lại. Tự động kích hoạt đồng bộ 2 chiều...")
+                        syncWithCloud()
                     }
                 }
-            } catch (e: Exception) {
-                android.util.Log.w("AppViewModel", "Kiểm tra OTA nền thất bại: ${e.message}")
             }
-        }
+
+            viewModelScope.launch {
+                while (true) {
+                    delay(15000)
+                    userProgressRepo.getUserProgressDirect()?.let {
+                        userProgressRepo.checkAndRecoverHearts(it)
+                    }
+                }
+            }
+
+            NotificationHelper.createNotificationChannel(application)
+            // Lắng nghe thay đổi tài khoản để tự động nạp đúng bảng nhiệm vụ của tài khoản đó
+            viewModelScope.launch {
+                authRepo.currentUserFlow.collect { user ->
+                    loadDailyQuests()
+                    reviewModel.reset()
+                    learningTools.clearAiExplanation()
+                    learningTools.clearCodeRunOutput()
+                }
+            }
+
+            // Khởi tạo giáo trình và lắng nghe thay đổi ngôn ngữ học
+            refreshCurriculum()
+            viewModelScope.launch {
+                userProgress.map { it?.currentLanguage }.distinctUntilChanged().collect { language ->
+                    if (language != null) refreshCurriculum(language)
+                }
+            }
+
+            // TỰ ĐỘNG KIỂM TRA VÀ CẬP NHẬT GIÁO TRÌNH OTA TỪ CLOUD
+            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                kotlinx.coroutines.delay(1000)
+                val lang = userProgress.value?.currentLanguage ?: "Python"
+                try {
+                    val result = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, lang)
+                    if (result.hasUpdate) {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            refreshCurriculum(lang)
+                            android.util.Log.d("AppViewModel", "Tự động cập nhật OTA giáo trình $lang thành công!")
+                        }
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.w("AppViewModel", "Kiểm tra OTA nền thất bại: ${e.message}")
+                }
+            }
+                }
+        if(!enableBackgroundWork)refreshCurriculum()
     }
 
     /** Xóa sạch cache cục bộ và nạp mới giáo trình từ server */
@@ -968,7 +663,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         SoundPlayer.playClick()
         viewModelScope.launch {
             val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-            userProgressRepo.saveUserProgress(progress.copy(currentLanguage = language), authRepo.getCurrentUserId())
+            progressSyncRepo.record("language",org.json.JSONObject().put("language",language)) { it.copy(currentLanguage=language) }
             // Tự động kiểm tra OTA cho ngôn ngữ vừa chuyển
             launch(kotlinx.coroutines.Dispatchers.IO) {
                 try {
@@ -1008,285 +703,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      *    - Câu trắc nghiệm → shuffle options + cập nhật correctAnswerIdx.
      * 3. Reset toàn bộ state quiz → chuyển sang LESSON screen.
      */
-    fun startLesson(chapter: Chapter, lesson: Lesson) {
-        // Kiểm tra còn mạng không
-        val currentProgress = userProgress.value ?: UserProgress()
-        if (currentProgress.hearts <= 0) {
-            SoundPlayer.playIncorrect()
-            shopMessage = "Bạn đã hết mạng sống! Vào Cửa hàng để hồi phục ngay! ❤️"
-            navigateTo(AppScreen.SHOP)
-            return
-        }
-
-        // Xáo trộn thứ tự câu hỏi + đáp án
-        val shuffledQuestions = lesson.questions.shuffled().map { q ->
-            if (q.isTextInput()) {
-                q // Câu điền text → giữ nguyên
-            } else {
-                // Câu trắc nghiệm → shuffle options
-                val correctOptionStr = q.options.getOrNull(q.correctAnswerIdx) ?: ""
-                val shuffledOptions = q.options.shuffled()
-                val newCorrectIdx = shuffledOptions.indexOf(correctOptionStr)
-                q.copy(
-                    options = shuffledOptions,
-                    correctAnswerIdx = if (newCorrectIdx >= 0) newCorrectIdx else q.correctAnswerIdx
-                )
-            }
-        }
-        val shuffledLesson = lesson.copy(questions = shuffledQuestions)
-
-        // Reset toàn bộ trạng thái quiz
-        SoundPlayer.playClick()
-        activeChapter = chapter
-        activeLesson = shuffledLesson
-        currentQuestionIdx = 0
-        selectedOptionIdx = null
-        inputTextAnswer = ""
-        isAnswerChecked = false
-        isCorrectAnswer = false
-        showLessonFinishedScreen = false
-        lessonXPEarned = 0
-        lessonGemsEarned = 0
-        lessonCorrectCount = 0
-        lessonStartTimeMillis = System.currentTimeMillis() // Bắt đầu đồng hồ đo thời gian
-        currentScreen = AppScreen.LESSON
-    }
-
-    /** Chọn đáp án trắc nghiệm (chỉ cho phép khi chưa bấm kiểm tra) */
-    fun selectLessonOption(idx: Int) {
-        if (!isAnswerChecked) {
-            SoundPlayer.playClick()
-            selectedOptionIdx = idx
-        }
-    }
-
-    /**
-     * Kiểm tra đáp án của câu hỏi hiện tại.
-     *
-     * Logic xử lý:
-     * - Câu hỏi điền text → so sánh chuỗi (trim + ignoreCase).
-     * - Câu trắc nghiệm → so sánh index đã chọn với correctAnswerIdx.
-     *
-     * Nếu ĐÚNG: Phát âm thanh + đếm correctCount + cập nhật quest.
-     * Nếu SAI:
-     *   1. Tự động lưu câu hỏi vào Sổ lỗi (MistakeEntity) để ôn tập sau.
-     *   2. Trừ 1 mạng sống (hearts).
-     *   3. Nếu đây là lần đầu mất mạng từ 10/10 → bắt đầu đồng hồ hồi mạng.
-     */
-    fun checkAnswer() {
-        val lesson = activeLesson ?: return
-        val currentQuestion = lesson.questions.getOrNull(currentQuestionIdx) ?: return
-        
-        isAnswerChecked = true
-        
-        // Xác định đúng/sai tùy theo loại câu hỏi
-        if (currentQuestion.isTextInput()) {
-            val correctAns = currentQuestion.getCorrectTextAnswer().trim()
-            val userText = inputTextAnswer.trim()
-            val cleanUser = userText.replace("\\s+".toRegex(), "")
-            val cleanCorrect = correctAns.replace("\\s+".toRegex(), "")
-            isCorrectAnswer = userText.equals(correctAns, ignoreCase = true) || 
-                              (cleanCorrect.isNotBlank() && cleanUser.contains(cleanCorrect, ignoreCase = true))
-        } else {
-            val selectedIdx = selectedOptionIdx ?: return
-            isCorrectAnswer = (selectedIdx == currentQuestion.correctAnswerIdx)
-        }
-
-        if (isCorrectAnswer) {
-            SoundPlayer.playCorrect()
-            lessonCorrectCount++
-            updateQuestProgress(2, 1) // Cập nhật quest "Học giả" (id=2): +1 câu đúng
-        } else {
-            SoundPlayer.playIncorrect()
-
-            // [Hành động 1] Tự động ghi câu sai vào Sổ lỗi (Room DB & PostgreSQL Cloud)
-            viewModelScope.launch {
-                val optionsString = currentQuestion.options.joinToString("||") // Serialize options
-                val mistake = MistakeEntity(
-                    questionId = currentQuestion.id,
-                    chapterId = activeChapter?.id ?: "unknown",
-                    lessonId = lesson.id,
-                    lessonTitle = lesson.title,
-                    questionText = currentQuestion.questionText,
-                    codeSnippet = currentQuestion.codeSnippet,
-                    optionsJson = optionsString,
-                    correctAnswerIdx = currentQuestion.correctAnswerIdx,
-                    explanation = currentQuestion.explanation
-                )
-                mistakeRepo.insertMistake(mistake, authRepo.getCurrentUserId())
-
-                // Đồng bộ lên Node.js Server
-                try {
-                    val service = com.example.data.api.ApiClient.getService(getApplication())
-                    val wrongAns = if (currentQuestion.isTextInput()) inputTextAnswer else currentQuestion.options.getOrNull(selectedOptionIdx ?: -1) ?: ""
-                    service.addMistake(com.example.data.api.AddMistakeRequest(currentQuestion.id, wrongAns))
-                } catch (e: Exception) {
-                    // Offline mode
-                }
-            }
-
-            // [Hành động 2] Trừ 1 mạng sống
-            viewModelScope.launch {
-                val currentProgress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-                val currentHearts = currentProgress.hearts
-                val newHearts = maxOf(0, currentHearts - 1) // Không cho xuống dưới 0
-                
-                // Nếu lần đầu mất mạng từ 10/10 → khởi động đồng hồ hồi mạng
-                val lastLostTick = if (currentHearts == 10 && newHearts < 10) {
-                    System.currentTimeMillis() // Bắt đầu đếm thời gian hồi mạng
-                } else {
-                    currentProgress.lastHeartLostTimeMillis // Giữ nguyên mốc cũ
-                }
-
-                userProgressRepo.saveUserProgress(currentProgress.copy(
-                    hearts = newHearts,
-                    lastHeartLostTimeMillis = lastLostTick
-                ), authRepo.getCurrentUserId())
-            }
-        }
-    }
-
-    /**
-     * Chuyển sang câu hỏi tiếp theo hoặc kết thúc bài học.
-     *
-     * Nếu chưa hết câu: Reset state → hiển thị câu tiếp theo.
-     * Nếu đã hết câu (câu cuối cùng):
-     *   1. Tính tổng thời gian làm bài.
-     *   2. Tính XP dựa trên hiệu suất:
-     *      - Lần đầu:    5 XP/câu đúng + 10 XP bonus nếu perfect.
-     *      - Luyện lại:   2 XP/câu đúng + 4 XP bonus nếu perfect.
-     *   3. Cập nhật Streak (chuỗi ngày học liên tiếp).
-     *   4. Lưu tiến độ bài học vào DB (điểm best score, trạng thái completed).
-     *   5. Cập nhật quest "Chăm chỉ" (id=1): +1 bài hoàn thành.
-     */
-    fun nextQuestion() {
-        SoundPlayer.playClick()
-        val lesson = activeLesson ?: return
-
-        if (currentQuestionIdx < lesson.questions.size - 1) {
-            // ── Chưa hết câu → chuyển sang câu tiếp ──
-            currentQuestionIdx++
-            selectedOptionIdx = null
-            inputTextAnswer = ""
-            isAnswerChecked = false
-            isCorrectAnswer = false
-            clearCodeRunOutput()
-        } else {
-            // ══════════════════════════════════════════
-            // ĐÃ HOÀN THÀNH BÀI HỌC (câu cuối cùng)
-            // ══════════════════════════════════════════
-
-            // [1] Tính tổng thời gian làm bài
-            lessonTotalTimeSec = ((System.currentTimeMillis() - lessonStartTimeMillis) / 1000).toInt()
-            
-            // [2] Tính XP thưởng dựa trên hiệu suất và lịch sử
-            val hasCompletedBefore = lessonProgressList.value.any { it.lessonId == lesson.id && it.completed }
-            val isPerfect = lessonCorrectCount == lesson.questions.size && lesson.questions.isNotEmpty()
-            
-            if (hasCompletedBefore) {
-                // Luyện lại: 2 XP/câu đúng + 4 XP bonus nếu hoàn hảo; thưởng 2 Gems
-                lessonXPEarned = lessonCorrectCount * 2 + (if (isPerfect) 4 else 0)
-                lessonGemsEarned = 2
-            } else {
-                // Lần đầu: 5 XP/câu đúng + 10 XP bonus nếu hoàn hảo; thưởng 5 Gems (+5 nếu perfect)
-                lessonXPEarned = lessonCorrectCount * 5 + (if (isPerfect) 10 else 0)
-                lessonGemsEarned = if (isPerfect) 10 else 5
-            }
-            
-            // [3] Cập nhật Streak + XP + Gems + Lesson Progress trong DB
-            viewModelScope.launch {
-                val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-                
-                // Hiệu ứng 2X XP Booster nếu vẫn còn hạn
-                val now = System.currentTimeMillis()
-                if (progress.doubleXpEndTimeMillis > now) {
-                    lessonXPEarned *= 2
-                }
-
-                // ── Logic cập nhật Streak ──
-                // Streak chỉ được cập nhật KHI HOÀN THÀNH bài học (không phải khi mở app)
-                val today = getTodayDate()
-                var newStreak = progress.streak
-                var newStreakFreeze = progress.streakFreezeCount
-                
-                if (progress.lastActiveDate != today) {
-                    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                    if (progress.lastActiveDate.isNotEmpty()) {
-                        try {
-                            val d1 = sdf.parse(progress.lastActiveDate)
-                            val d2 = sdf.parse(today)
-                            if (d1 != null && d2 != null) {
-                                val diffDays = (d2.time - d1.time) / (24 * 60 * 60 * 1000)
-                                
-                                if (diffDays == 1L) {
-                                    newStreak += 1   // Học liên tiếp ngày hôm qua → nối chuỗi
-                                } else if (diffDays > 1L) {
-                                    if (progress.streakFreezeCount > 0 && diffDays == 2L) {
-                                        // Bỏ lỡ đúng 1 ngày hôm qua nhưng có Streak Freeze -> Tiêu thụ 1 lượt và nối chuỗi!
-                                        newStreak += 1
-                                        newStreakFreeze = progress.streakFreezeCount - 1
-                                    } else {
-                                        newStreak = 1     // Bỏ lỡ ≥ 2 ngày → bắt đầu chuỗi mới
-                                    }
-                                } else if (diffDays == 0L && newStreak == 0) {
-                                    newStreak = 1     // Cùng ngày + streak = 0 → khởi tạo chuỗi
-                                }
-                            }
-                        } catch (e: Exception) {
-                            newStreak = 1
-                        }
-                    } else {
-                        newStreak = 1 // Chưa từng học → bắt đầu chuỗi đầu tiên
-                    }
-                }
-
-                // Cập nhật XP, Gems, Streak, ngày hoạt động cuối
-                userProgressRepo.saveUserProgress(progress.copy(
-                    xp = progress.xp + lessonXPEarned,
-                    gems = progress.gems + lessonGemsEarned,
-                    streak = newStreak,
-                    streakFreezeCount = newStreakFreeze,
-                    lastActiveDate = today
-                ), authRepo.getCurrentUserId())
-
-                // Tính điểm phần trăm và lưu Best Score
-                val currentScore = ((lessonCorrectCount.toFloat() / lesson.questions.size.toFloat()) * 100).toInt()
-                val oldScore = lessonProgressList.value.find { it.lessonId == lesson.id }?.lastScorePercent ?: 0
-                val bestScore = kotlin.math.max(oldScore, currentScore) // Giữ điểm cao nhất
-
-                // Lưu trạng thái "Đã hoàn thành" vào DB local và đồng bộ Cloud
-                lessonRepo.saveLessonProgress(LessonProgress(
-                    lessonId = lesson.id,
-                    completed = true,
-                    lastScorePercent = bestScore,
-                    unlockTime = System.currentTimeMillis()
-                ), authRepo.getCurrentUserId())
-
-                // Đồng bộ lên Node.js Server (PostgreSQL Supabase)
-                try {
-                    val service = com.example.data.api.ApiClient.getService(getApplication())
-                    service.submitLessonProgress(
-                        com.example.data.api.LessonProgressRequest(
-                            lessonId = lesson.id,
-                            score = bestScore,
-                            xpGained = lessonXPEarned
-                        )
-                    )
-                } catch (e: Exception) {
-                    // Offline mode: dữ liệu đã được bảo đảm an toàn ở Room local
-                }
-                backupCurrentGuestSnapshot()
-            }
-
-            // [4] Cập nhật quest "Chăm chỉ" (id=1): hoàn thành +1 bài
-            updateQuestProgress(1, 1)
-            // Cập nhật quest "Thợ săn kho báu" (id=4): nếu đạt 100% điểm hoàn hảo
-            if (isPerfect) {
-                updateQuestProgress(4, 1)
-            }
-            showLessonFinishedScreen = true
-        }
-    }
+    fun startLesson(chapter: Chapter, lesson: Lesson) = lessonModel.startLesson(chapter,lesson)
+    fun selectLessonOption(idx: Int) = lessonModel.selectLessonOption(idx)
+    fun checkAnswer() = lessonModel.checkAnswer()
+    fun nextQuestion() = lessonModel.nextQuestion()
 
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║         VÒNG LẶP ÔN TẬP SỔ LỖI (Mistake Book Review Loop)        ║
@@ -1296,104 +716,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     /** Chọn đáp án trong Sổ lỗi (chỉ cho phép khi chưa kiểm tra) */
-    fun selectMistakeOption(idx: Int) {
-        if (!isMistakeAnswerChecked) {
-            SoundPlayer.playClick()
-            selectedMistakeOptionIdx = idx
-        }
-    }
-
-    /**
-     * Kiểm tra đáp án ôn tập trong Sổ lỗi.
-     *
-     * Nếu ĐÚNG: +2 XP + cập nhật quest "Thợ sửa ống nước" (id=3).
-     *           Chưa xóa khỏi DB ngay → chờ nextMistakePage() để xóa.
-     *           (Giữ UI ổn định, tránh list co lại đột ngột)
-     *
-     * Nếu SAI: Trừ 1 mạng (nhưng BẢO VỆ mạng cuối cùng - không cho xuống 0).
-     *          Quy tắc nhẹ nhàng hơn so với LessonScreen.
-     */
-    fun checkMistakeAnswer(mistake: MistakeEntity) {
-        isMistakeAnswerChecked = true
-        
-        if (mistake.isTextInput()) {
-            val correctAns = mistake.getCorrectTextAnswer()
-            isMistakeCorrect = (inputTextAnswer.trim().equals(correctAns.trim(), ignoreCase = true))
-        } else {
-            val selectedIdx = selectedMistakeOptionIdx ?: return
-            isMistakeCorrect = (selectedIdx == mistake.correctAnswerIdx)
-        }
-
-        if (isMistakeCorrect) {
-            SoundPlayer.playCorrect()
-            updateQuestProgress(3, 1) // Cập nhật quest "Thợ sửa ống nước" (id=3)
-            // Cộng 2 XP thưởng cho việc sửa lỗi thành công
-            viewModelScope.launch {
-                val currentProgress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-                userProgressRepo.saveUserProgress(currentProgress.copy(
-                    xp = currentProgress.xp + 2
-                ), authRepo.getCurrentUserId())
-            }
-        } else {
-            SoundPlayer.playIncorrect()
-            // Quy tắc trừ mạng nhẹ nhàng: chỉ trừ khi hearts > 1 (bảo vệ mạng cuối)
-            viewModelScope.launch {
-                val currentProgress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-                if (currentProgress.hearts > 1) {
-                    val lastLost = if (currentProgress.hearts == 10) System.currentTimeMillis() else currentProgress.lastHeartLostTimeMillis
-                    userProgressRepo.saveUserProgress(currentProgress.copy(
-                        hearts = currentProgress.hearts - 1,
-                        lastHeartLostTimeMillis = lastLost
-                    ), authRepo.getCurrentUserId())
-                }
-            }
-        }
-    }
-
-    /**
-     * Chuyển sang câu sai tiếp theo trong Sổ lỗi.
-     *
-     * Xử lý 2 trường hợp:
-     * 1. Trả lời ĐÚNG ở bước trước:
-     *    → Xóa câu hỏi khỏi DB (Flow tự co lại danh sách).
-     *    → Giữ nguyên index (vì phần tử tại index đó đã bị thay thế bởi phần tử tiếp).
-     *    → Nếu index vượt quá size mới → quay về đầu (index = 0).
-     *
-     * 2. Trả lời SAI hoặc bỏ qua:
-     *    → Danh sách giữ nguyên kích thước → tăng index lên 1.
-     *    → Nếu đã ở cuối → quay về đầu (vòng lặp circular).
-     */
-    fun nextMistakePage(currentMistake: MistakeEntity?, listSize: Int) {
-        SoundPlayer.playClick()
-        
-        if (isMistakeAnswerChecked && isMistakeCorrect && currentMistake != null) {
-            // Trả lời đúng → xóa câu hỏi khỏi sổ lỗi
-            viewModelScope.launch {
-                mistakeRepo.deleteMistake(currentMistake.questionId, authRepo.getCurrentUserId())
-            }
-            // Mảng tự co lại → không tăng index
-            if (listSize > 1) {
-                if (activeMistakeIndex >= listSize - 1) {
-                    activeMistakeIndex = 0 // Quay về đầu nếu đang ở cuối
-                }
-            } else {
-                activeMistakeIndex = 0
-            }
-        } else {
-            // Trả lời sai → giữ câu, tăng index sang câu tiếp
-            if (listSize > 0) {
-                activeMistakeIndex = if (activeMistakeIndex >= listSize - 1) 0 else activeMistakeIndex + 1
-            } else {
-                activeMistakeIndex = 0
-            }
-        }
-        
-        // Reset trạng thái cho câu tiếp theo
-        selectedMistakeOptionIdx = null
-        inputTextAnswer = ""
-        isMistakeAnswerChecked = false
-        isMistakeCorrect = false
-    }
+    fun selectMistakeOption(idx:Int)=reviewModel.selectOption(idx)
+    fun checkMistakeAnswer(mistake:MistakeEntity)=reviewModel.check(mistake)
+    fun nextMistakePage(currentMistake:MistakeEntity?,listSize:Int)=reviewModel.next(currentMistake,listSize)
 
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║                HỆ THỐNG CỬA HÀNG (Shop System)                       ║
@@ -1408,144 +733,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Mua +1 mạng sống với giá 15 Kim Cương (Gems 💎) */
-    fun buyOneHeart() {
-        viewModelScope.launch {
-            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-            if (progress.gems < 15) {
-                SoundPlayer.playIncorrect()
-                shopMessage = "Bạn không có đủ Kim Cương! Hoàn thành bài học để nhận thêm 💎 nhé!"
-            } else if (progress.hearts >= 10) {
-                SoundPlayer.playIncorrect()
-                shopMessage = "Bạn đã đạt tối đa 10 mạng sống rồi! Không cần mua thêm."
-            } else {
-                SoundPlayer.playCorrect()
-                val nextHearts = progress.hearts + 1
-                val nextLastLostTime = if (nextHearts >= 10) 0L else progress.lastHeartLostTimeMillis
-                val updated = progress.copy(
-                    gems = progress.gems - 15,
-                    hearts = nextHearts,
-                    lastHeartLostTimeMillis = nextLastLostTime
-                )
-                userProgressRepo.saveUserProgress(updated, authRepo.getCurrentUserId())
-                backupCurrentGuestSnapshot()
-                shopMessage = "Đã mua thành công +1 Mạng Sống! ❤️ (-15 💎)"
-            }
-        }
-    }
+    fun buyOneHeart() = purchase("heart")
+    fun refillAllHearts() = purchase("refill")
+    fun openLuckyChest() = purchase("chest")
+    fun buyStreakFreeze() = purchase("freeze")
+    fun buyDoubleXpBooster() = purchase("booster")
 
-    /** Nạp đầy mạng sống (10/10) với giá 100 Kim Cương (Gems 💎) */
-    fun refillAllHearts() {
-        viewModelScope.launch {
-            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-            if (progress.gems < 100) {
-                SoundPlayer.playIncorrect()
-                shopMessage = "Bạn không đủ 100 Kim Cương 💎 để hồi phục toàn bộ!"
-            } else if (progress.hearts >= 10) {
-                SoundPlayer.playIncorrect()
-                shopMessage = "Mạng sống của bạn đã đầy sẵn (10/10)!"
-            } else {
-                SoundPlayer.playCorrect()
-                val updated = progress.copy(
-                    gems = progress.gems - 100,
-                    hearts = 10,
-                    lastHeartLostTimeMillis = 0L // Đầy mạng → ngừng đồng hồ hồi
-                )
-                userProgressRepo.saveUserProgress(updated, authRepo.getCurrentUserId())
-                backupCurrentGuestSnapshot()
-                shopMessage = "Đã hồi phục tối đa 10 Mạng Sống! Học tẹt ga thôi! 🎉 (-100 💎)"
-            }
-        }
-    }
-
-    /**
-     * Mở Rương May Mắn với giá 30 Kim Cương (Gems 💎).
-     *
-     * Cơ chế random 3 cửa trúng thưởng:
-     * - 40% trúng XP: Random từ +15 đến +60 XP
-     * - 35% trúng Gems: Random từ +20 đến +50 Kim Cương 💎 (hoàn vốn & sinh lời!)
-     * - 25% trúng Hearts: Random từ +1 đến +3 mạng sống
-     */
-    fun openLuckyChest() {
-        viewModelScope.launch {
-            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-            if (progress.gems < 30) {
-                SoundPlayer.playIncorrect()
-                shopMessage = "Không có đủ 30 Kim Cương 💎 để mở Rương May Mắn!"
-            } else {
-                SoundPlayer.playCorrect()
-                var updatedProgress = progress.copy(gems = progress.gems - 30) // Trừ phí 30 Gems
-                val roll = Random.nextInt(100)
-                
-                if (roll < 40) {
-                    val bonusXP = Random.nextInt(15, 60) // Random 15-59 XP
-                    updatedProgress = updatedProgress.copy(xp = updatedProgress.xp + bonusXP)
-                    shopMessage = "🎁 Mở rương trúng lớn: +$bonusXP XP! ✨"
-                } else if (roll < 75) {
-                    val bonusGems = Random.nextInt(20, 50) // Random 20-49 Gems
-                    updatedProgress = updatedProgress.copy(gems = updatedProgress.gems + bonusGems)
-                    shopMessage = "💎 Mở rương phát tài: +$bonusGems Kim Cương!"
-                } else {
-                    val bonusHearts = Random.nextInt(1, 4) // Random 1-3 hearts
-                    val candidateHearts = updatedProgress.hearts + bonusHearts
-                    val nextHearts = minOf(10, candidateHearts) // Giới hạn 10
-                    val nextLastLostTime = if (nextHearts >= 10) 0L else updatedProgress.lastHeartLostTimeMillis
-                    updatedProgress = updatedProgress.copy(
-                        hearts = nextHearts,
-                        lastHeartLostTimeMillis = nextLastLostTime
-                    )
-                    shopMessage = "❤️ Mở rương nhận thêm: +$bonusHearts Mạng sống!"
-                }
-                userProgressRepo.saveUserProgress(updatedProgress, authRepo.getCurrentUserId())
-                backupCurrentGuestSnapshot()
-            }
-        }
-    }
-
-    /** Mua Đóng Băng Chuỗi Ngày (Streak Freeze) với giá 50 Kim Cương 💎 (tối đa dự trữ 2 lượt) */
-    fun buyStreakFreeze() {
-        viewModelScope.launch {
-            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-            if (progress.gems < 50) {
-                SoundPlayer.playIncorrect()
-                shopMessage = "Bạn không đủ 50 Kim Cương 💎 để mua Đóng Băng Chuỗi Ngày!"
-            } else if (progress.streakFreezeCount >= 2) {
-                SoundPlayer.playIncorrect()
-                shopMessage = "Túi đồ của bạn đã có tối đa 2 lượt Đóng Băng Chuỗi Ngày! Hãy sử dụng trước khi mua thêm."
-            } else {
-                SoundPlayer.playCorrect()
-                val updated = progress.copy(
-                    gems = progress.gems - 50,
-                    streakFreezeCount = progress.streakFreezeCount + 1
-                )
-                userProgressRepo.saveUserProgress(updated, authRepo.getCurrentUserId())
-                backupCurrentGuestSnapshot()
-                shopMessage = "Đã trang bị ❄️ Đóng Băng Chuỗi Ngày! Bạn được bảo vệ nếu lỡ quên học 1 ngày."
-            }
-        }
-    }
-
-    /** Mua Nhân Đôi Kinh Nghiệm (2X XP Booster 15 Phút) với giá 45 Kim Cương 💎 */
-    fun buyDoubleXpBooster() {
-        viewModelScope.launch {
-            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-            if (progress.gems < 45) {
-                SoundPlayer.playIncorrect()
-                shopMessage = "Bạn không đủ 45 Kim Cương 💎 để kích hoạt Nhân Đôi XP!"
-            } else {
-                val now = System.currentTimeMillis()
-                val currentEnd = if (progress.doubleXpEndTimeMillis > now) progress.doubleXpEndTimeMillis else now
-                val newEnd = currentEnd + (15 * 60 * 1000L) // +15 phút
-                SoundPlayer.playCorrect()
-                val updated = progress.copy(
-                    gems = progress.gems - 45,
-                    doubleXpEndTimeMillis = newEnd
-                )
-                userProgressRepo.saveUserProgress(updated, authRepo.getCurrentUserId())
-                backupCurrentGuestSnapshot()
-                shopMessage = "⚡ Đã kích hoạt 2X XP Booster trong 15 phút! Hoàn thành bài học để nhân đôi kinh nghiệm!"
-            }
-        }
-    }
+    private fun purchase(product:String) = shopModel.purchase(product)
 
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║           HỆ THỐNG NHIỆM VỤ HÀNG NGÀY (Daily Quests)              ║
@@ -1559,140 +753,28 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ║    4 = "Thợ săn kho báu"  → Đạt điểm 100% bài học (Thưởng Gems)   ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
-    private fun getQuestUserPrefix(): String {
-        return authRepo.getCurrentUserId() ?: "guest_local"
+    fun loadDailyQuests()=questModel.load()
+    private fun updateQuestProgress(id:Int,amount:Int=1)=questModel.update(id,amount)
+
+    fun discardRejectedActions() {
+        val owner=authRepo.getCurrentUserId() ?: return
+        viewModelScope.launch { progressSyncRepo.discardRejected(owner);syncWithCloud() }
     }
 
-    /**
-     * Tải nhiệm vụ hàng ngày từ SharedPreferences theo tài khoản hiện tại.
-     * Nếu ngày mới (khác quest_date) → reset về mặc định.
-     * Nếu cùng ngày → khôi phục tiến độ đã lưu của tài khoản này.
-     */
-    fun loadDailyQuests() {
-        val prefix = getQuestUserPrefix()
-        val today = getTodayDate()
-        val savedDate = prefs.getString("${prefix}_quest_date", "")
-        
-        if (savedDate != today) {
-            // Ngày mới → reset toàn bộ nhiệm vụ cho tài khoản này
-            val defaultQuests = listOf(
-                DailyQuest(1, "Chăm chỉ", "Hoàn thành 2 bài học", 2, 0, false, "HEART", 1),
-                DailyQuest(2, "Học giả", "Trả lời chính xác 10 câu hỏi", 10, 0, false, "XP", 10),
-                DailyQuest(3, "Thợ sửa ống nước", "Sửa thành công 2 lỗi sai", 2, 0, false, "XP", 5),
-                DailyQuest(4, "Thợ săn kho báu", "Đạt điểm 100% một bài học bất kỳ", 1, 0, false, "GEMS", 20)
-            )
-            dailyQuests = defaultQuests
-            saveDailyQuests(defaultQuests, today)
-        } else {
-            // Cùng ngày → khôi phục tiến độ từ SharedPreferences của tài khoản này
-            val q1Prog = prefs.getInt("${prefix}_quest_1_prog", 0)
-            val q1Claimed = prefs.getBoolean("${prefix}_quest_1_claimed", false)
-            val q2Prog = prefs.getInt("${prefix}_quest_2_prog", 0)
-            val q2Claimed = prefs.getBoolean("${prefix}_quest_2_claimed", false)
-            val q3Prog = prefs.getInt("${prefix}_quest_3_prog", 0)
-            val q3Claimed = prefs.getBoolean("${prefix}_quest_3_claimed", false)
-            val q4Prog = prefs.getInt("${prefix}_quest_4_prog", 0)
-            val q4Claimed = prefs.getBoolean("${prefix}_quest_4_claimed", false)
-            
-            dailyQuests = listOf(
-                DailyQuest(1, "Chăm chỉ", "Hoàn thành 2 bài học", 2, q1Prog, q1Claimed, "HEART", 1),
-                DailyQuest(2, "Học giả", "Trả lời chính xác 10 câu hỏi", 10, q2Prog, q2Claimed, "XP", 10),
-                DailyQuest(3, "Thợ sửa ống nước", "Sửa thành công 2 lỗi sai", 2, q3Prog, q3Claimed, "XP", 5),
-                DailyQuest(4, "Thợ săn kho báu", "Đạt điểm 100% một bài học bất kỳ", 1, q4Prog, q4Claimed, "GEMS", 20)
-            )
-        }
-    }
-
-    /** Lưu tiến độ nhiệm vụ vào SharedPreferences của tài khoản hiện tại */
-    private fun saveDailyQuests(quests: List<DailyQuest>, date: String = getTodayDate()) {
-        val prefix = getQuestUserPrefix()
-        prefs.edit().apply {
-            putString("${prefix}_quest_date", date)
-            quests.forEach { q ->
-                putInt("${prefix}_quest_${q.id}_prog", q.progress)
-                putBoolean("${prefix}_quest_${q.id}_claimed", q.isClaimed)
-            }
-            apply()
-        }
-    }
-
-    /**
-     * Cập nhật tiến độ nhiệm vụ (được gọi từ checkAnswer, nextQuestion, checkMistakeAnswer).
-     *
-     * @param questId ID nhiệm vụ cần cập nhật (1, 2, 3, hoặc 4)
-     * @param amount Số lượng tiến độ cần cộng thêm
-     */
-    private fun updateQuestProgress(questId: Int, amount: Int = 1) {
-        var changed = false
-        val newQuests = dailyQuests.map { q ->
-            if (q.id == questId && q.progress < q.target) {
-                changed = true
-                q.copy(progress = minOf(q.progress + amount, q.target)) // Giới hạn tối đa = target
-            } else q
-        }
-        if (changed) {
-            dailyQuests = newQuests
-            saveDailyQuests(newQuests)
-        }
-    }
-
-    /**
-     * Nhận phần thưởng nhiệm vụ khi đã hoàn thành mục tiêu.
-     *
-     * Điều kiện: progress >= target VÀ chưa nhận (isClaimed = false).
-     * Phần thưởng tùy loại: XP, HEART, hoặc GEMS (Kim cương 💎).
-     */
-    fun claimQuestReward(questId: Int) {
-        val q = dailyQuests.find { it.id == questId } ?: return
-        if (q.progress >= q.target && !q.isClaimed) {
-            SoundPlayer.playCorrect()
-
-            // Đánh dấu đã nhận thưởng
-            val newQuests = dailyQuests.map { 
-                if (it.id == questId) it.copy(isClaimed = true) else it 
-            }
-            dailyQuests = newQuests
-            saveDailyQuests(newQuests)
-            
-            // Cộng phần thưởng vào DB
-            viewModelScope.launch {
-                val progress = userProgressRepo.getUserProgressDirect() ?: return@launch
-                when (q.rewardType) {
-                    "XP" -> {
-                        userProgressRepo.saveUserProgress(progress.copy(xp = progress.xp + q.rewardAmount), authRepo.getCurrentUserId())
-                    }
-                    "HEART" -> {
-                        userProgressRepo.saveUserProgress(progress.copy(hearts = minOf(10, progress.hearts + q.rewardAmount)), authRepo.getCurrentUserId())
-                    }
-                    "GEMS" -> {
-                        userProgressRepo.saveUserProgress(progress.copy(gems = progress.gems + q.rewardAmount), authRepo.getCurrentUserId())
-                    }
-                }
-            }
-        }
-    }
+    fun claimQuestReward(questId:Int)=questModel.claim(questId)
 
     /**
      * Trao thưởng Kim Cương (Gems) và XP khi người chơi chiến thắng Trùm Bug Monster.
      * Tự động đồng bộ vào Room DB và sao lưu snapshot cho tài khoản Khách nếu đang dùng Guest Mode.
      */
-    fun awardBossReward(xpEarned: Int, gemsEarned: Int) {
-        viewModelScope.launch {
-            val currentProg = userProgressRepo.getUserProgressDirect() ?: return@launch
-            val updated = currentProg.copy(
-                xp = currentProg.xp + xpEarned,
-                gems = currentProg.gems + gemsEarned
-            )
-            userProgressRepo.saveUserProgress(updated, authRepo.getCurrentUserId())
-
-            // Cập nhật nhiệm vụ hàng ngày kiếm XP nếu có
-            updateQuestProgress(1, xpEarned)
-
-            // Sao lưu nếu là tài khoản Khách
-            if (isGuestUser) {
-                guestDataManager.saveGuestSnapshot(updated, lessonProgressList.value)
-            }
-            android.util.Log.d("AppViewModel", "Đã trao thưởng Boss: +$xpEarned XP, +$gemsEarned Gems. Tổng Gems hiện tại = ${updated.gems}")
+    fun awardBossReward(xpEarned: Int, gemsEarned: Int, bossId: String = "", language: String = "python", commands: org.json.JSONArray = org.json.JSONArray()) {
+        val guest=isGuestUser
+        recordAction("boss",org.json.JSONObject().put("bossId",bossId).put("language",language.lowercase()).put("commands",commands)) { p ->
+            if(guest)p.copy(xp=p.xp+xpEarned,gems=p.gems+gemsEarned) else p
         }
     }
+    override fun onCleared() { learningTools.close(); lessonModel.close(); authModel.close(); shopModel.close(); questModel.close(); reviewModel.close(); leaderboardModel.close(); super.onCleared() }
+
+
+
 }

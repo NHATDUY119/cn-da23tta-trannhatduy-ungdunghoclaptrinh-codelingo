@@ -9,6 +9,11 @@ import retrofit2.http.*
 // MÔ TẢ: Interface định nghĩa toàn bộ HTTP Endpoints kết nối Node.js Backend Server
 // ============================================================================
 interface ApiService {
+    @POST("progress/events")
+    suspend fun submitEvent(@Body request: ProgressEventRequest): Response<ProgressEventResponse>
+    @GET("progress/mistakes")
+    suspend fun getMistakes(): Response<MistakesResponse>
+
 
     // ── 1. AUTHENTICATION ──
 
@@ -39,22 +44,10 @@ interface ApiService {
 
     // ── 4. USER PROGRESS & MISTAKES ──
 
-    @POST("progress/lesson")
-    suspend fun submitLessonProgress(@Body request: LessonProgressRequest): Response<LessonProgressResponse>
-
-    @POST("progress/mistakes")
-    suspend fun addMistake(@Body request: AddMistakeRequest): Response<BaseApiResponse>
-
-    @DELETE("progress/mistakes/{questionId}")
-    suspend fun removeMistake(@Path("questionId") questionId: String): Response<BaseApiResponse>
-
-    @GET("progress/summary")
+                @GET("progress/summary")
     suspend fun getProgressSummary(): Response<ProgressSummaryResponse>
 
-    @POST("progress/state")
-    suspend fun updateUserState(@Body request: UpdateUserStateRequest): Response<BaseApiResponse>
-
-    // ── 5. AI TUTOR & INTERACTIVE COMPILER ──
+        // ── 5. AI TUTOR & INTERACTIVE COMPILER ──
 
     @POST("ai/explain")
     suspend fun explainQuestion(@Body request: AiExplainRequest): Response<AiExplainResponse>

@@ -69,13 +69,15 @@ function getLocalIpAddress() {
 // ╚══════════════════════════════════════════════════════════════════════════╝
 
 // 1. Gắn các Router API Chuyên biệt
-app.use('/api/auth', authRoutes);
+const { rateLimit } = require('./middleware/rateLimit');
+const {verifyToken,requireRole}=require('./middleware/authMiddleware');
+app.use('/api/auth', rateLimit('auth', 20), authRoutes);
 app.use('/api', curriculumRoutes); // Phục vụ /api/courses và /api/curriculum/...
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/admin', adminRoutes);
-app.use('/api/ai', aiRoutes);
-app.use('/api/compile', compilerRoutes);
+app.use('/api/ai', rateLimit('ai', 15), aiRoutes);
+app.use('/api/compile', rateLimit('compile', 20), compilerRoutes);
 
 // 2. Kiểm tra sức khỏe máy chủ & CSDL (Health Check)
 app.get('/api/status', async (req, res) => {
@@ -91,19 +93,19 @@ app.get('/api/status', async (req, res) => {
     database: {
       provider: 'PostgreSQL (Cloud Supabase)',
       connected: dbHealth.success,
-      details: dbHealth.success ? { dbName: dbHealth.database, time: dbHealth.currentTime } : { error: dbHealth.error }
+      details: dbHealth.success ? { time: dbHealth.currentTime } : { error: "Kết nối database chưa khả dụng." }
     }
   });
 });
 
 // 3. Thống kê tổng quan cho Dashboard Web Admin (Đọc thời gian thực từ PostgreSQL)
-app.get('/api/stats', async (req, res) => {
+app.get('/api/stats', verifyToken, requireRole('ADMIN'), async (req, res) => {
   try {
     const usersCount = await query('SELECT count(*) FROM users WHERE is_active = true');
     const coursesCount = await query('SELECT count(*) FROM courses WHERE is_published = true');
     const chaptersCount = await query('SELECT count(*) FROM chapters');
     const lessonsCount = await query('SELECT count(*) FROM lessons');
-    const questionsCount = await query('SELECT count(*) FROM questions');
+    const questionsCount = await query('SELECT count(*) FROM questions WHERE NOT is_archived');
     const completedCount = await query('SELECT count(*) FROM user_lesson_progress WHERE is_completed = true');
 
     // Thống kê chi tiết theo từng ngôn ngữ (Python, C)
@@ -111,24 +113,25 @@ app.get('/api/stats', async (req, res) => {
     const languages = ['python', 'c'];
 
     for (const lang of languages) {
-      const chRes = await query('SELECT count(*) FROM chapters WHERE course_id = $1', [lang]);
+      const chRes = await query('SELECT count(*) FROM chapters WHERE course_id = $1 AND NOT is_archived', [lang]);
+      const version=(await query('SELECT revision FROM courses WHERE id=$1',[lang])).rows[0]?.revision || 1;
       const lRes = await query(
         `SELECT count(l.*) FROM lessons l 
          JOIN chapters ch ON l.chapter_id = ch.id 
-         WHERE ch.course_id = $1`,
+         WHERE ch.course_id = $1 AND NOT ch.is_archived AND NOT l.is_archived`,
         [lang]
       );
       const qRes = await query(
         `SELECT count(q.*) FROM questions q 
          JOIN lessons l ON q.lesson_id = l.id 
          JOIN chapters ch ON l.chapter_id = ch.id 
-         WHERE ch.course_id = $1`,
+         WHERE ch.course_id = $1 AND NOT ch.is_archived AND NOT l.is_archived AND NOT q.is_archived`,
         [lang]
       );
 
       stats[lang] = {
         language: lang === 'c' ? 'C' : 'Python',
-        version: 1,
+        version: Number(version),
         totalChapters: parseInt(chRes.rows[0].count, 10),
         totalLessons: parseInt(lRes.rows[0].count, 10),
         totalQuestions: parseInt(qRes.rows[0].count, 10)
@@ -144,13 +147,20 @@ app.get('/api/stats', async (req, res) => {
     });
   } catch (err) {
     console.error('[Stats Error]:', err);
-    res.status(500).json({ success: false, error: 'Lỗi tải thống kê: ' + err.message });
+    res.status(500).json({ success: false, error: 'Không thể tải thống kê.' });
   }
 });
 
 // Điều hướng mặc định về Web Admin CMS
 app.get('/', (req, res) => {
   res.redirect('/admin');
+});
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  const status = error.statusCode || (error.type === 'entity.parse.failed' ? 400 : 500);
+  console.error('[API]', status, error.code || error.name);
+  res.status(status).json({success:false,error:status < 500 ? error.message : 'Máy chủ chưa thể xử lý yêu cầu. Vui lòng thử lại sau.'});
 });
 
 // ── KHỞI ĐỘNG SERVER (Chỉ khi chạy cục bộ / Không nằm trong môi trường Vercel Serverless) ──

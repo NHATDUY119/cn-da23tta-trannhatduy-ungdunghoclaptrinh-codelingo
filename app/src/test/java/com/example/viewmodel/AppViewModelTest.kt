@@ -10,6 +10,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import androidx.lifecycle.ViewModelStore
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,8 +32,11 @@ class AppViewModelTest {
     @Before
     fun setUp() {
         app = ApplicationProvider.getApplicationContext()
-        viewModel = AppViewModel(app)
+        viewModel = AppViewModel(app,enableBackgroundWork=false)
     }
+
+    @After
+    fun tearDown() { ViewModelStore().apply { put("test",viewModel);clear() } }
 
     @Test
     fun navigateTo_changesCurrentScreen() {

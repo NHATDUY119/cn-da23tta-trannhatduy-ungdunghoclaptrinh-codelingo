@@ -16,12 +16,11 @@ const router = express.Router();
 router.post('/generate-question', verifyToken, requireRole('ADMIN'), async (req, res) => {
   const { language = 'Python', topic, difficulty = 'Trung bình', questionType = 'MULTIPLE_CHOICE' } = req.body;
 
-  if (!topic) {
+  if (typeof topic!=='string' || !topic.trim() || topic.length>2000 || !['Python','C'].includes(language) || !['MULTIPLE_CHOICE','FILL_BLANK'].includes(questionType)) {
     return res.status(400).json({ success: false, error: 'Vui lòng nhập chủ đề cần sinh câu hỏi (Ví dụ: Vòng lặp For, Con trỏ)!' });
   }
 
-  const DEFAULT_GEMINI_KEY = 'AQ.Ab8RN6JY2V2eAISW8iuZmXS18Hkbxj-o4o5DYLU6_XSsY0LOGA';
-  const apiKey = process.env.GEMINI_API_KEY || DEFAULT_GEMINI_KEY;
+  const apiKey = require('../config').geminiKey;
 
   // Prompt kỹ thuật chuyên sâu (System Prompt Engineering)
   const systemPrompt = `
@@ -50,30 +49,10 @@ Lưu ý:
 - Nếu questionType là 'CODE_RUN': testCases phải có ít nhất 1-2 bộ test case hợp lệ.
 `;
 
-  // Nếu chưa cấu hình GEMINI_API_KEY, trả về dữ liệu mẫu thông minh để demo
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    return res.json({
-      success: true,
-      isDemo: true,
-      message: '⚠️ Chưa cấu hình GEMINI_API_KEY trong file .env. Hệ thống đang hiển thị bản mẫu gợi ý AI:',
-      question: {
-        questionText: `[Bản mẫu AI] Trong ngôn ngữ ${language}, đoạn mã sau xử lý chủ đề "${topic}" sẽ in ra kết quả gì?`,
-        codeSnippet: language.toLowerCase() === 'c' 
-          ? `// Ví dụ minh họa chủ đề: ${topic}\n#include <stdio.h>\nint main() {\n    printf("Xin chao CodeLingo\\n");\n    return 0;\n}`
-          : `# Ví dụ minh họa chủ đề: ${topic}\nval = [x * 2 for x in range(3)]\nprint(val)`,
-        questionType: questionType,
-        options: language.toLowerCase() === 'c' 
-          ? ["Xin chao CodeLingo", "Báo lỗi cú pháp", "Không in ra gì", "0"]
-          : ["[0, 2, 4]", "[2, 4, 6]", "[0, 1, 2]", "Báo lỗi cú pháp"],
-        correctAnswerIdx: 0,
-        explanation: `Đây là câu hỏi mẫu cho chủ đề ${topic} (${difficulty}). Khi bạn thêm khóa GEMINI_API_KEY vào server/.env, Gemini sẽ tự động sáng tạo nội dung câu hỏi mới 100% trong vòng 1 giây!`,
-        starterCode: "",
-        testCases: []
-      }
-    });
-  }
+  // Dịch vụ AI chỉ hoạt động khi có cấu hình hợp lệ.
+  if (!apiKey) return res.status(503).json({ success: false, error: 'Chưa cấu hình dịch vụ AI.' });
 
-  // Danh sách các model Flash Lite có hạn mức cao 500 requests/ngày (RPD = 500) và tốc độ ~1.4s
+  // Các model dự phòng khi dịch vụ chưa phản hồi.
   const CANDIDATE_MODELS = [
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
@@ -86,10 +65,10 @@ Lưu ý:
 
   for (const model of CANDIDATE_MODELS) {
     try {
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key':apiKey },
         body: JSON.stringify({
           contents: [
             { role: 'user', parts: [{ text: systemPrompt }] }
@@ -134,6 +113,8 @@ Lưu ý:
   try {
     const cleanJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
     const generatedQuestion = JSON.parse(cleanJson);
+    generatedQuestion.questionType=questionType;
+    require('../services/curriculumService').validateCurriculum([{id:"validation_ch",title:"Kiểm tra",lessons:[{id:"validation_l",title:"Kiểm tra",questions:[{...generatedQuestion,id:"validation_q"}]}]}]);
 
     res.json({
       success: true,
@@ -141,8 +122,8 @@ Lưu ý:
       question: generatedQuestion
     });
   } catch (err) {
-    console.error('[AI Parse Error]:', err, rawText);
-    res.status(500).json({ success: false, error: 'Lỗi xử lý dữ liệu JSON từ AI: ' + err.message });
+    console.error('[AI Parse Error]:', err.message);
+    res.status(500).json({ success: false, error: 'Câu hỏi AI trả về không đúng định dạng.' });
   }
 });
 
@@ -165,18 +146,9 @@ router.post('/explain', async (req, res) => {
     return res.status(400).json({ success: false, error: 'Thiếu thông tin câu hỏi!' });
   }
 
-  const DEFAULT_GEMINI_KEY = 'AQ.Ab8RN6JY2V2eAISW8iuZmXS18Hkbxj-o4o5DYLU6_XSsY0LOGA';
-  const apiKey = process.env.GEMINI_API_KEY || DEFAULT_GEMINI_KEY;
+  const apiKey = require('../config').geminiKey;
 
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    return res.json({
-      success: true,
-      isDemo: true,
-      tutorResponse: followUpQuestion
-        ? `🤖 [Gia sư AI CodeLingo - Phản hồi tiếp nối]\n\nCảm ơn bạn đã hỏi sâu hơn về: **${followUpQuestion}**!\n\n- **Giải đáp:** Trong ${language}, việc nắm vững nguyên lý này giúp bạn viết code sạch và tránh lỗi tiềm ẩn khi triển khai hệ thống thực tế.\n- **Đoạn mã ví dụ cụ thể:**\n\`\`\`${language.toLowerCase()}\n# Ví dụ thực hành liên quan đến ${followUpQuestion}\nval = 15\nprint(f"Ket qua tinh toan: {val}")\n\`\`\`\n\n💡 *Mẹo thực chiến:* Bạn có thể bấm nút **"Chạy thử trong Sân chơi Code"** bên dưới để tự tay thay đổi biến số và chạy thử nghiệm ngay lập tức!`
-        : `🤖 [Gia sư AI CodeLingo]\n\nChào bạn! Đối với câu hỏi về **${language}**:\n- **Khái niệm cốt lõi:** Lệnh hoặc biểu thức trong câu hỏi đang kiểm tra kiến thức nền tảng về cú pháp và luồng điều khiển của ${language}.\n- **Vì sao đáp án đúng là "${correctAnswer || 'lựa chọn chính xác'}":** ${explanation || 'Quy tắc này giúp tối ưu hóa hiệu năng và tránh lỗi thời gian chạy (runtime error).'}\n${userAnswer ? `- **Phân tích lựa chọn của bạn ("${userAnswer}"):** Đây là một lỗi phổ biến của người mới bắt đầu. Bạn hãy chú ý đến phạm vi biến và kiểu dữ liệu nhé!` : ''}\n\n💡 *Mẹo ghi nhớ:* Luôn đọc kỹ thông báo lỗi và kiểm tra thứ tự thực thi của chương trình!`
-    });
-  }
+  if (!apiKey) return res.status(503).json({ success: false, error: 'Chưa cấu hình dịch vụ AI.' });
 
   const prompt = followUpQuestion ? `
 Bạn là một Gia sư lập trình AI thông minh, tận tâm của ứng dụng CodeLingo.
@@ -214,7 +186,7 @@ ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" 
 - Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
 `;
 
-  // Danh sách các model Flash Lite có hạn mức cao 500 requests/ngày (RPD = 500) và tốc độ ~1.4s
+  // Các model dự phòng khi dịch vụ chưa phản hồi.
   const CANDIDATE_MODELS = [
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
@@ -226,10 +198,10 @@ ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" 
 
   for (const model of CANDIDATE_MODELS) {
     try {
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key':apiKey },
         body: JSON.stringify({
           contents: [
             { role: 'user', parts: [{ text: prompt }] }
@@ -267,12 +239,7 @@ ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" 
     });
   }
 
-  // Nếu tất cả các model đều quá tải, fallback nhẹ nhàng
-  res.json({
-    success: true,
-    isDemo: true,
-    tutorResponse: `🤖 [Gia sư AI CodeLingo]\n\n${explanation || 'Đáp án này tuân theo đúng quy tắc cú pháp và cấu trúc ngữ nghĩa của ' + language + '.'}\n\n💡 *Mẹo:* Đối với ngôn ngữ ${language}, hãy luôn nắm chắc cú pháp cơ bản và chạy thử code từng bước để hiểu rõ luồng dữ liệu!`
-  });
+  res.status(503).json({success:false,error:'Dịch vụ AI chưa phản hồi. Có thể xem giải thích sẵn trong bài học.'});
 });
 
 module.exports = router;

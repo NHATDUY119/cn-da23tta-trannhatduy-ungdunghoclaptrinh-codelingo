@@ -55,7 +55,9 @@ fun BossBattleScreen(
     val progress by appViewModel.userProgress.collectAsState()
     val safeLang = progress?.currentLanguage ?: "Python"
 
-    LaunchedEffect(safeLang) {
+    val account by appViewModel.currentUser.collectAsState()
+    LaunchedEffect(safeLang,account?.uid) {
+        battleViewModel.setAccount(account?.uid ?: "guest_local")
         battleViewModel.setLanguage(safeLang)
     }
 

@@ -34,20 +34,27 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         UserProgress::class,    // Bảng tiến độ người dùng (XP, gems, hearts, streak...)
         LessonProgress::class,  // Bảng trạng thái bài học (đã hoàn thành, điểm...)
         MistakeEntity::class,   // Bảng sổ lỗi (câu hỏi trả lời sai)
+        ActiveAccount::class, PendingAction::class, ConfirmedUser::class,
         AiNoteEntity::class     // Bảng bí kíp cẩm nang do Gia sư AI giải thích
     ],
-    version = 5,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 
     // Các DAO để truy cập từng bảng trong database
+    abstract fun syncDao(): SyncDao
     abstract fun userProgressDao(): UserProgressDao     // DAO cho bảng user_progress
     abstract fun lessonProgressDao(): LessonProgressDao // DAO cho bảng lesson_progress
     abstract fun mistakeDao(): MistakeDao               // DAO cho bảng mistakes
     abstract fun aiNoteDao(): AiNoteDao                 // DAO cho bảng ai_notes
 
     companion object {
+        val MIGRATION_6_7=object:Migration(6,7) {
+            override fun migrate(db:SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE confirmed_users(userId TEXT NOT NULL PRIMARY KEY,stateRevision INTEGER NOT NULL,payload TEXT NOT NULL)")
+            }
+        }
         /**
          * Migration từ Version 1 lên Version 2:
          * Thêm cột `gems` (Kim cương/Cyber Gems) vào bảng `user_progress` với giá trị mặc định là 100.
@@ -112,13 +119,19 @@ abstract class AppDatabase : RoomDatabase() {
          */
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
+                val legacyOwner = context.getSharedPreferences("auth_session_prefs", Context.MODE_PRIVATE)
+                    .getString("user_uid", null) ?: "legacy_unassigned"
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "codelingo_database"
                 )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
-                .fallbackToDestructiveMigration()
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, AccountMigration(legacyOwner),MIGRATION_6_7)
+                .addCallback(object : RoomDatabase.Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        db.execSQL("INSERT INTO active_account VALUES(1,?)", arrayOf(legacyOwner))
+                    }
+                })
                 .build()
                 INSTANCE = instance
                 instance
@@ -126,4 +139,3 @@ abstract class AppDatabase : RoomDatabase() {
         }
     }
 }
-

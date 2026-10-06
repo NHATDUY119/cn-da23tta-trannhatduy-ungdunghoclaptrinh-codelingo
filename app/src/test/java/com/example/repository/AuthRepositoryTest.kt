@@ -19,20 +19,20 @@ class AuthRepositoryTest {
 
     @Test
     fun isUserLoggedIn_returnsFalseWhenNoUserLoggedIn() {
-        val repo = AuthRepository()
+        val repo = AuthRepository(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         assertFalse(repo.isUserLoggedIn())
     }
 
     @Test
     fun getUserDisplayName_returnsDefaultNameWhenNoUserLoggedIn() {
-        val repo = AuthRepository()
+        val repo = AuthRepository(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         val name = repo.getUserDisplayName()
         assertEquals("Khách (Guest)", name)
     }
 
     @Test
     fun signUpWithEmail_failsWhenEmailOrPasswordIsEmpty() = runTest {
-        val repo = AuthRepository()
+        val repo = AuthRepository(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         repo.signUpWithEmail("", "", "") { success, error ->
             assertFalse(success)
             assertEquals("Vui lòng nhập đầy đủ Email và Mật khẩu", error)
@@ -41,7 +41,7 @@ class AuthRepositoryTest {
 
     @Test
     fun signUpWithEmail_failsWhenPasswordIsTooShort() = runTest {
-        val repo = AuthRepository()
+        val repo = AuthRepository(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         repo.signUpWithEmail("test@gmail.com", "123", "User") { success, error ->
             assertFalse(success)
             assertEquals("Mật khẩu phải có ít nhất 6 ký tự", error)

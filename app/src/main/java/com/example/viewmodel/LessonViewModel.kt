@@ -1,179 +1,233 @@
 package com.example.viewmodel
 
-import android.app.Application
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.compose.runtime.*
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.*
-import com.example.data.api.ApiClient
-import com.example.data.api.LessonProgressRequest
+import com.example.data.repository.ProgressSyncRepository
 import com.example.utils.SoundPlayer
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 
-// ============================================================================
-// FILE: LessonViewModel.kt
-// MÔ TẢ: ViewModel chuyên biệt xử lý tiến trình làm bài học tương tác (Quiz Engine)
-//        Kiểm tra câu trả lời, trừ mạng sống, tính điểm và đồng bộ Server qua Retrofit
-// ============================================================================
-class LessonViewModel(application: Application) : AndroidViewModel(application) {
+/** Một luồng Quiz; dữ liệu và hàng đợi đi qua Repository. */
+class LessonViewModel(
+    private val progressSyncRepo: ProgressSyncRepository,
+    private val ownerId: () -> String?,
+    private val progress: () -> UserProgress?,
+    private val completedLessons: () -> List<LessonProgress>,
+    private val revision: () -> Int,
+    private val onStart: () -> Unit,
+    private val onNoHearts: () -> Unit,
+    private val onError: (String) -> Unit,
+    private val updateQuestProgress: (Int,Int) -> Unit,
+    private val backupCurrentGuestSnapshot: () -> Unit,
+    private val clearCodeRunOutput: () -> Unit
+) : ViewModel() {
+    private var lessonAttemptId = java.util.UUID.randomUUID().toString()
+    private var lessonOwner = "guest_local"
+    private var lessonRevision = 1
+    private var lessonLanguage = "python"
+    private val lessonAnswers = linkedMapOf<String,String>()
 
-    private val apiService = ApiClient.getService(application)
-    private val database = AppDatabase.getDatabase(application)
-    private val lessonDao = database.lessonProgressDao()
-    private val mistakeDao = database.mistakeDao()
+    var activeChapter by mutableStateOf<Chapter?>(null)
+        internal set
+    var activeLesson by mutableStateOf<Lesson?>(null)
+        internal set
+    var currentQuestionIdx by mutableStateOf<Int>(0)
+        internal set
+    var selectedOptionIdx by mutableStateOf<Int?>(null)
+        internal set
+    var inputTextAnswer by mutableStateOf<String>("")
+        internal set
+    var isAnswerChecked by mutableStateOf<Boolean>(false)
+        internal set
+    var isCorrectAnswer by mutableStateOf<Boolean>(false)
+        internal set
+    var showLessonFinishedScreen by mutableStateOf<Boolean>(false)
+        internal set
+    var lessonXPEarned by mutableStateOf<Int>(0)
+        internal set
+    var lessonGemsEarned by mutableStateOf<Int>(0)
+        internal set
+    var lessonCorrectCount by mutableStateOf<Int>(0)
+        internal set
+    var lessonTotalTimeSec by mutableStateOf<Int>(0)
+        internal set
+    private var lessonStartTimeMillis=0L
 
-    var currentLesson by mutableStateOf<Lesson?>(null)
-        private set
-
-    var currentQuestions by mutableStateOf<List<Question>>(emptyList())
-        private set
-
-    var currentQuestionIndex by mutableStateOf(0)
-        private set
-
-    var selectedAnswerIdx by mutableStateOf<Int?>(null)
-        private set
-
-    var textAnswer by mutableStateOf("")
-        private set
-
-    var isAnswerChecked by mutableStateOf(false)
-        private set
-
-    var isAnswerCorrect by mutableStateOf(false)
-        private set
-
-    var correctAnswersCount by mutableStateOf(0)
-        private set
-
-    var heartsLostInLesson by mutableStateOf(0)
-        private set
-
-    var isLessonCompleted by mutableStateOf(false)
-        private set
-
-    /** Bắt đầu một bài học mới */
-    fun startLesson(lesson: Lesson) {
-        currentLesson = lesson
-        currentQuestions = lesson.questions.shuffled() // Xáo trộn câu hỏi
-        currentQuestionIndex = 0
-        selectedAnswerIdx = null
-        textAnswer = ""
-        isAnswerChecked = false
-        isAnswerCorrect = false
-        correctAnswersCount = 0
-        heartsLostInLesson = 0
-        isLessonCompleted = false
-    }
-
-    /** Chọn đáp án trắc nghiệm */
-    fun selectAnswer(index: Int) {
-        if (!isAnswerChecked) {
-            selectedAnswerIdx = index
-        }
-    }
-
-    /** Cập nhật văn bản điền từ */
-    fun updateTextAnswer(text: String) {
-        if (!isAnswerChecked) {
-            textAnswer = text
-        }
-    }
-
-    /** Kiểm tra đáp án */
-    fun checkAnswer(onHeartLost: () -> Unit) {
-        if (isAnswerChecked || currentQuestions.isEmpty()) return
-
-        val q = currentQuestions[currentQuestionIndex]
-        val isCorrect: Boolean
-
-        if (q.isTextInput()) {
-            val correctText = q.getCorrectTextAnswer().trim().lowercase()
-            val userText = textAnswer.trim().lowercase()
-            isCorrect = (userText == correctText)
-        } else {
-            isCorrect = (selectedAnswerIdx == q.correctAnswerIdx)
-        }
-
-        isAnswerChecked = true
-        isAnswerCorrect = isCorrect
-
-        if (isCorrect) {
-            correctAnswersCount++
-            SoundPlayer.playCorrect()
-        } else {
-            heartsLostInLesson++
+    fun startLesson(chapter: Chapter, lesson: Lesson) {
+        // Kiểm tra còn mạng không
+        val currentProgress = progress() ?: UserProgress()
+        if (currentProgress.hearts <= 0) {
             SoundPlayer.playIncorrect()
-            onHeartLost()
+            onNoHearts()
+            return
+        }
 
-            // Ghi nhận vào Sổ lỗi (Room Database cục bộ)
-            viewModelScope.launch {
-                try {
-                    val mistake = MistakeEntity(
-                        questionId = q.id,
-                        chapterId = currentLesson?.id?.substringBeforeLast("_") ?: "",
-                        lessonId = currentLesson?.id ?: "",
-                        lessonTitle = currentLesson?.title ?: "",
-                        questionText = q.questionText,
-                        codeSnippet = q.codeSnippet,
-                        optionsJson = q.options.joinToString("||"),
-                        correctAnswerIdx = q.correctAnswerIdx,
-                        explanation = q.explanation
-                    )
-                    mistakeDao.insertMistake(mistake)
-                } catch (e: Exception) {
-                    // Ignore duplicate
-                }
+        // Xáo trộn thứ tự câu hỏi + đáp án
+        val shuffledQuestions = lesson.questions.shuffled().map { q ->
+            if (q.isTextInput()) {
+                q // Câu điền text → giữ nguyên
+            } else {
+                // Câu trắc nghiệm → shuffle options
+                val correctOptionStr = q.options.getOrNull(q.correctAnswerIdx) ?: ""
+                val shuffledOptions = q.options.shuffled()
+                val newCorrectIdx = shuffledOptions.indexOf(correctOptionStr)
+                q.copy(
+                    options = shuffledOptions,
+                    correctAnswerIdx = if (newCorrectIdx >= 0) newCorrectIdx else q.correctAnswerIdx
+                )
             }
+        }
+        val shuffledLesson = lesson.copy(questions = shuffledQuestions)
+
+        // Reset toàn bộ trạng thái quiz
+        SoundPlayer.playClick()
+        activeChapter = chapter
+        activeLesson = shuffledLesson
+        currentQuestionIdx = 0
+        selectedOptionIdx = null
+        inputTextAnswer = ""
+        isAnswerChecked = false
+        isCorrectAnswer = false
+        showLessonFinishedScreen = false
+        lessonXPEarned = 0
+        lessonGemsEarned = 0
+        lessonCorrectCount = 0
+        lessonAttemptId = java.util.UUID.randomUUID().toString()
+        lessonOwner = ownerId() ?: "guest_local"
+        lessonRevision = revision()
+        lessonLanguage = (progress()?.currentLanguage ?: "Python").lowercase()
+        lessonAnswers.clear()
+        lessonStartTimeMillis = System.currentTimeMillis() // Bắt đầu đồng hồ đo thời gian
+        onStart()
+    }
+
+    /** Chọn đáp án trắc nghiệm (chỉ cho phép khi chưa bấm kiểm tra) */
+    fun selectLessonOption(idx: Int) {
+        if (!isAnswerChecked) {
+            SoundPlayer.playClick()
+            selectedOptionIdx = idx
         }
     }
 
-    /** Chuyển sang câu hỏi kế tiếp hoặc kết thúc bài */
-    fun nextQuestion(onLessonFinished: (Int, Int) -> Unit) {
-        if (currentQuestionIndex + 1 < currentQuestions.size) {
-            currentQuestionIndex++
-            selectedAnswerIdx = null
-            textAnswer = ""
+    /**
+     * Kiểm tra đáp án của câu hỏi hiện tại.
+     *
+     * Logic xử lý:
+     * - Câu hỏi điền text → so sánh chuỗi (trim + ignoreCase).
+     * - Câu trắc nghiệm → so sánh index đã chọn với correctAnswerIdx.
+     *
+     * Nếu ĐÚNG: Phát âm thanh + đếm correctCount + cập nhật quest.
+     * Nếu SAI:
+     *   1. Tự động lưu câu hỏi vào Sổ lỗi (MistakeEntity) để ôn tập sau.
+     *   2. Trừ 1 mạng sống (hearts).
+     *   3. Nếu đây là lần đầu mất mạng từ 10/10 → bắt đầu đồng hồ hồi mạng.
+     */
+    fun checkAnswer() {
+        if (isAnswerChecked || ownerId()!=lessonOwner) return
+        val lesson=activeLesson ?: return
+        val q=lesson.questions.getOrNull(currentQuestionIdx) ?: return
+        val answer=if(q.isTextInput()) inputTextAnswer else q.options.getOrNull(selectedOptionIdx ?: -1) ?: return
+        isAnswerChecked=true
+        isCorrectAnswer=if(q.isTextInput()) com.example.domain.AnswerEvaluator.text(answer,q.getCorrectTextAnswer())
+            else com.example.domain.AnswerEvaluator.choice(selectedOptionIdx,q.correctAnswerIdx,q.options.size)
+        lessonAnswers[q.id]=answer
+        if(isCorrectAnswer){SoundPlayer.playCorrect();lessonCorrectCount++;updateQuestProgress(2,1)}else SoundPlayer.playIncorrect()
+        val owner=lessonOwner
+        val payload=org.json.JSONObject().put("attemptId",lessonAttemptId).put("questionId",q.id).put("answer",answer)
+            .put("language",lessonLanguage).put("revision",lessonRevision)
+        val mistake=if(isCorrectAnswer)null else MistakeEntity(q.id,activeChapter?.id ?: "",lesson.id,lesson.title,q.questionText,q.codeSnippet,q.options.joinToString("||"),q.correctAnswerIdx,q.explanation,userId=owner)
+        val correct=isCorrectAnswer
+        viewModelScope.launch {
+            try {
+                progressSyncRepo.record("answer",payload,owner,mistake=mistake) { p ->
+                    if(correct)p else p.copy(hearts=maxOf(0,p.hearts-1),lastHeartLostTimeMillis=if(p.hearts==10)System.currentTimeMillis() else p.lastHeartLostTimeMillis)
+                }
+                backupCurrentGuestSnapshot()
+            }catch(e: kotlinx.coroutines.CancellationException){throw e}catch(e: Exception){onError(e.localizedMessage ?: "Không lưu được tiến độ.")}
+        }
+    }
+
+    /**
+     * Chuyển sang câu hỏi tiếp theo hoặc kết thúc bài học.
+     *
+     * Nếu chưa hết câu: Reset state → hiển thị câu tiếp theo.
+     * Nếu đã hết câu (câu cuối cùng):
+     *   1. Tính tổng thời gian làm bài.
+     *   2. Tính XP dựa trên hiệu suất:
+     *      - Lần đầu:    5 XP/câu đúng + 10 XP bonus nếu perfect.
+     *      - Luyện lại:   2 XP/câu đúng + 4 XP bonus nếu perfect.
+     *   3. Cập nhật Streak (chuỗi ngày học liên tiếp).
+     *   4. Lưu tiến độ bài học vào DB (điểm best score, trạng thái completed).
+     *   5. Cập nhật quest "Chăm chỉ" (id=1): +1 bài hoàn thành.
+     */
+    fun nextQuestion() {
+        if (!isAnswerChecked || showLessonFinishedScreen) return
+        SoundPlayer.playClick()
+        val lesson = activeLesson ?: return
+
+        if (currentQuestionIdx < lesson.questions.size - 1) {
+            // ── Chưa hết câu → chuyển sang câu tiếp ──
+            currentQuestionIdx++
+            selectedOptionIdx = null
+            inputTextAnswer = ""
             isAnswerChecked = false
-            isAnswerCorrect = false
+            isCorrectAnswer = false
+            clearCodeRunOutput()
         } else {
-            // Hoàn thành toàn bộ bài học
-            isLessonCompleted = true
-            val total = currentQuestions.size
-            val scorePercent = if (total > 0) (correctAnswersCount * 100) / total else 100
-            val xpGained = 15
+            // ══════════════════════════════════════════
+            // ĐÃ HOÀN THÀNH BÀI HỌC (câu cuối cùng)
+            // ══════════════════════════════════════════
 
-            // Đồng bộ tiến độ với Server và Room
-            currentLesson?.let { l ->
-                viewModelScope.launch {
-                    // 1. Lưu Room
-                    lessonDao.saveLessonProgress(
-                        LessonProgress(
-                            lessonId = l.id,
-                            completed = true,
-                            lastScorePercent = scorePercent,
-                            unlockTime = System.currentTimeMillis()
-                        )
-                    )
+            // [1] Tính tổng thời gian làm bài
+            lessonTotalTimeSec = ((System.currentTimeMillis() - lessonStartTimeMillis) / 1000).toInt()
 
-                    // 2. Gửi tiến độ lên Cloud PostgreSQL
-                    try {
-                        apiService.submitLessonProgress(
-                            LessonProgressRequest(
-                                lessonId = l.id,
-                                score = scorePercent,
-                                xpGained = xpGained
-                            )
-                        )
-                    } catch (e: Exception) {
-                        // Offline mode: dữ liệu đã được bảo đảm an toàn ở Room local
-                    }
-                }
+            // [2] Tính XP thưởng dựa trên hiệu suất và lịch sử
+            val hasCompletedBefore = completedLessons().any { it.lessonId == lesson.id && it.completed }
+            val isPerfect = lessonCorrectCount == lesson.questions.size && lesson.questions.isNotEmpty()
+
+            if (hasCompletedBefore) {
+                // Luyện lại: 2 XP/câu đúng + 4 XP bonus nếu hoàn hảo; thưởng 2 Gems
+                lessonXPEarned = lessonCorrectCount * 2 + (if (isPerfect) 4 else 0)
+                lessonGemsEarned = 2
+            } else {
+                // Lần đầu: 5 XP/câu đúng + 10 XP bonus nếu hoàn hảo; thưởng 5 Gems (+5 nếu perfect)
+                lessonXPEarned = lessonCorrectCount * 5 + (if (isPerfect) 10 else 0)
+                lessonGemsEarned = if (isPerfect) 10 else 5
             }
 
-            onLessonFinished(scorePercent, xpGained)
+            val finishOwner=lessonOwner
+            val finishPayload=org.json.JSONObject().put("lessonId",lesson.id).put("language",lessonLanguage).put("revision",lessonRevision)
+                .put("answers",org.json.JSONObject(lessonAnswers.toMap()))
+            val finishEventId=lessonAttemptId
+            val finishCorrectCount=lessonCorrectCount
+            val oldScore = completedLessons().find { it.lessonId==lesson.id }?.lastScorePercent ?: 0
+            // [3] Ghi tiến độ và thao tác chờ trong cùng Room transaction.
+            viewModelScope.launch {
+                val now=System.currentTimeMillis()
+                val currentScore=finishCorrectCount*100/lesson.questions.size
+                try {
+                    progressSyncRepo.record("lesson",finishPayload,finishOwner,
+                        lesson=LessonProgress(lesson.id,true,maxOf(oldScore,currentScore),userId=finishOwner,unlockTime=now),eventId=finishEventId) { current ->
+                        val updated=com.example.domain.LessonCompletionUseCase().complete(current,finishCorrectCount,lesson.questions.size,hasCompletedBefore,now)
+                        if(lessonAttemptId==finishEventId)lessonXPEarned=updated.xp-current.xp
+                        updated
+                    }
+                }catch(e: kotlinx.coroutines.CancellationException){throw e}catch(e: Exception){onError(e.localizedMessage ?: "Không lưu được tiến độ.")}
+                backupCurrentGuestSnapshot()
+            }
+
+            // [4] Cập nhật quest "Chăm chỉ" (id=1): hoàn thành +1 bài
+            updateQuestProgress(1, 1)
+            // Cập nhật quest "Thợ săn kho báu" (id=4): nếu đạt 100% điểm hoàn hảo
+            if (isPerfect) {
+                updateQuestProgress(4, 1)
+            }
+            showLessonFinishedScreen = true
         }
     }
+
+
+    fun close() { viewModelScope.cancel() }
 }

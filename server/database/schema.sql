@@ -290,13 +290,7 @@ CREATE INDEX IF NOT EXISTS idx_weekly_leaderboard ON user_weekly_stats(year, wee
 -- DỮ LIỆU KHỞI TẠO BAN ĐẦU (SEED DATA MẪU)
 -- ============================================================================
 
--- 1. Tài khoản Quản trị viên & Học viên mẫu (Mật khẩu mặc định: '123456')
--- Hash bcrypt tương ứng: $2b$10$epRsf42tO7Suq5/W8W/n5exz.eCgL0nvy5Z0y52zU4yYw0NqvqQ2S
-INSERT INTO users (id, email, password_hash, full_name, role, xp, gems, hearts)
-VALUES 
-    ('a0000000-0000-0000-0000-000000000001', 'admin@codelingo.edu.vn', '$2b$10$epRsf42tO7Suq5/W8W/n5exz.eCgL0nvy5Z0y52zU4yYw0NqvqQ2S', 'Quản Trị Viên (Admin)', 'ADMIN', 1500, 999, 10),
-    ('b0000000-0000-0000-0000-000000000002', 'student@codelingo.edu.vn', '$2b$10$epRsf42tO7Suq5/W8W/n5exz.eCgL0nvy5Z0y52zU4yYw0NqvqQ2S', 'Nguyễn Văn Học Viên', 'STUDENT', 240, 150, 8)
-ON CONFLICT (id) DO NOTHING;
+-- Tạo tài khoản qua API đăng ký; cấp quyền ADMIN bằng script riêng.
 
 -- 2. Khóa học mặc định
 INSERT INTO courses (id, title, description, icon_name, color_hex, order_index)

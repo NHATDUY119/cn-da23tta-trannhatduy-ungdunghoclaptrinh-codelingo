@@ -1,21 +1,24 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# CodeLingo
 
-# Run and deploy your AI Studio app
+Ứng dụng học Python/C bằng Kotlin, Jetpack Compose và Room. Backend dùng Node.js, Express và PostgreSQL; có Web Admin CMS.
 
-This contains everything you need to run your app locally.
+- Android: bài học, Sổ lỗi, AI Tutor, Terminal, Boss battle, Shop, nhiệm vụ và giáo trình OTA.
+- Tài khoản đăng nhập: server xác nhận giao dịch; Android giữ hàng đợi Room khi offline.
+- Khách: dữ liệu riêng trên máy, không ghi tiến độ vào Cloud.
+- Gemini key chỉ đặt trên backend. Không đặt secret vào APK.
 
-View your app in AI Studio: https://ai.studio/apps/85691a2d-5bc4-43c2-8d9a-60db50e4a711
+## Chạy và kiểm tra
 
-## Run Locally
+1. Mở dự án bằng Android Studio; dùng JDK 17 và Android SDK 36.
+2. Cài dependency backend bằng `npm --prefix server ci`.
+3. Tạo `server/.env` theo `server/.env.example`; cấu hình PostgreSQL và JWT secret ngẫu nhiên từ 32 ký tự.
+4. Khởi tạo schema cho database mới, áp dụng migration và thiết lập ADMIN theo [hướng dẫn triển khai](docs/HUONG_DAN_TRIEN_KHAI_BAN_SUA.md).
+5. Chạy backend bằng `npm --prefix server start`. Chọn URL backend trong Cài đặt Android.
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
+```powershell
+npm --prefix server test
+node server/scripts/check-secrets.js
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-configuration-cache
+```
 
-
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
+Bản sửa thay đổi hợp đồng đồng bộ. API ghi số dư/tiến độ cũ trả `409 CLIENT_UPDATE_REQUIRED`; cần cập nhật cả backend và APK. Xem [báo cáo sửa lỗi](docs/BAO_CAO_SUA_LOI_HE_THONG.md) để biết phạm vi đã kiểm chứng và phần triển khai còn lại.

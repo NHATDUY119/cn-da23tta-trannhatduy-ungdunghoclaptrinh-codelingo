@@ -33,7 +33,7 @@ interface UserProgressDao {
      * → UI (Compose) sẽ tự động recompose mỗi khi dữ liệu thay đổi.
      * → Dùng cho Header bar (hiển thị XP, Hearts, Streak realtime).
      */
-    @Query("SELECT * FROM user_progress WHERE id = 1 LIMIT 1")
+    @Query("SELECT * FROM user_progress WHERE id = 1 AND userId=(SELECT userId FROM active_account WHERE id=1) LIMIT 1")
     fun getUserProgressFlow(): Flow<UserProgress?>
 
     /**
@@ -41,7 +41,7 @@ interface UserProgressDao {
      * → Dùng trong các hàm xử lý logic (checkAnswer, buyHeart...) cần đọc nhanh
      *   rồi tính toán và ghi lại ngay lập tức.
      */
-    @Query("SELECT * FROM user_progress WHERE id = 1 LIMIT 1")
+    @Query("SELECT * FROM user_progress WHERE id = 1 AND userId=(SELECT userId FROM active_account WHERE id=1) LIMIT 1")
     suspend fun getUserProgressDirect(): UserProgress?
 
     /**
@@ -65,11 +65,11 @@ interface LessonProgressDao {
      * → HomeScreen dùng để tính toán bài nào đã hoàn thành,
      *   bài nào được mở khóa, và hiển thị % điểm trên mỗi nút bài học.
      */
-    @Query("SELECT * FROM lesson_progress")
+    @Query("SELECT * FROM lesson_progress WHERE userId=(SELECT userId FROM active_account WHERE id=1)")
     fun getAllLessonProgressFlow(): Flow<List<LessonProgress>>
 
     /** Lấy danh sách tiến độ bài học trực tiếp (dùng cho đồng bộ Cloud). */
-    @Query("SELECT * FROM lesson_progress")
+    @Query("SELECT * FROM lesson_progress WHERE userId=(SELECT userId FROM active_account WHERE id=1)")
     suspend fun getAllLessonProgressDirect(): List<LessonProgress>
 
     /**
@@ -84,7 +84,7 @@ interface LessonProgressDao {
     suspend fun saveAllLessonProgress(progressList: List<LessonProgress>)
 
     /** Xóa toàn bộ tiến độ bài học (dùng khi reset dữ liệu). */
-    @Query("DELETE FROM lesson_progress")
+    @Query("DELETE FROM lesson_progress WHERE userId=(SELECT userId FROM active_account WHERE id=1)")
     suspend fun clearLessonProgress()
 }
 
@@ -99,10 +99,10 @@ interface MistakeDao {
      * → MistakeBookScreen dùng để hiển thị danh sách lỗi sai cần ôn tập.
      * → Navigation dùng để hiển thị badge "có lỗi chưa sửa" trên BottomNav.
      */
-    @Query("SELECT * FROM mistakes ORDER BY timestampAdded DESC")
+    @Query("SELECT * FROM mistakes WHERE userId=(SELECT userId FROM active_account WHERE id=1) ORDER BY timestampAdded DESC")
     fun getAllMistakesFlow(): Flow<List<MistakeEntity>>
 
-    @Query("SELECT * FROM mistakes ORDER BY timestampAdded DESC")
+    @Query("SELECT * FROM mistakes WHERE userId=(SELECT userId FROM active_account WHERE id=1) ORDER BY timestampAdded DESC")
     suspend fun getAllMistakesDirect(): List<MistakeEntity>
 
     /**
@@ -121,11 +121,14 @@ interface MistakeDao {
      * Xóa 1 câu hỏi khỏi Sổ lỗi (khi người dùng trả lời đúng trong MistakeBookScreen).
      * → Xóa theo questionId cụ thể, không ảnh hưởng các câu khác.
      */
-    @Query("DELETE FROM mistakes WHERE questionId = :questionId")
+    @Query("DELETE FROM mistakes WHERE questionId = :questionId AND userId=(SELECT userId FROM active_account WHERE id=1)")
     suspend fun deleteMistake(questionId: String)
 
+    @Query("DELETE FROM mistakes WHERE questionId=:questionId AND userId=:userId")
+    suspend fun deleteMistakeForUser(questionId:String,userId:String)
+
     /** Xóa toàn bộ Sổ lỗi (dùng khi reset dữ liệu). */
-    @Query("DELETE FROM mistakes")
+    @Query("DELETE FROM mistakes WHERE userId=(SELECT userId FROM active_account WHERE id=1)")
     suspend fun clearAllMistakes()
 }
 
@@ -153,4 +156,3 @@ interface AiNoteDao {
     @Query("DELETE FROM ai_notes")
     suspend fun clearAllAiNotes()
 }
-

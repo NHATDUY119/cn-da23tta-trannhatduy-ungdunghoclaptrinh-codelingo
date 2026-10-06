@@ -35,6 +35,7 @@ class AuthRepository(private val context: Context? = null) {
     init {
         // Phục hồi phiên làm việc từ SharedPreferences hoặc Token
         restoreSession()
+        if (isGuestUser()) getPersistentGuestId()
     }
 
     private fun restoreSession() {
@@ -115,9 +116,9 @@ class AuthRepository(private val context: Context? = null) {
 
         try {
             val apiService = ApiClient.getService(ctx)
-            val res = apiService.register(RegisterRequest(email.trim(), pass.trim(), displayName.trim()))
+            val res = apiService.register(RegisterRequest(email.trim(), pass, displayName.trim()))
 
-            if (res.isSuccessful && res.body()?.success == true) {
+            if (res.isSuccessful && res.body()?.success == true && !res.body()?.user?.id.isNullOrBlank() && !res.body()?.token.isNullOrBlank()) {
                 val body = res.body()!!
                 ApiClient.setAuthToken(ctx, body.token)
                 latestUserDto = body.user
@@ -134,6 +135,7 @@ class AuthRepository(private val context: Context? = null) {
                 val errorMsg = res.body()?.error ?: res.body()?.message ?: "Đăng ký không thành công (HTTP ${res.code()})"
                 onResult(false, errorMsg)
             }
+        } catch(e:kotlinx.coroutines.CancellationException){throw e
         } catch (e: Exception) {
             Log.e(tag, "Lỗi đăng ký qua API", e)
             onResult(false, "Không thể kết nối máy chủ REST API: ${e.localizedMessage}")
@@ -158,9 +160,9 @@ class AuthRepository(private val context: Context? = null) {
 
         try {
             val apiService = ApiClient.getService(ctx)
-            val res = apiService.login(LoginRequest(email.trim(), pass.trim()))
+            val res = apiService.login(LoginRequest(email.trim(), pass))
 
-            if (res.isSuccessful && res.body()?.success == true) {
+            if (res.isSuccessful && res.body()?.success == true && !res.body()?.user?.id.isNullOrBlank() && !res.body()?.token.isNullOrBlank()) {
                 val body = res.body()!!
                 ApiClient.setAuthToken(ctx, body.token)
                 latestUserDto = body.user
@@ -177,6 +179,7 @@ class AuthRepository(private val context: Context? = null) {
                 val errorMsg = res.body()?.error ?: "Sai email hoặc mật khẩu"
                 onResult(false, errorMsg)
             }
+        } catch(e:kotlinx.coroutines.CancellationException){throw e
         } catch (e: Exception) {
             Log.e(tag, "Lỗi đăng nhập qua API", e)
             onResult(false, "Không thể kết nối máy chủ REST API: ${e.localizedMessage}")
@@ -188,11 +191,7 @@ class AuthRepository(private val context: Context? = null) {
         latestUserDto = null
         val p = prefs
         // Giữ nguyên định danh khách cố định trên máy này để không bị đổi UID mỗi lần vào Guest
-        var guestId = p?.getString("persistent_guest_uid", null)
-        if (guestId.isNullOrBlank()) {
-            guestId = "guest_device_${java.util.UUID.randomUUID().toString().take(8)}"
-            p?.edit()?.putString("persistent_guest_uid", guestId)?.apply()
-        }
+        val guestId = getPersistentGuestId()
 
         val guestUser = AppUser(
             uid = guestId,
@@ -215,4 +214,11 @@ class AuthRepository(private val context: Context? = null) {
         }
         saveSession(null)
     }
+    fun getPersistentGuestId(): String {
+        val identity=context?.getSharedPreferences("codelingo_guest_identity",Context.MODE_PRIVATE)
+        return identity?.getString("uid",null) ?: (prefs?.getString("user_uid",null)?.takeIf { it.startsWith("guest_") } ?: prefs?.getString("persistent_guest_uid",null) ?: "guest_device_"+java.util.UUID.randomUUID().toString()).also {
+            identity?.edit()?.putString("uid",it)?.apply()
+        }
+    }
+
 }

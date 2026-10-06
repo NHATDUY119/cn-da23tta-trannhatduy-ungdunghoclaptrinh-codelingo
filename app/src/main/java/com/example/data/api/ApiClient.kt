@@ -73,9 +73,16 @@ object ApiClient {
 
         currentBaseUrl = getBaseUrl(context)
 
+        apiServiceInstance = createService(context) { getAuthToken(context) }
+        return apiServiceInstance!!
+    }
+
+    fun getServiceForToken(context: Context, token: String): ApiService = createService(context) { token }
+
+    private fun createService(context: Context, tokenProvider: () -> String?): ApiService {
         val authInterceptor = Interceptor { chain ->
             val original = chain.request()
-            val token = getAuthToken(context)
+            val token = tokenProvider()
 
             val requestBuilder = original.newBuilder()
             if (!token.isNullOrBlank()) {
@@ -96,13 +103,12 @@ object ApiClient {
             .build()
 
         val retrofit = Retrofit.Builder()
-            .baseUrl(currentBaseUrl)
+            .baseUrl(getBaseUrl(context))
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
 
-        apiServiceInstance = retrofit.create(ApiService::class.java)
-        return apiServiceInstance!!
+        return retrofit.create(ApiService::class.java)
     }
 
     /** Kiểm tra kết nối tới Server thông qua Endpoint /api/status */

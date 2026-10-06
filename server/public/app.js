@@ -204,7 +204,7 @@ async function fetchServerStatus() {
 
 async function fetchStats() {
   try {
-    const res = await fetch('/api/stats');
+    const res = await fetch('/api/stats', {headers:getAuthHeaders()});
     const json = await res.json();
     if (json.success && json.stats) {
       const py = json.stats.python;
@@ -571,7 +571,8 @@ async function saveAndPublish() {
 
   try {
     const payload = {
-      chapters: currentCurriculum.chapters || []
+      chapters: currentCurriculum.chapters || [],
+      expectedRevision: currentCurriculum.revision ?? currentCurriculum.version
     };
 
     const res = await fetch(`/api/curriculum/${currentLanguage}`, {
@@ -588,6 +589,7 @@ async function saveAndPublish() {
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'Lỗi từ máy chủ');
 
+    if (json.revision) { currentCurriculum.revision = json.revision; currentCurriculum.version = json.revision; }
     hasUnsavedChanges = false;
     updateUnsavedIndicator();
     showToast(`🚀 Đã đồng bộ giáo trình lên máy chủ thành công!`);

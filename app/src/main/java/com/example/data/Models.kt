@@ -26,22 +26,21 @@ import androidx.room.PrimaryKey
 /**
  * [UserProgress] - Bảng lưu tiến độ tổng thể của người dùng.
  *
- * Đây là bảng Singleton (chỉ có 1 dòng duy nhất, id = 1) vì app chỉ hỗ trợ
- * một tài khoản offline duy nhất trên thiết bị.
+ * Mỗi tài khoản có một dòng id = 1. Khóa gồm userId và id.
  *
  * Các trường dữ liệu:
  * - [xp]: Điểm kinh nghiệm tích lũy. Dùng để đổi mạng sống ở Cửa hàng.
  * - [hearts]: Số mạng sống hiện tại (tối đa 10). Mất 1 mạng khi trả lời sai.
  * - [lastHeartLostTimeMillis]: Mốc thời gian (milliseconds) lần cuối bị mất mạng.
- *   Dùng để tính toán cơ chế tự động hồi mạng (mỗi 10 phút hồi 1 mạng).
+ *   Dùng để tính toán cơ chế tự động hồi mạng (mỗi 30 phút hồi 1 tim).
  *   Giá trị = 0L nghĩa là mạng đang đầy (10/10), không cần hồi.
  * - [currentLanguage]: Ngôn ngữ lập trình đang học ("Python" hoặc "C").
  * - [streak]: Số ngày học liên tiếp (chuỗi streak). Reset về 0 nếu bỏ lỡ 1 ngày.
  * - [lastActiveDate]: Ngày cuối cùng người dùng hoàn thành bài học (định dạng "yyyy-MM-dd").
  */
-@Entity(tableName = "user_progress")
+@Entity(tableName = "user_progress", primaryKeys = ["userId", "id"])
 data class UserProgress(
-    @PrimaryKey val id: Int = 1,            // Singleton: chỉ có 1 bản ghi duy nhất
+    val id: Int = 1,            // Singleton: chỉ có 1 bản ghi duy nhất
     val xp: Int = 0,                        // Điểm kinh nghiệm tích lũy (dùng để xếp hạng)
     val gems: Int = 100,                    // Kim cương Cyber Gems (dùng mua vật phẩm trong Shop, tặng 100 khởi đầu)
     val hearts: Int = 10,                   // Số mạng sống (tối đa 10)
@@ -50,6 +49,7 @@ data class UserProgress(
     val streak: Int = 0,                    // Chuỗi ngày học liên tiếp
     val lastActiveDate: String = "",        // Ngày hoạt động cuối cùng (ISO: "yyyy-MM-dd")
     val streakFreezeCount: Int = 0,         // Số lượt Đóng Băng Chuỗi Ngày đang sở hữu (tối đa 2)
+    val userId: String = "guest_local",
     val doubleXpEndTimeMillis: Long = 0L    // Mốc thời gian kết thúc hiệu ứng 2X XP Booster (0 = không kích hoạt)
 )
 
@@ -62,11 +62,12 @@ data class UserProgress(
  * - Lưu điểm cao nhất (best score) để hiển thị phần trăm hoàn thành.
  * - Phân biệt lần đầu làm vs luyện lại (ảnh hưởng đến XP nhận được).
  */
-@Entity(tableName = "lesson_progress")
+@Entity(tableName = "lesson_progress", primaryKeys = ["userId", "lessonId"])
 data class LessonProgress(
-    @PrimaryKey val lessonId: String,       // ID duy nhất của bài học (ví dụ: "py_ch1_l1")
+    val lessonId: String,       // ID duy nhất của bài học (ví dụ: "py_ch1_l1")
     val completed: Boolean = false,          // Đã hoàn thành ít nhất 1 lần chưa?
     val lastScorePercent: Int = 0,           // Điểm cao nhất đạt được (0-100%)
+    val userId: String = "guest_local",
     val unlockTime: Long = 0                 // Thời điểm hoàn thành (timestamp milliseconds)
 )
 
@@ -83,9 +84,9 @@ data class LessonProgress(
  * - [correctAnswerIdx]: Index (0-based) của đáp án đúng trong danh sách options.
  *   Nếu = -1 → câu hỏi dạng điền text (text input), không phải trắc nghiệm.
  */
-@Entity(tableName = "mistakes")
+@Entity(tableName = "mistakes", primaryKeys = ["userId", "questionId"])
 data class MistakeEntity(
-    @PrimaryKey val questionId: String,     // ID câu hỏi (duy nhất, trùng với Question.id)
+    val questionId: String,     // ID câu hỏi (duy nhất, trùng với Question.id)
     val chapterId: String,                   // ID chương chứa câu hỏi (dùng để lọc theo ngôn ngữ)
     val lessonId: String,                    // ID bài học chứa câu hỏi
     val lessonTitle: String,                 // Tiêu đề bài học (hiển thị trên UI Sổ lỗi)
@@ -94,6 +95,7 @@ data class MistakeEntity(
     val optionsJson: String,                 // Các đáp án, phân tách bằng "||"
     val correctAnswerIdx: Int,               // Chỉ số đáp án đúng (0-based), -1 = dạng điền text
     val explanation: String,                 // Giải thích đáp án đúng
+    val userId: String = "guest_local",
     val timestampAdded: Long = System.currentTimeMillis() // Thời điểm câu hỏi bị ghi vào sổ lỗi
 )
 
