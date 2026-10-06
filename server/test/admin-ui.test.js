@@ -1,0 +1,232 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+
+const publicDir = path.join(__dirname, '../public');
+const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+const script = fs.readFileSync(path.join(publicDir, 'app.js'), 'utf8');
+const admin = { id: 'admin-test', role: 'ADMIN', is_active: true, full_name: 'Quản trị thử nghiệm', email: 'admin@example.test' };
+const fixture = () => ({ revision: 3, version: 3, chapters: [{
+  id: 'py_ch1', title: 'Chương 1: Cơ bản', lessons: [{
+    id: 'py_l1', title: 'Biến và phép tính', description: 'Bài học thử nghiệm', estimatedMinutes: 5,
+    questions: [
+      { id: 'py_q1', questionType: 'MULTIPLE_CHOICE', questionText: 'Kết quả 1 + 2?', options: ['1', '2', '3', '4'], correctAnswerIdx: 2, explanation: 'Kết quả là 3.' },
+      { id: 'py_q2', questionType: 'FILL_BLANK', questionText: 'Tên hàm in kết quả?', options: ['print'], correctAnswerIdx: -1, explanation: 'Dùng print.' }
+    ]
+  }]
+}] });
+const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+async function createUI(t, override = () => undefined) {
+  // Không tải script từ mạng, không dùng thông tin đăng nhập hoặc database thật.
+  const dom = new JSDOM(html, { url: 'http://localhost/admin/', runScripts: 'dangerously', pretendToBeVisual: true });
+  const w = dom.window;
+  t.after(() => w.close());
+  await new Promise(resolve => {
+    if (w.document.readyState === 'loading') w.document.addEventListener('DOMContentLoaded', resolve, { once: true });
+    else resolve();
+  });
+  w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event('close')); };
+  w.structuredClone = structuredClone;
+  w.localStorage.setItem('codelingo_admin_token', 'isolated-ui-test-token');
+  w.localStorage.setItem('codelingo_admin_user', JSON.stringify(admin));
+  const requests = [];
+  w.fetch = async (url, options = {}) => {
+    requests.push({ url, ...options });
+    const custom = override(url, options);
+    if (custom !== undefined) return custom;
+    if (url === '/api/status') return reply({ status: 'online', database: { connected: true } });
+    if (url.startsWith('/api/curriculum/')) return reply(options.method === 'POST' ? { success: true, revision: 4 } : fixture());
+    if (url === '/api/admin/analytics') return reply({ summary: { totalUsers: 2, averageXp: 20, totalLessonsCompleted: 3, activeMistakes: 1 } });
+    if (url === '/api/admin/users') return reply({ users: [admin, { id: 'student', full_name: 'Học viên thử', email: 'student@example.test', is_active: false }] });
+    if (url === '/api/auth/login') return reply({ success: true, token: 'renewed-ui-test-token', user: admin });
+    if (url === '/api/ai/generate-question') return reply({ question: fixture().chapters[0].lessons[0].questions[1] });
+    throw new Error('Request chưa được mô phỏng: ' + url);
+  };
+  const scriptElement = w.document.createElement('script');
+  scriptElement.textContent = script;
+  w.document.body.appendChild(scriptElement);
+  w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+  for (let i = 0; i < 10 && w.eval('isLoading'); i++) await settle();
+  assert.equal(w.eval('isLoading'), false);
+  return { w, requests, get: id => w.document.getElementById(id) };
+}
+
+test('Admin mở một câu hỏi mỗi lần; điền đáp án giữ correctAnswerIdx=-1', async t => {
+  const { w, get } = await createUI(t);
+  assert.equal(get('adminAppContainer').hidden, false);
+  assert.equal(get('currentLessonTitle').textContent, 'Biến và phép tính');
+  assert.equal(get('questionsContainer').querySelectorAll('#questionText').length, 1);
+  w.selectQuestion(1);
+  assert.equal(get('questionsContainer').querySelectorAll('[type=radio]').length, 0);
+  get('fillAnswer').value = 'Print';
+  get('fillAnswer').dispatchEvent(new w.Event('input'));
+  assert.equal(w.activeQuestion().options[0], 'Print');
+  assert.equal(w.activeQuestion().correctAnswerIdx, -1);
+  w.validateBeforePublish();
+  w.setEditorMode('preview');
+  assert.match(get('questionsContainer').textContent, /Print/);
+});
+
+test('Admin tìm bài học và đánh dấu đáp án không làm mất nội dung vừa nhập', async t => {
+  const { w, get } = await createUI(t);
+  get('questionText').value = 'Câu hỏi vừa sửa';
+  get('questionText').dispatchEvent(new w.Event('input'));
+  get('answer0').checked = true;
+  get('answer0').dispatchEvent(new w.Event('change'));
+  assert.equal(get('questionText').value, 'Câu hỏi vừa sửa');
+  assert.equal(w.activeQuestion().correctAnswerIdx, 0);
+  assert.equal(get('unsavedIndicator').textContent, 'Chưa lưu');
+  get('lessonSearchInput').value = 'không tồn tại';
+  get('lessonSearchInput').dispatchEvent(new w.Event('input'));
+  assert.equal(get('curriculumTree').querySelectorAll('.lesson-item').length, 0);
+  get('lessonSearchInput').value = 'biến';
+  get('lessonSearchInput').dispatchEvent(new w.Event('input'));
+  assert.equal(get('curriculumTree').querySelectorAll('.lesson-item').length, 1);
+});
+
+test('Publish gửi revision; chỉnh sửa trong lúc chờ vẫn được đánh dấu chưa lưu', async t => {
+  let finish;
+  const { w, get, requests } = await createUI(t, (url, options) => {
+    if (url.startsWith('/api/curriculum/') && options.method === 'POST') return new Promise(resolve => { finish = resolve; });
+  });
+  w.updateQuestionField('questionText', 'Nội dung gửi đi');
+  const pending = w.saveAndPublish();
+  assert.equal(get('btnPublishTop').disabled, true);
+  const payload = JSON.parse(requests.find(req => req.method === 'POST').body);
+  assert.equal(payload.expectedRevision, 3);
+  assert.equal(payload.chapters[0].lessons[0].questions[0].questionText, 'Nội dung gửi đi');
+  w.updateQuestionField('questionText', 'Nội dung mới hơn');
+  finish(reply({ success: true, revision: 4 }));
+  await pending;
+  assert.equal(w.activeQuestion().questionText, 'Nội dung mới hơn');
+  assert.equal(get('unsavedIndicator').textContent, 'Chưa lưu');
+  assert.equal(get('btnPublishTop').disabled, false);
+  assert.equal(w.eval('currentCurriculum.revision'), 4);
+});
+
+test('Publish bị 409 giữ nguyên bản nháp và cho lưu lại', async t => {
+  const { w, get } = await createUI(t, (url, options) => {
+    if (url.startsWith('/api/curriculum/') && options.method === 'POST') return reply({ error: 'Revision đã thay đổi.' }, 409);
+  });
+  w.updateQuestionField('questionText', 'Bản nháp cần giữ');
+  await w.saveAndPublish();
+  assert.equal(w.activeQuestion().questionText, 'Bản nháp cần giữ');
+  assert.equal(get('unsavedIndicator').textContent, 'Chưa lưu');
+  assert.equal(get('btnPublishTop').disabled, false);
+  assert.match(get('toastContainer').textContent, /được giữ lại/);
+});
+
+test('Hủy chuyển ngôn ngữ giữ bài đang sửa; câu hỏi mới chưa đủ dữ liệu không được gửi', async t => {
+  const { w, get, requests } = await createUI(t);
+  w.updateQuestionField('questionText', 'Bản nháp Python');
+  const switching = w.switchLanguage('c');
+  assert.equal(get('contentModal').open, true);
+  w.closeModal();
+  assert.equal(await switching, false);
+  assert.equal(w.eval('currentLanguage'), 'python');
+  assert.equal(w.activeQuestion().questionText, 'Bản nháp Python');
+  w.addNewQuestion();
+  const id = w.activeQuestion().id;
+  assert.ok(id.length <= 50);
+  assert.equal(w.questionType(w.activeQuestion()), 'MULTIPLE_CHOICE');
+  await w.saveAndPublish();
+  assert.equal(requests.filter(req => req.method === 'POST').length, 0);
+  assert.match(get('toastContainer').textContent, /Nhập nội dung câu hỏi/);
+});
+
+test('Nội dung HTML được hiển thị như văn bản trong form và xem trước', async t => {
+  const { w, get } = await createUI(t);
+  const text = '</textarea><img src=x onerror="alert(1)">';
+  w.updateQuestionField('questionText', text);
+  w.renderQuestions();
+  assert.equal(get('questionText').value, text);
+  assert.equal(get('questionsContainer').querySelector('img'), null);
+  w.setEditorMode('preview');
+  assert.equal(get('questionsContainer').querySelector('img'), null);
+  assert.ok(get('questionsContainer').textContent.includes(text));
+});
+
+test('Học viên lọc theo trạng thái; AI điền đáp án chỉ được chèn một lần', async t => {
+  const { w, get } = await createUI(t);
+  w.switchMainView('analytics');
+  await w.refreshStudents();
+  get('studentStatusFilter').value = 'locked';
+  get('studentStatusFilter').dispatchEvent(new w.Event('change'));
+  assert.equal(get('studentsTableBody').children.length, 1);
+  assert.match(get('studentsTableBody').textContent, /student@example.test/);
+  w.switchMainView('ai');
+  get('aiTopicInput').value = 'Hàm print';
+  get('aiQuestionTypeSelect').value = 'FILL_BLANK';
+  await w.generateAiQuestion();
+  assert.equal(get('aiPreviewFooter').hidden, false);
+  w.insertAiQuestionToLesson();
+  const count = w.getActiveLesson().questions.length;
+  assert.equal(count, 3);
+  assert.equal(w.activeQuestion().correctAnswerIdx, -1);
+  w.insertAiQuestionToLesson();
+  assert.equal(w.getActiveLesson().questions.length, count);
+});
+
+test('Đăng nhập lại cùng ADMIN sau hết phiên giữ bản nháp chưa xuất bản', async t => {
+  const { w, get } = await createUI(t);
+  w.updateQuestionField('questionText', 'Bản nháp trước khi hết phiên');
+  w.handleAuthExpired();
+  assert.equal(get('adminLoginScreen').hidden, false);
+  get('loginEmail').value = admin.email;
+  get('loginPassword').value = 'isolated-test-password';
+  await w.handleAdminLogin({ preventDefault() {} });
+  assert.equal(get('adminAppContainer').hidden, false);
+  assert.equal(w.activeQuestion().questionText, 'Bản nháp trước khi hết phiên');
+  assert.equal(get('unsavedIndicator').textContent, 'Chưa lưu');
+});
+
+test('Đổi nhanh Python → C → Python bỏ phản hồi C đến muộn', async t => {
+  let finishC;
+  const { w, get } = await createUI(t, (url, options) => {
+    if (url === '/api/curriculum/c' && !options.method) return new Promise(resolve => { finishC = resolve; });
+  });
+  const pendingC = w.switchLanguage('c');
+  assert.equal(get('questionsContainer').inert, true);
+  await w.switchLanguage('python');
+  const dataC = fixture();
+  dataC.chapters[0].lessons[0].title = 'Bài học C đến muộn';
+  finishC(reply(dataC));
+  await pendingC;
+  assert.equal(w.eval('currentLanguage'), 'python');
+  assert.equal(get('currentLessonTitle').textContent, 'Biến và phép tính');
+  assert.equal(get('questionsContainer').inert, false);
+});
+
+test('Đăng nhập ADMIN khác sau hết phiên không nhận bản nháp của tài khoản trước', async t => {
+  let nextAdmin = false;
+  const { w, get } = await createUI(t, url => {
+    if (nextAdmin && url === '/api/auth/login') return reply({ success: true, token: 'other-admin-token', user: { ...admin, id: 'other-admin' } });
+  });
+  w.updateQuestionField('questionText', 'Nội dung riêng của ADMIN trước');
+  w.handleAuthExpired();
+  nextAdmin = true;
+  get('loginEmail').value = 'other@example.test';
+  get('loginPassword').value = 'isolated-test-password';
+  await w.handleAdminLogin({ preventDefault() {} });
+  for (let i = 0; i < 10 && w.eval('isLoading'); i++) await settle();
+  assert.equal(w.activeQuestion().questionText, 'Kết quả 1 + 2?');
+  assert.equal(get('unsavedIndicator').textContent, 'Đã lưu');
+});
+
+test('Form mới chấp nhận giáo trình Python/C đang có trong APK', async t => {
+  const { w } = await createUI(t, (url, options) => {
+    if (url.startsWith('/api/curriculum/') && !options.method) {
+      const language = url.split('/').at(-1);
+      const chapters = JSON.parse(fs.readFileSync(path.join(__dirname, `../../app/src/main/assets/lessons/${language}_lessons.json`), 'utf8'));
+      return reply({ revision: 3, version: 3, chapters });
+    }
+  });
+  w.validateBeforePublish();
+  await w.switchLanguage('c');
+  w.validateBeforePublish();
+});
