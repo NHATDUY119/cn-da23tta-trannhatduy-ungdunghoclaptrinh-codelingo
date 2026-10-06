@@ -46,10 +46,10 @@ object ApiClient {
         getPrefs(context).edit().putString(KEY_TOKEN, token).apply()
     }
 
-    /** Lấy Base URL hiện tại (Tự động ưu tiên Vercel Cloud nếu đang lưu IP LAN 192.168.* hoặc localhost cũ) */
+    /** Lấy Base URL hiện tại (Mặc định là Vercel Cloud, hỗ trợ tùy chỉnh IP LAN/Local) */
     fun getBaseUrl(context: Context): String {
         val saved = getPrefs(context).getString(KEY_BASE_URL, null)
-        if (saved.isNullOrBlank() || saved.contains("192.168.") || saved.contains("10.0.2.2") || saved.contains("localhost") || !saved.startsWith("https://")) {
+        if (saved.isNullOrBlank()) {
             setBaseUrl(context, DEFAULT_BASE_URL)
             return DEFAULT_BASE_URL
         }

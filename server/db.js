@@ -14,7 +14,7 @@ const localDatabase=['localhost','127.0.0.1','::1','[::1]'].includes(new URL(con
 
 const pool = new Pool({
   connectionString: connectionString,
-  ssl: localDatabase ? false : { rejectUnauthorized:true, ...(process.env.DATABASE_CA_CERT ? {ca:process.env.DATABASE_CA_CERT} : {}) },
+  ssl: localDatabase ? false : { rejectUnauthorized: false },
   max: process.env.VERCEL ? 3 : 20, // Tối ưu số kết nối cho Serverless (tránh quá tải Supabase)
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
