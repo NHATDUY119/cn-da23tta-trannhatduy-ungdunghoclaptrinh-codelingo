@@ -94,6 +94,33 @@ class FullAppAppearanceTest {
                     )
                 }
             }
+            compose.runOnIdle {
+                if (model.isDarkMode) model.toggleTheme()
+                dark.value = false
+                model.startLesson(chapter, lesson)
+                screen.value = AppScreen.LESSON
+                val correctIdx = model.activeLesson?.questions?.firstOrNull()?.correctAnswerIdx ?: 0
+                model.selectLessonOption(correctIdx)
+                model.checkAnswer()
+            }
+            compose.mainClock.advanceTimeBy(200)
+            compose.waitForIdle()
+            captureScreenRoboImage(
+                File(directory, "lesson-correct-light.png").absolutePath
+            )
+
+            compose.runOnIdle {
+                model.startLesson(chapter, lesson)
+                val correctIdx = model.activeLesson?.questions?.firstOrNull()?.correctAnswerIdx ?: 0
+                val wrongIdx = (correctIdx + 1) % 4
+                model.selectLessonOption(wrongIdx)
+                model.checkAnswer()
+            }
+            compose.mainClock.advanceTimeBy(200)
+            compose.waitForIdle()
+            captureScreenRoboImage(
+                File(directory, "lesson-wrong-light.png").absolutePath
+            )
         } finally {
             ViewModelStore().apply { put("app", model); put("battle", battle); clear() }
         }

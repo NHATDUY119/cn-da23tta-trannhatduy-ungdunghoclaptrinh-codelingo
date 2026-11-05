@@ -137,131 +137,166 @@ fun SettingsScreen(viewModel: AppViewModel) {
         )
 
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .neonGlow(CyberPrimary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(24.dp)),
-            shape = RoundedCornerShape(24.dp),
-            color = CyberSurface,
-            border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f))
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            color = NavyHeroBg
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
+                // Avatar đại diện ở giữa (giống thẻ Profile Richard A. Bachmann trong mẫu 2)
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(NavyHeroSurface)
+                        .border(2.dp, NavyHeroAccent, CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
-                    // Avatar đại diện
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(CyberPrimary, CyberSecondary))),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Text(
+                        text = displayName.take(1).uppercase(),
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = NavyHeroText
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = displayName.take(1).uppercase(),
-                            fontSize = 24.sp,
+                            text = displayName,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = CyberBlack
+                            color = NavyHeroText
                         )
+                        if (!isGuest && email != null) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Default.Verified,
+                                contentDescription = "Verified",
+                                tint = NavyHeroAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = displayName,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = CyberText
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            if (!isGuest) {
-                                Icon(
-                                    imageVector = Icons.Default.Verified,
-                                    contentDescription = "Verified",
-                                    tint = CyberPrimary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
+                    Text(
+                        text = email ?: "Tài khoản khách (Ẩn danh)",
+                        fontSize = 13.sp,
+                        color = NavyHeroMuted
+                    )
 
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Huy hiệu phân loại tài khoản
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = NavyHeroSurface
+                    ) {
                         Text(
-                            text = email ?: "Tài khoản khách (Ẩn danh)",
-                            fontSize = 14.sp,
-                            color = CyberMuted
+                            text = if (isGuest || email == null) "CHẾ ĐỘ KHÁCH" else "HỌC VIÊN CHÍNH THỨC",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = NavyHeroAccent,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
+                    }
+                }
 
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        // Huy hiệu phân loại tài khoản
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isGuest) CyberYellow.copy(alpha = 0.15f) else CyberPrimary.copy(alpha = 0.15f),
-                            border = BorderStroke(1.dp, if (isGuest) CyberYellow.copy(alpha = 0.5f) else CyberPrimary.copy(alpha = 0.5f))
-                        ) {
+                // 3 cột thống kê nhanh (XP | Streak | Gems)
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = NavyHeroSurface,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = if (isGuest) "CHẾ ĐỘ KHÁCH" else "HỌC VIÊN CHÍNH THỨC",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isGuest) CyberYellow else CyberPrimary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                text = "${currentProgress?.xp ?: 0}",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = NavyHeroText
                             )
+                            Text("Tổng XP", fontSize = 12.sp, color = NavyHeroMuted)
+                        }
+                        Box(Modifier.width(1.dp).height(28.dp).background(NavyHeroMuted.copy(alpha = 0.25f)))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "${currentProgress?.streak ?: 0} ngày",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = NavyHeroText
+                            )
+                            Text("Chuỗi Streak", fontSize = 12.sp, color = NavyHeroMuted)
+                        }
+                        Box(Modifier.width(1.dp).height(28.dp).background(NavyHeroMuted.copy(alpha = 0.25f)))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "${currentProgress?.gems ?: 0}",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = NavyHeroText
+                            )
+                            Text("Ví Gems", fontSize = 12.sp, color = NavyHeroMuted)
                         }
                     }
                 }
 
-                HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
-
                 // Hàng thao tác: Đồng bộ ngay & Đăng xuất / Đăng ký
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
                         onClick = { viewModel.syncWithCloud() },
                         enabled = !isSyncing,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberPrimary),
-                        border = BorderStroke(1.dp, CyberPrimary)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NavyHeroText),
+                        border = BorderStroke(1.dp, NavyHeroMuted.copy(alpha = 0.45f))
                     ) {
                         Icon(
                             imageVector = Icons.Default.Sync,
                             contentDescription = "Sync",
                             modifier = if (isSyncing) Modifier.size(15.dp).rotate(rotationAngle) else Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Đồng bộ", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Đồng bộ", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
 
-                    if (isGuest) {
+                    if (isGuest || email == null) {
                         Button(
                             onClick = { viewModel.navigateTo(AppScreen.LOGIN) },
-                            modifier = Modifier.weight(1.1f),
+                            modifier = Modifier.weight(1.1f).heightIn(min = 48.dp),
                             shape = RoundedCornerShape(16.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = CyberYellow)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0B2240))
                         ) {
-                            Icon(Icons.Default.Login, contentDescription = null, tint = CyberBlack, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Đăng ký", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = CyberBlack, maxLines = 1, softWrap = false)
+                            Icon(Icons.Default.Login, contentDescription = null, tint = Color(0xFF0B2240), modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Đăng ký", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0B2240), maxLines = 1, softWrap = false)
                         }
                     } else {
                         OutlinedButton(
                             onClick = { showSignOutConfirm = true },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             shape = RoundedCornerShape(16.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberAccent),
-                            border = BorderStroke(1.dp, CyberAccent)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFCA5A5)),
+                            border = BorderStroke(1.dp, Color(0xFFFCA5A5).copy(alpha = 0.6f))
                         ) {
                             Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Đăng xuất", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Đăng xuất", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -277,15 +312,13 @@ fun SettingsScreen(viewModel: AppViewModel) {
             viewModel.getUserCompetency()
         }
 
-        Text("Kỹ năng của bạn", style = MaterialTheme.typography.titleLarge, color = CyberText)
+        Text("Kỹ năng của bạn", style = MaterialTheme.typography.titleLarge, color = CyberText, fontWeight = FontWeight.ExtraBold)
 
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .neonGlow(CyberSecondary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(24.dp)),
+            modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             color = CyberSurface,
-            border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.4f))
+            border = BorderStroke(1.dp, CyberSurfaceLight)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -293,11 +326,17 @@ fun SettingsScreen(viewModel: AppViewModel) {
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Đánh giá tổng quan", style = MaterialTheme.typography.labelLarge, color = CyberMuted)
-                    Text(competency.overallLevel, style = MaterialTheme.typography.titleLarge, color = CyberText)
-                    Surface(shape = RoundedCornerShape(16.dp), color = CyberSurfaceLight) {
+                    Text(
+                        competency.overallLevel.replace(Regex("[\\p{So}\\p{Cn}]"), "").trim(),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = CyberText,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Surface(shape = RoundedCornerShape(16.dp), color = IceBlueContainer) {
                         Text(
                             "Điểm mạnh: ${competency.strongestSkill}",
                             style = MaterialTheme.typography.bodyMedium, color = CyberPrimary,
+                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.fillMaxWidth().padding(12.dp)
                         )
                     }
@@ -350,11 +389,10 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     )
                 }
 
-                // Hộp gợi ý sư phạm cá nhân hóa (Thích ứng cả Light Mode & Dark Mode)
+                // Hộp gợi ý sư phạm cá nhân hóa
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = CyberSurfaceLight,
-                    border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.35f))
+                    color = IceBlueContainer
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
@@ -363,7 +401,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         Icon(
                             imageVector = Icons.Default.TipsAndUpdates,
                             contentDescription = null,
-                            tint = CyberYellow,
+                            tint = CyberPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -382,11 +420,10 @@ fun SettingsScreen(viewModel: AppViewModel) {
         // ║            PHẦN 2: TÙY CHỈNH GIAO DIỆN & TRẢI NGHIỆM             ║
         // ╚══════════════════════════════════════════════════════════════════╝
         Text(
-            text = "TRẢI NGHIỆM HỌC TẬP",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = AppFont,
-            color = CyberPrimary
+            text = "Trải nghiệm học tập",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = CyberText
         )
 
         Surface(
@@ -402,7 +439,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 // Tùy chọn 1: Chế độ Tối (Dark Mode)
                 SettingToggleRow(
                     icon = if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
-                    iconTint = CyberYellow,
+                    iconTint = CyberPrimary,
                     title = "Chế độ tối (Dark Mode)",
                     subtitle = if (isDark) "Đang dùng giao diện tối" else "Đang dùng giao diện sáng",
                     checked = isDark,
@@ -416,7 +453,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     icon = if (isSound) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
                     iconTint = CyberSecondary,
                     title = "Âm thanh & Hiệu ứng",
-                    subtitle = "Phát âm thanh phản hồi khi trả lời quiz, mở rương",
+                    subtitle = "Phát âm thanh phản hồi khi trả lời câu hỏi, mở rương",
                     checked = isSound,
                     onCheckedChange = { viewModel.toggleSound() }
                 )
@@ -429,347 +466,34 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     icon = Icons.Default.NotificationsActive,
                     iconTint = CyberPrimary,
                     title = "Nhắc nhở học tập hàng ngày",
-                    subtitle = "Tự động chạy ngầm bằng WorkManager lúc 20:00 để giữ vững Streak",
+                    subtitle = "Tự động nhắc học lúc 20:00 để duy trì chuỗi Streak",
                     checked = reminderEnabled,
                     onCheckedChange = {
                         reminderEnabled = it
                         if (it) {
                             com.example.utils.NotificationHelper.scheduleStreakReminderWork(context)
-                            Toast.makeText(context, "Đã bật thông báo ngầm WorkManager lúc 20:00", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Đã bật thông báo nhắc học lúc 20:00", Toast.LENGTH_SHORT).show()
                         } else {
                             com.example.utils.NotificationHelper.cancelStreakReminderWork(context)
                             Toast.makeText(context, "Đã tắt nhắc nhở Streak", Toast.LENGTH_SHORT).show()
                         }
                     }
                 )
-
-                // Kiểm tra trạng thái đã nối chuỗi hôm nay chưa
-                val todayStr = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date()) }
-                val isCompletedToday = currentProgress?.lastActiveDate == todayStr
-
-                if (isCompletedToday) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = CyberGreen.copy(alpha = 0.15f),
-                        border = BorderStroke(1.dp, CyberGreen.copy(alpha = 0.5f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("✓", color = CyberGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Hôm nay bạn đã nối chuỗi (${currentProgress?.streak ?: 0} ngày 🔥) → Không cần nhắc nhở!",
-                                color = CyberGreen,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = CyberYellow.copy(alpha = 0.15f),
-                        border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.5f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("⚠️", fontSize = 14.sp)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Hôm nay chưa học bài → Sẽ có thông báo nhắc giữ Streak lúc 20:00 tối!",
-                                color = CyberYellow,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-
-                // Hàng nút tương tác: Kiểm tra thực tế & Mô phỏng demo
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = {
-                            if (isCompletedToday) {
-                                Toast.makeText(
-                                    context,
-                                    "🎉 Hôm nay bạn đã hoàn thành bài học và nối chuỗi thành công rồi! Hệ thống KHÔNG gửi thông báo làm phiền.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            } else {
-                                val streak = currentProgress?.streak ?: 0
-                                com.example.utils.NotificationHelper.triggerTestNotification(context, streak)
-                                Toast.makeText(
-                                    context,
-                                    "🔥 Hôm nay bạn CHƯA học bài! Đã gửi thông báo nhắc nhở giữ chuỗi Streak lên đỉnh màn hình.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isCompletedToday) CyberGreen.copy(alpha = 0.2f) else CyberYellow.copy(alpha = 0.25f)
-                        ),
-                        border = BorderStroke(1.dp, if (isCompletedToday) CyberGreen else CyberYellow),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1.3f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                    ) {
-                        Text(
-                            text = if (isCompletedToday) "✓ Đã an toàn hôm nay" else "🔔 Kiểm tra nhắc Streak",
-                            color = if (isCompletedToday) CyberGreen else CyberYellow,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = AppFont
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            val streak = currentProgress?.streak ?: 3
-                            com.example.utils.NotificationHelper.triggerTestNotification(context, streak)
-                            Toast.makeText(context, "📢 Đã gửi thông báo mô phỏng (Demo) lên thanh trạng thái!", Toast.LENGTH_SHORT).show()
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, CyberMuted.copy(alpha = 0.6f)),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                    ) {
-                        Text(
-                            text = "Mô phỏng 📢",
-                            color = CyberText,
-                            fontSize = 12.sp,
-                            fontFamily = AppFont
-                        )
-                    }
-                }
             }
         }
 
         // ╔══════════════════════════════════════════════════════════════════╗
-        // ║            PHẦN 3: QUẢN TRỊ NỘI DUNG (ADMIN CMS & OTA)          ║
+        // ║            PHẦN 3: ĐỒNG BỘ GIÁO TRÌNH & MÁY CHỦ (OTA)            ║
         // ╚══════════════════════════════════════════════════════════════════╝
-        val serverMode = viewModel.serverMode
         val customServerUrl = viewModel.customServerUrl
         val isPinging = viewModel.isPingingServer
         val pingMsg = viewModel.serverPingMessage
 
         Text(
-            text = "QUẢN TRỊ NỘI DUNG (ADMIN CMS & OTA)",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = AppFont,
-            color = CyberSecondary
-        )
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .neonGlow(CyberSecondary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(24.dp)),
-            shape = RoundedCornerShape(24.dp),
-            color = CyberSurface,
-            border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.4f))
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // HÀNG TIÊU ĐỀ
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(CyberSecondary.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Dns,
-                                contentDescription = null,
-                                tint = CyberSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "Giáo trình $currentLang",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = CyberText
-                            )
-                            Text(
-                                text = "Máy Chủ Riêng (Node.js REST API & PostgreSQL)",
-                                fontSize = 12.sp,
-                                color = CyberPrimary
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = CyberSecondary.copy(alpha = 0.15f),
-                        border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
-                    ) {
-                        Text(
-                            text = "Phiên bản v$curriculumVersion",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = AppFont,
-                            color = CyberSecondary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-
-                // ── BẢNG ĐIỀU KHIỂN MÁY CHỦ TRUNG TÂM (NODE.JS + POSTGRESQL) ──
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(CyberBlack.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
-                        .border(1.dp, CyberSecondary.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "ĐỊA CHỈ REST API SERVER:",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = AppFont,
-                            color = CyberSecondary
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(CyberPrimary))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("PostgreSQL Cloud", fontSize = 12.sp, color = CyberPrimary, fontFamily = AppFont)
-                        }
-                    }
-
-                    var inputUrl by remember(customServerUrl) { mutableStateOf(customServerUrl) }
-
-                    OutlinedTextField(
-                        value = inputUrl,
-                        onValueChange = {
-                            inputUrl = it
-                            viewModel.updateCustomServerUrl(it)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = androidx.compose.ui.text.TextStyle(
-                            fontFamily = AppFont,
-                            fontSize = 14.sp,
-                            color = CyberText
-                        ),
-                        singleLine = true,
-                        placeholder = { Text("http://10.0.2.2:3000 hoặc IP LAN", fontSize = 12.sp, color = CyberMuted) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = CyberSecondary,
-                            unfocusedBorderColor = CyberSurfaceLight,
-                            focusedContainerColor = CyberBlack,
-                            unfocusedContainerColor = CyberBlack
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "CMS: http://localhost:3000/admin",
-                            fontSize = 12.sp,
-                            color = CyberMuted,
-                            fontFamily = AppFont
-                        )
-
-                        Button(
-                            onClick = { viewModel.pingCustomServer() },
-                            enabled = !isPinging,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            if (isPinging) {
-                                CircularProgressIndicator(modifier = Modifier.size(12.dp), color = CyberBlack, strokeWidth = 2.dp)
-                            } else {
-                                Text("Kiểm tra", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CyberBlack, maxLines = 1, softWrap = false)
-                            }
-                        }
-                    }
-
-                    // Phản hồi Ping Test
-                    if (pingMsg != null) {
-                        Text(
-                            text = pingMsg ?: "",
-                            fontSize = 12.sp,
-                            color = if (pingMsg?.contains("thành công") == true) CyberPrimary else CyberAccent,
-                            fontFamily = AppFont
-                        )
-                    }
-                }
-
-                HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
-
-                // Các nút tác vụ
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Nút Tải / Cập nhật giáo trình từ Server
-                    Button(
-                        onClick = { viewModel.clearAndReloadCurriculum() },
-                        enabled = !isSyncing,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Sync",
-                            tint = CyberBlack,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "ĐỒNG BỘ GIÁO TRÌNH (OTA)",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = CyberBlack,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-            }
-        }
-
-        // ╔══════════════════════════════════════════════════════════════════╗
-        // ║            PHẦN 4: THÔNG TIN HỆ THỐNG & ĐỒ ÁN                   ║
-        // ╚══════════════════════════════════════════════════════════════════╝
-        Text(
-            text = "THÔNG TIN HỆ THỐNG",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = AppFont,
-            color = CyberPrimary
+            text = "Đồng bộ giáo trình (OTA)",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = CyberText
         )
 
         Surface(
@@ -782,57 +506,137 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                InfoRow(label = "Ứng dụng", value = "CodeLingo (Gamified Coding)")
-                InfoRow(label = "Phiên bản", value = "v2.0.0 (3-Tier Enterprise)")
-                InfoRow(label = "Nền tảng", value = "Kotlin Native + Jetpack Compose")
-                InfoRow(label = "Cơ sở dữ liệu", value = "Room SQLite + PostgreSQL Cloud (Supabase)")
-                InfoRow(label = "Máy chủ API", value = "Node.js REST API (Express + JWT)")
-                InfoRow(label = "Kiến trúc", value = "3-Tier (Compose + Node.js + PostgreSQL)")
-                InfoRow(label = "Đề tài", value = "Đồ án Tốt nghiệp CNTT / KTPM")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(IceBlueContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Dns,
+                                contentDescription = null,
+                                tint = CyberPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "Giáo trình $currentLang",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = CyberText
+                            )
+                            Text(
+                                text = "Cập nhật bài học mới từ máy chủ",
+                                fontSize = 12.sp,
+                                color = CyberMuted
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = IceBlueContainer
+                    ) {
+                        Text(
+                            text = "v$curriculumVersion",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = AppFont,
+                            color = CyberPrimary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                var inputUrl by remember(customServerUrl) { mutableStateOf(customServerUrl) }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = inputUrl,
+                        onValueChange = {
+                            inputUrl = it
+                            viewModel.updateCustomServerUrl(it)
+                        },
+                        modifier = Modifier.weight(1f),
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontFamily = AppFont,
+                            fontSize = 13.sp,
+                            color = CyberText
+                        ),
+                        singleLine = true,
+                        placeholder = { Text("http://10.0.2.2:3000", fontSize = 12.sp, color = CyberMuted) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = CyberPrimary,
+                            unfocusedBorderColor = CyberSurfaceLight
+                        ),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+
+                    Button(
+                        onClick = { viewModel.pingCustomServer() },
+                        enabled = !isPinging,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = IceBlueContainer, contentColor = CyberPrimary),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        if (isPinging) {
+                            CircularProgressIndicator(modifier = Modifier.size(14.dp), color = CyberPrimary, strokeWidth = 2.dp)
+                        } else {
+                            Text("Kiểm tra", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = CyberPrimary, maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+
+                if (pingMsg != null) {
+                    Text(
+                        text = pingMsg,
+                        fontSize = 12.sp,
+                        color = if (pingMsg.contains("thành công")) StatusSuccess else StatusError,
+                        fontFamily = AppFont
+                    )
+                }
+
+                Button(
+                    onClick = { viewModel.clearAndReloadCurriculum() },
+                    enabled = !isSyncing,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = NavyHeroBg, contentColor = NavyHeroText)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Sync",
+                        tint = NavyHeroText,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Cập nhật giáo trình ngay",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = NavyHeroText,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-    }
-
-    // ── DIALOG XÁC NHẬN XUẤT BẢN GIÁO TRÌNH LÊN CLOUD ──
-    if (showPublishConfirm) {
-        AlertDialog(
-            onDismissRequest = { showPublishConfirm = false },
-            title = {
-                Text(
-                    text = "Cập nhật giáo trình lên Máy chủ?",
-                    fontWeight = FontWeight.Bold,
-                    color = CyberSecondary
-                )
-            },
-            text = {
-                Text(
-                    text = "Hệ thống sẽ lấy nội dung bài học $currentLang và cập nhật lên Node.js REST API Server thành phiên bản v${curriculumVersion + 1}.\n\nTất cả học viên sẽ tự động nhận bản cập nhật mới nhất qua mạng!",
-                    color = CyberText,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showPublishConfirm = false
-                        viewModel.publishCurriculum(currentLang)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary)
-                ) {
-                    Text("Xác nhận Đẩy", color = CyberBlack, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPublishConfirm = false }) {
-                    Text("Hủy", color = CyberMuted)
-                }
-            },
-            containerColor = CyberSurface,
-            shape = RoundedCornerShape(24.dp)
-        )
+        Spacer(modifier = Modifier.height(16.dp))
     }
 
     // ── DIALOG XÁC NHẬN ĐĂNG XUẤT ──
@@ -858,9 +662,9 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         showSignOutConfirm = false
                         viewModel.signOut()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CyberAccent)
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusError)
                 ) {
-                    Text("Đăng xuất", color = CyberBlack, fontWeight = FontWeight.Bold)
+                    Text("Đăng xuất", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -890,8 +694,8 @@ fun SettingToggleRow(
         Box(
             modifier = Modifier
                 .size(42.dp)
-                .clip(CircleShape)
-                .background(iconTint.copy(alpha = 0.15f)),
+                .clip(RoundedCornerShape(14.dp))
+                .background(IceBlueContainer),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -907,15 +711,15 @@ fun SettingToggleRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = CyberText
             )
             Text(
                 text = subtitle,
                 fontSize = 12.sp,
                 color = CyberMuted,
-                lineHeight = 20.sp
+                lineHeight = 18.sp
             )
         }
 
@@ -925,22 +729,11 @@ fun SettingToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = CyberBlack,
-                checkedTrackColor = CyberPrimary,
+                checkedThumbColor = Color.White,
+                checkedTrackColor = NavyHeroBg,
                 uncheckedThumbColor = CyberMuted,
-                uncheckedTrackColor = CyberSurfaceLight
+                uncheckedTrackColor = IceBlueContainer
             )
         )
-    }
-}
-
-@Composable
-fun InfoRow(label: String, value: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(text = label, fontSize = 14.sp, color = CyberMuted)
-        Text(text = value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = CyberText)
     }
 }

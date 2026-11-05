@@ -3,13 +3,16 @@ package com.example.ui.screens
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -18,76 +21,44 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import com.example.ui.theme.JetBrainsMonoFont
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.R
 import com.example.data.*
+import com.example.ui.*
 import com.example.ui.theme.*
-import com.example.utils.SoundPlayer
-import com.example.utils.CodeHighlighter
 import com.example.utils.AiTtsManager
+import com.example.utils.SoundPlayer
 import com.example.viewmodel.AppScreen
 import com.example.viewmodel.AppViewModel
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import com.example.R
-import com.example.ui.*
 
-// ╔══════════════════════════════════════════════════════════════════════╗
-// ║                 MÀN HÌNH BÀI HỌC (LessonScreen)                     ║
-// ║                                                                      ║
-// ║  File này chứa 2 Composable chính:                                   ║
-// ║  1. LessonScreen      → Màn hình câu hỏi (đang làm bài)            ║
-// ║  2. LessonCompleteView→ Màn hình kết quả (sau khi hoàn thành)       ║
-// ║                                                                      ║
-// ║  Luồng hoạt động của LessonScreen:                                   ║
-// ║  ┌─────────────────────────────────────────────────────────┐        ║
-// ║  │ Header: [Nút Back] [Tiêu đề bài] [Tim ❤️]              │        ║
-// ║  │ Progress Bar: tiến độ câu hỏi hiện tại / tổng số       │        ║
-// ║  │ ─────────────────────────────────────────────────────── │        ║
-// ║  │ SCROLLABLE CONTENT:                                      │        ║
-// ║  │   [Thẻ câu hỏi]                                         │        ║
-// ║  │   [Khối code (nếu có)]                                  │        ║
-// ║  │   [Các đáp án trắc nghiệm HOẶC ô nhập text]            │        ║
-// ║  │   [Banner kết quả + giải thích (sau khi check)]         │        ║
-// ║  │ ─────────────────────────────────────────────────────── │        ║
-// ║  │ Nút sticky: [BIÊN DỊCH CODE (CHECK)] hoặc [TIẾP TỤC]  │        ║
-// ║  └─────────────────────────────────────────────────────────┘        ║
-// ╚══════════════════════════════════════════════════════════════════════╝
-
-// ╔══════════════════════════════════════════════════════════════════════╗
-// ║  1. LessonScreen                                                     ║
-// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun LessonScreen(
     viewModel: AppViewModel,
     progress: UserProgress
 ) {
-    // ── GUARD CLAUSES (bảo vệ null safety) ──
-    // Nếu activeLesson hoặc currentQuestion là null → thoát ngay, không render gì
     val activeLesson = viewModel.activeLesson ?: return
     val totalQuestions = activeLesson.questions.size
     val currentIdx = viewModel.currentQuestionIdx
     val currentQuestion = activeLesson.questions.getOrNull(currentIdx) ?: return
     val focusManager = LocalFocusManager.current
-    
-    // Tự động nạp mã mẫu (template code) vào Editor khi câu hỏi là dạng gõ/sửa code
+
     LaunchedEffect(currentQuestion.id) {
         if (currentQuestion.isTextInput() && viewModel.inputTextAnswer.isEmpty()) {
             if (currentQuestion.codeSnippet.isNotBlank()) {
@@ -96,11 +67,8 @@ fun LessonScreen(
         }
     }
 
-    // State điều khiển Dialog cảnh báo thoát giữa chừng
     var showExitDialog by remember { mutableStateOf(false) }
 
-    // BackHandler: bắt sự kiện nhấn nút Back của hệ thống Android
-    // Nếu đang ở câu > 0 → mở dialog xác nhận (không thoát thẳng để tránh mất tiến độ)
     androidx.activity.compose.BackHandler {
         if (currentIdx > 0 && !viewModel.showLessonFinishedScreen) {
             showExitDialog = true
@@ -109,18 +77,14 @@ fun LessonScreen(
         }
     }
 
-    // ── TÍNH TOÁN TIẾN ĐỘ ──
-    val totalProgress = (currentIdx.toFloat() / totalQuestions.toFloat())
+    val totalProgress = (currentIdx.toFloat() / totalQuestions.coerceAtLeast(1).toFloat())
 
-    // ── HIỆU ỨNG TIM ĐẬP (Heartbeat Animation) ──
     val hearts = progress.hearts
     val infiniteTransition = rememberInfiniteTransition(label = "heartbeat")
-    // Khi tim < 3 → animate scale từ 0.95f → 1.15f lặp lại liên tục (nhắc nhở nguy hiểm)
-    // Khi tim >= 3 → scale cố định = 1f (không animate)
     val heartbeatScale by if (hearts < 3) {
         infiniteTransition.animateFloat(
             initialValue = 0.95f,
-            targetValue = 1.15f,
+            targetValue = 1.12f,
             animationSpec = infiniteRepeatable(
                 animation = tween(400, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
@@ -131,90 +95,96 @@ fun LessonScreen(
         remember { mutableStateOf(1f) }
     }
 
-    // ── CHUYỂN SANG MÀN HÌNH KẾT QUẢ ──
-    // Nếu ViewModel báo đã xong bài → render LessonCompleteView thay vì LessonScreen
     if (viewModel.showLessonFinishedScreen) {
         LessonCompleteView(viewModel)
         return
     }
 
-    // ── BỐ CỤC CHÍNH ──
-    // Column ngoài chia thành 2 phần: Header cố định + ScrollableContent + Nút sticky
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // Bấm bất kỳ đâu → ẩn bàn phím ảo (quan trọng cho câu hỏi text input)
+            .background(CyberBlack)
+            .statusBarsPadding()
             .pointerInput(Unit) {
                 detectTapGestures(onTap = {
                     focusManager.clearFocus()
                 })
             }
     ) {
-        // ── PHẦN HEADER ──
+        // ── PHẦN HEADER BÀI HỌC GỌN GÀNG CHUẨN BENTO ──
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 20.dp, start = 16.dp, end = 16.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(top = 10.dp, start = 16.dp, end = 16.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Hàng ngang: [Nút Back] [Tiêu đề bài học] [Đếm Tim]
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Nút thoát bài học (back button)
-                IconButton(
-                    onClick = {
-                        if (currentIdx > 0 && !viewModel.showLessonFinishedScreen) {
-                            showExitDialog = true  // Mở dialog xác nhận
-                        } else {
-                            viewModel.navigateTo(AppScreen.HOME)
-                        }
-                    }
+                // Nút thoát bài học
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(CyberSurface)
+                        .border(1.dp, CyberSurfaceLight, CircleShape)
+                        .clickable {
+                            if (currentIdx > 0 && !viewModel.showLessonFinishedScreen) {
+                                showExitDialog = true
+                            } else {
+                                viewModel.navigateTo(AppScreen.HOME)
+                            }
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Thoát bài học",
-                        tint = CyberText
+                        tint = CyberText,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
 
-                // Tiêu đề bài học ở giữa (truncate nếu quá dài)
+                // Tiêu đề bài học ở giữa
                 Text(
-                    text = "${activeLesson.title}",
-                    color = CyberMuted,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    text = activeLesson.title,
+                    color = CyberText,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     fontFamily = AppFont,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 10.dp)
                 )
 
-                // ── HIỂN THỊ SỐ TIM ──
-                // Box bao tim: khi < 3 tim → scale pulse lên xuống để báo nguy hiểm
-                Box(
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
-                    contentAlignment = Alignment.CenterEnd
+                // Huy hiệu Tim bằng Vector Icon sắc nét
+                Surface(
+                    modifier = Modifier.scale(heartbeatScale),
+                    shape = RoundedCornerShape(50),
+                    color = if (hearts > 0) StatusErrorBg else CyberSurfaceLight,
+                    border = BorderStroke(1.dp, if (hearts > 0) StatusError.copy(alpha = 0.35f) else CyberSurfaceLight)
                 ) {
                     Row(
-                        modifier = Modifier
-                            .scale(heartbeatScale)   // Animation scale tim đập
-                            .clip(RoundedCornerShape(50.dp))
-                            .border(BorderStroke(1.dp, CyberText.copy(alpha = 0.1f)), RoundedCornerShape(50.dp))
-                            .background(CyberText.copy(alpha = 0.05f))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(text = "❤️", fontSize = 12.sp)
+                        Icon(
+                            imageVector = Icons.Default.Favorite,
+                            contentDescription = null,
+                            tint = if (hearts > 0) StatusError else CyberMuted,
+                            modifier = Modifier.size(14.dp)
+                        )
                         Text(
-                            // Hiển thị "MAX" khi đầy tim, ngược lại hiện "x/10"
-                            text = if (hearts >= 10) "MAX" else "$hearts/10",
-                            color = if (hearts > 0) CyberAccent else CyberMuted,
+                            text = if (hearts >= 10) "10/10" else "$hearts/10",
+                            color = if (hearts > 0) StatusErrorText else CyberMuted,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             fontFamily = AppFont,
                             maxLines = 1
                         )
@@ -222,55 +192,67 @@ fun LessonScreen(
                 }
             }
 
-            // ── THANH TIẾN ĐỘ IDE ──
-            // Composable tùy chỉnh mô phỏng thanh loading của IDE
-            // progress = (câu hiện tại / tổng số câu), từ 0f đến 1f
             IDELoadingProgressBar(progress = totalProgress)
         }
 
         // ── PHẦN NỘI DUNG CUỘN ĐƯỢC ──
         Column(
             modifier = Modifier
-                .weight(1f)   // Chiếm toàn bộ không gian còn lại (giữa Header và Nút Sticky)
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ── THẺ CÂU HỎI ──
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
+            // ── THẺ CÂU HỎI (DEEP NAVY HERO HOẶC ICE BLUE CARD) ──
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = IceBlueContainer,
+                border = BorderStroke(1.dp, CyberSurfaceLight)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    // Số thứ tự câu hỏi (1-indexed)
-                    Text(
-                        text = "LƯỢT HỎI ${currentIdx + 1}/$totalQuestions",
-                        color = CyberSecondary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        fontFamily = AppFont
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    // TypewriterText: text xuất hiện từng ký tự một (hiệu ứng terminal)
-                    Box(modifier = Modifier.defaultMinSize(minHeight = 50.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = NavyHeroBg
+                        ) {
+                            Text(
+                                text = "CÂU HỎI ${currentIdx + 1}/$totalQuestions",
+                                color = NavyHeroText,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 11.sp,
+                                fontFamily = AppFont,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                         Text(
-                            text = currentQuestion.questionText,
-                            color = CyberText,
-                            fontSize = 16.sp,
-                            lineHeight = 24.sp
+                            text = progress.currentLanguage,
+                            color = CyberPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = AppFont
                         )
                     }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = currentQuestion.questionText,
+                        color = CyberText,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        lineHeight = 24.sp
+                    )
                 }
             }
 
-            // ── KHU VỰC BÀI TẬP & TRẢ LỜI (INLINE CODE EDITOR HOẶC TRẮC NGHIỆM) ──
+            // ── KHU VỰC BÀI TẬP & TRẢ LỜI ──
             if (currentQuestion.isTextInput()) {
-                // ══ DẠNG 1: GÕ VÀ SỬA CODE TRỰC TIẾP TRONG TERMINAL IDE ══
-                // Không dùng ô TextField rời rạc bên dưới nữa! Người dùng tương tác trực tiếp trên TerminalCodeBlock
-                val canRunCode = viewModel.inputTextAnswer.isNotBlank() && 
-                                 !viewModel.inputTextAnswer.contains("____") && 
-                                 !viewModel.inputTextAnswer.contains("...")
+                val canRunCode = viewModel.inputTextAnswer.isNotBlank() &&
+                    !viewModel.inputTextAnswer.contains("____") &&
+                    !viewModel.inputTextAnswer.contains("...")
 
                 TerminalCodeBlock(
                     code = viewModel.inputTextAnswer,
@@ -289,12 +271,10 @@ fun LessonScreen(
                     runButtonTooltip = if (!canRunCode) "Hoàn thiện code để chạy" else "Chạy thử"
                 )
             } else {
-                // ══ DẠNG 2: TRẮC NGHIỆM VỚI KHỐI MÃ NGUỒN MINH HỌA (NẾU CÓ) ══
                 if (currentQuestion.codeSnippet.isNotEmpty()) {
                     val isBlankFilling = currentQuestion.codeSnippet.contains("____") || currentQuestion.codeSnippet.contains("___")
                     val chosenOption = if (viewModel.selectedOptionIdx != null) currentQuestion.options.getOrNull(viewModel.selectedOptionIdx!!) else null
 
-                    // Nếu câu hỏi có ô khuyết ____ và đã chọn đáp án -> Tự động điền vào khối code
                     val displayCode = if (isBlankFilling && chosenOption != null) {
                         currentQuestion.codeSnippet.replace("____", chosenOption).replace("___", chosenOption)
                     } else {
@@ -320,7 +300,7 @@ fun LessonScreen(
                     )
                 }
 
-                // DẠNG TRẮC NGHIỆM: hiển thị các lựa chọn dạng KeycapButton
+                // ── DANH SÁCH LỰA CHỌN TRẮC NGHIỆM (ĐÚNG = XANH LÁ, SAI = ĐỎ RÕ RÀNG) ──
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -329,161 +309,252 @@ fun LessonScreen(
                         val isSelected = (viewModel.selectedOptionIdx == idx)
                         val isChecked = viewModel.isAnswerChecked
                         val isCorrect = currentQuestion.correctAnswerIdx == idx
+                        val optionLetter = ('A' + idx).toString()
 
-                        // ── MÀU NỀN NÚT theo trạng thái ──
-                        val btnBgColor = when {
-                            isChecked && isCorrect            -> CyberPrimary.copy(alpha = 0.2f)   // Đúng → xanh mờ
-                            isChecked && isSelected && !isCorrect -> CyberAccent.copy(alpha = 0.2f)// Sai  → đỏ mờ
-                            isSelected                        -> CyberSurfaceLight                  // Đang chọn → sáng
-                            else                              -> CyberSurface                       // Bình thường → tối
+                        val cardBgColor = when {
+                            isChecked && isCorrect -> StatusSuccessBg
+                            isChecked && isSelected && !isCorrect -> StatusErrorBg
+                            isSelected -> NavyHeroBg
+                            else -> CyberSurface
                         }
 
-                        // ── MÀU VIỀN NÚT theo trạng thái ──
-                        val btnBorderColor = when {
-                            isChecked && isCorrect            -> CyberPrimary
-                            isChecked && isSelected && !isCorrect -> CyberAccent
-                            isSelected                        -> CyberSecondary
-                            else                              -> CyberSurfaceLight
+                        val cardBorderColor = when {
+                            isChecked && isCorrect -> StatusSuccess
+                            isChecked && isSelected && !isCorrect -> StatusError
+                            isSelected -> NavyHeroBg
+                            else -> CyberSurfaceLight
                         }
 
-                        FriendlyButton(
-                            onClick = { viewModel.selectLessonOption(idx) },
-                            containerColor = btnBgColor,
-                            accentColor = btnBorderColor,
-                            enabled = !isChecked
+                        val optionTextColor = when {
+                            isChecked && isCorrect -> StatusSuccessText
+                            isChecked && isSelected && !isCorrect -> StatusErrorText
+                            isSelected -> NavyHeroText
+                            isChecked -> CyberMuted
+                            else -> CyberText
+                        }
+
+                        val badgeBgColor = when {
+                            isChecked && isCorrect -> StatusSuccess
+                            isChecked && isSelected && !isCorrect -> StatusError
+                            isSelected -> NavyHeroSurface
+                            else -> IceBlueContainer
+                        }
+
+                        val badgeTextColor = when {
+                            isChecked && (isCorrect || isSelected) -> Color.White
+                            isSelected -> NavyHeroAccent
+                            else -> CyberPrimary
+                        }
+
+                        Surface(
+                            onClick = { if (!isChecked) viewModel.selectLessonOption(idx) },
+                            shape = RoundedCornerShape(20.dp),
+                            color = cardBgColor,
+                            border = BorderStroke(
+                                if (isSelected || (isChecked && isCorrect)) 2.dp else 1.dp,
+                                cardBorderColor
+                            ),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = option,
-                                color = when {
-                                    isChecked && isCorrect            -> CyberPrimary
-                                    isChecked && isSelected && !isCorrect -> CyberAccent
-                                    isSelected                        -> CyberSecondary
-                                    else                              -> CyberText
-                                },
-                                fontSize = 14.sp,
-                                fontFamily = JetBrainsMonoFont,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                textAlign = TextAlign.Start,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = badgeBgColor,
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = optionLetter,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = AppFont,
+                                            color = badgeTextColor
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.width(12.dp))
+
+                                Text(
+                                    text = option,
+                                    color = optionTextColor,
+                                    fontSize = 14.sp,
+                                    fontFamily = JetBrainsMonoFont,
+                                    fontWeight = if (isSelected || (isChecked && isCorrect)) FontWeight.Bold else FontWeight.Medium,
+                                    textAlign = TextAlign.Start,
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                if (isChecked && isCorrect) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = "Đáp án đúng",
+                                        tint = StatusSuccess,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                } else if (isChecked && isSelected && !isCorrect) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.Cancel,
+                                        contentDescription = "Đáp án sai",
+                                        tint = StatusError,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // ── BANNER KẾT QUẢ VÀ GIẢI THÍCH ──
-            // Xuất hiện sau khi người dùng bấm CHECK (isAnswerChecked = true)
+            // ── BANNER KẾT QUẢ & GIẢI THÍCH (XANH LÁ KHI ĐÚNG / ĐỎ KHI SAI) ──
             if (viewModel.isAnswerChecked) {
-                val glowColor = if (viewModel.isCorrectAnswer) CyberPrimary else CyberAccent
-                Box(
+                val isCorrectAns = viewModel.isCorrectAnswer
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        // shake modifier: rung nhẹ khi sai (hiệu ứng từ Components.kt)
-                        .shake(isShaking = !viewModel.isCorrectAnswer)
-                        .neonGlow(color = glowColor.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
-                        .glassmorphism(
-                            shape = RoundedCornerShape(24.dp),
-                            borderAlpha = 0.6f,
-                            backgroundAlpha = 0.2f
-                        )
+                        .shake(isShaking = !isCorrectAns),
+                    shape = RoundedCornerShape(24.dp),
+                    color = if (isCorrectAns) StatusSuccessBg else StatusErrorBg,
+                    border = BorderStroke(1.5.dp, if (isCorrectAns) StatusSuccess else StatusError)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            // Hình ảnh Linh vật thể hiện trạng thái Đúng (vui mừng) hoặc Sai (mếu máo)
-                            val mascotRes = if (viewModel.isCorrectAnswer) R.drawable.mascot_correct else R.drawable.mascot_wrong
+                            val mascotRes = if (isCorrectAns) R.drawable.mascot_correct else R.drawable.mascot_wrong
                             Image(
                                 painter = painterResource(id = mascotRes),
-                                contentDescription = if (viewModel.isCorrectAnswer) "Mascot Correct" else "Mascot Wrong",
-                                modifier = Modifier.size(68.dp),
+                                contentDescription = if (isCorrectAns) "Mascot Correct" else "Mascot Wrong",
+                                modifier = Modifier.size(58.dp),
                                 contentScale = ContentScale.Fit
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (viewModel.isCorrectAnswer) "Chính xác! Làm tốt lắm 🎉" else "Chưa đúng, cùng xem lại nhé",
-                                    color = if (viewModel.isCorrectAnswer) CyberPrimary else CyberAccent,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = AppFont
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = if (isCorrectAns) Icons.Default.CheckCircle else Icons.Default.Cancel,
+                                        contentDescription = null,
+                                        tint = if (isCorrectAns) StatusSuccess else StatusError,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (isCorrectAns) "Chính xác! Làm tốt lắm" else "Chưa đúng, cùng xem lại nhé",
+                                        color = if (isCorrectAns) StatusSuccessText else StatusErrorText,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = AppFont
+                                    )
+                                }
                                 Spacer(modifier = Modifier.height(4.dp))
-                                // Giải thích lý do đúng/sai (lấy từ dữ liệu bài học)
                                 Text(
                                     text = currentQuestion.explanation,
                                     color = CyberText,
-                                    fontSize = 16.sp,
-                                    lineHeight = 24.sp
+                                    fontSize = 14.sp,
+                                    lineHeight = 21.sp
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // NÚT Hỏi AI Tutor (GEMINI EXPLAINER)
-                        OutlinedButton(
+                        // Nút mở Gia sư AI theo phong cách Deep Navy Bento
+                        Surface(
                             onClick = {
                                 val userAns = if (currentQuestion.isTextInput()) viewModel.inputTextAnswer else currentQuestion.options.getOrNull(viewModel.selectedOptionIdx ?: -1) ?: ""
                                 viewModel.askAiTutor(currentQuestion, userAns, progress.currentLanguage)
                             },
-                            border = BorderStroke(1.dp, CyberYellow),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(containerColor = CyberYellow.copy(alpha = 0.1f)),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            shape = RoundedCornerShape(16.dp),
+                            color = NavyHeroBg,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("🤖", fontSize = 16.sp)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Hỏi Gia sư AI (Gemini Explainer)",
-                                color = CyberYellow,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = AppFont
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    SoftIconBox(
+                                        icon = Icons.Default.AutoAwesome,
+                                        iconTint = NavyHeroAccent,
+                                        containerColor = NavyHeroSurface,
+                                        size = 32.dp,
+                                        cornerRadius = 10.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            text = "Hỏi Gia sư AI",
+                                            color = NavyHeroText,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = AppFont
+                                        )
+                                        Text(
+                                            text = "Giải thích chi tiết & gợi ý tư duy",
+                                            color = NavyHeroMuted,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                }
+                                CircleArrowBadge(
+                                    containerColor = Color.White,
+                                    contentColor = Color(0xFF0B2240),
+                                    size = 28.dp
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        // ── NÚT STICKY (dính ở đáy màn hình) ──
+        // ── NÚT STICKY DƯỚI ĐÁY MÀN HÌNH ──
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             if (!viewModel.isAnswerChecked) {
-                // Nút CHECK: enabled khi đã chọn/nhập đáp án
+                val canCheck = if (currentQuestion.isTextInput()) viewModel.inputTextAnswer.isNotBlank() else viewModel.selectedOptionIdx != null
                 val checkButtonText = if (currentQuestion.isTextInput()) "Kiểm tra câu trả lời" else "Kiểm tra đáp án"
                 FriendlyButton(
                     onClick = { viewModel.checkAnswer() },
-                    containerColor = CyberPrimary,
-                    accentColor = CyberPrimary,
-                    enabled = if (currentQuestion.isTextInput()) viewModel.inputTextAnswer.isNotBlank() else viewModel.selectedOptionIdx != null,
+                    containerColor = NavyHeroBg,
+                    accentColor = NavyHeroBg,
+                    enabled = canCheck,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = checkButtonText,
-                        color = if ((currentQuestion.isTextInput() && viewModel.inputTextAnswer.isNotBlank()) || (!currentQuestion.isTextInput() && viewModel.selectedOptionIdx != null)) CyberSurface else CyberMuted,
-                        fontWeight = FontWeight.Bold,
+                        color = if (canCheck) NavyHeroText else CyberMuted,
+                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 16.sp,
                         maxLines = 1,
                         softWrap = false
                     )
                 }
             } else {
-                // Nút TIẾP TỤC (sau khi đã check)
+                val isCorrectAns = viewModel.isCorrectAnswer
                 val nextButtonText = if (currentIdx < totalQuestions - 1) "Tiếp tục học" else "Hoàn thành bài học"
                 FriendlyButton(
                     onClick = { viewModel.nextQuestion() },
-                    containerColor = if (viewModel.isCorrectAnswer) CyberPrimary else CyberSecondary,
-                    accentColor = if (viewModel.isCorrectAnswer) CyberPrimary else CyberSecondary,
+                    containerColor = if (isCorrectAns) StatusSuccess else StatusError,
+                    accentColor = if (isCorrectAns) StatusSuccess else StatusError,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = nextButtonText,
-                        color = CyberSurface,
-                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 16.sp,
                         maxLines = 1,
                         softWrap = false
@@ -493,65 +564,64 @@ fun LessonScreen(
         }
     }
 
-    // ── DIALOG CẢNH BÁO THOÁT ──
-    // Hiển thị khi người dùng bấm Back đang giữa chừng bài học
+    // ── DIALOG CẢNH BÁO THOÁT BÀI HỌC CHUẨN BENTO ──
     if (showExitDialog) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = { showExitDialog = false }) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .neonGlow(color = CyberAccent.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
-                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.6f, backgroundAlpha = 0.5f)
+        Dialog(onDismissRequest = { showExitDialog = false }) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = CyberSurface,
+                border = BorderStroke(1.dp, CyberSurfaceLight),
+                shadowElevation = 8.dp
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    SoftIconBox(
+                        icon = Icons.Default.WarningAmber,
+                        iconTint = StatusError,
+                        containerColor = StatusErrorBg,
+                        size = 56.dp,
+                        cornerRadius = 18.dp
+                    )
                     Text(
-                        text = "Bạn muốn dừng bài học?",
-                        color = CyberAccent,
-                        fontWeight = FontWeight.Bold,
+                        text = "Dừng bài học hiện tại?",
+                        color = CyberText,
+                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp,
                         fontFamily = AppFont
                     )
                     Text(
-                        text = "Bạn đang làm dở bài học. Toàn bộ tiến trình sẽ không được lưu nếu bạn thoát lúc này. Bạn có chắc chắn muốn thoát?",
-                        color = CyberText,
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp,
+                        text = "Tiến độ câu hỏi trong bài này sẽ không được lưu nếu bạn thoát ngay lúc này.",
+                        color = CyberMuted,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Nút THOÁT: xác nhận thoát bài học, mất tiến độ
-                        Box(modifier = Modifier.weight(1f)) {
-                            FriendlyButton(
-                                onClick = {
-                                    showExitDialog = false
-                                    viewModel.navigateTo(AppScreen.HOME)
-                                },
-                                containerColor = CyberSurfaceLight,
-                                accentColor = CyberSurfaceLight,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("THOÁT", color = CyberAccent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            }
+                        OutlinedButton(
+                            onClick = {
+                                showExitDialog = false
+                                viewModel.navigateTo(AppScreen.HOME)
+                            },
+                            modifier = Modifier.weight(1f).heightIn(min = 50.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, StatusError.copy(alpha = 0.5f))
+                        ) {
+                            Text("Thoát", color = StatusError, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                         }
-                        // Nút HỌC TIẾP: đóng dialog, tiếp tục làm bài
-                        Box(modifier = Modifier.weight(1f)) {
-                            FriendlyButton(
-                                onClick = { showExitDialog = false },
-                                containerColor = CyberPrimary,
-                                accentColor = CyberPrimary,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("HỌC TIẾP", color = CyberBlack, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                            }
+                        FriendlyButton(
+                            onClick = { showExitDialog = false },
+                            containerColor = NavyHeroBg,
+                            accentColor = NavyHeroBg,
+                            modifier = Modifier.weight(1.2f)
+                        ) {
+                            Text("Học tiếp", color = NavyHeroText, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                         }
                     }
                 }
@@ -559,566 +629,566 @@ fun LessonScreen(
         }
     }
 
-    // ── DIALOG GIA SƯ AI (GEMINI EXPLAINER TOÀN DIỆN - CHUỖI HỘI THOẠI) ──
+    // ── DIALOG GIA SƯ AI (BENTO MODERN MODAL) ──
     if (viewModel.isAskingAi || viewModel.aiChatHistory.isNotEmpty() || viewModel.aiExplanation != null) {
         val context = LocalContext.current
         var followUpInputText by remember { mutableStateOf("") }
         var copiedToClipboard by remember { mutableStateOf(false) }
-        val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+        val clipboardManager = LocalClipboardManager.current
         val chatScrollState = rememberScrollState()
 
         val isTtsSpeaking by AiTtsManager.isSpeaking.collectAsState()
         val currentUtteranceId by AiTtsManager.currentUtteranceId.collectAsState()
 
-        // Khởi tạo an toàn TTS Engine khi hộp thoại AI mở ra
         LaunchedEffect(Unit) {
             AiTtsManager.init(context)
         }
 
-        // Tự động dừng phát âm khi người học đóng hộp thoại hoặc chuyển màn hình
         DisposableEffect(Unit) {
             onDispose {
                 AiTtsManager.stop()
             }
         }
 
-        // Tự động cuộn xuống tin nhắn mới nhất khi có câu hỏi/câu trả lời mới
         LaunchedEffect(viewModel.aiChatHistory.size, viewModel.isAskingFollowUp) {
             chatScrollState.animateScrollTo(chatScrollState.maxValue)
         }
 
-        androidx.compose.ui.window.Dialog(
+        Dialog(
             onDismissRequest = {
                 AiTtsManager.stop()
                 viewModel.clearAiExplanation()
             },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+            properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth(0.96f)
-                    .fillMaxHeight(0.92f)
-                    .neonGlow(color = CyberYellow.copy(alpha = 0.35f), radius = 18.dp, shape = RoundedCornerShape(22.dp)),
-                shape = RoundedCornerShape(22.dp),
-                color = CyberSurface,
-                border = BorderStroke(1.5.dp, CyberYellow.copy(alpha = 0.6f))
+                    .fillMaxWidth(0.95f)
+                    .fillMaxHeight(0.88f),
+                shape = RoundedCornerShape(28.dp),
+                color = CyberBlack,
+                border = BorderStroke(1.dp, CyberSurfaceLight),
+                shadowElevation = 10.dp
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Header Dialog
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // ── 1. HEADER GIA SƯ AI (DEEP NAVY HERO BANNER) ──
+                    Surface(
+                        color = NavyHeroBg,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("🤖", fontSize = 20.sp)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = "GIA SƯ AI CODELINGO",
-                                    color = CyberYellow,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 16.sp,
-                                    fontFamily = AppFont
-                                )
-                                Text(
-                                    text = "Hội thoại giải đáp & đào sâu tư duy 24/7",
-                                    color = CyberMuted,
-                                    fontSize = 12.sp
-                                )
-                            }
-                        }
-                        IconButton(
-                            onClick = {
-                                AiTtsManager.stop()
-                                viewModel.clearAiExplanation()
-                            },
-                            modifier = Modifier.size(26.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = CyberMuted, modifier = Modifier.size(18.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                SoftIconBox(
+                                    icon = Icons.Default.AutoAwesome,
+                                    iconTint = NavyHeroAccent,
+                                    containerColor = NavyHeroSurface,
+                                    size = 38.dp,
+                                    cornerRadius = 12.dp
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Gia sư AI CodeLingo",
+                                        color = NavyHeroText,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 15.sp,
+                                        fontFamily = AppFont
+                                    )
+                                    Text(
+                                        text = "Giải đáp cú pháp & tư duy 24/7",
+                                        color = NavyHeroMuted,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+
+                            // Cụm nút công cụ gọn trên Header: Lưu ghi chú (+2 XP), Sao chép, Đóng
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                val isSaved = viewModel.aiNoteSavedMessage != null && viewModel.aiNoteSavedMessage!!.contains("Đã lưu")
+                                if (!viewModel.isAskingAi) {
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = if (isSaved) StatusSuccess else NavyHeroSurface,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .clickable {
+                                                if (!isSaved) viewModel.saveCurrentAiNote()
+                                            }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isSaved) Icons.Default.Check else Icons.Default.BookmarkBorder,
+                                                contentDescription = "Lưu ghi chú",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = if (isSaved) "Đã lưu" else "Lưu +2 XP",
+                                                color = Color.White,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontFamily = AppFont
+                                            )
+                                        }
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(NavyHeroSurface)
+                                            .clickable {
+                                                val fullCopyText = viewModel.aiChatHistory.joinToString("\n\n---\n\n") { msg ->
+                                                    if (msg.sender == "USER") "Học viên: ${msg.content}" else msg.content
+                                                }.ifBlank { viewModel.aiExplanation ?: "" }
+                                                clipboardManager.setText(AnnotatedString(fullCopyText))
+                                                copiedToClipboard = true
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (copiedToClipboard) Icons.Default.Check else Icons.Default.ContentCopy,
+                                            contentDescription = "Sao chép",
+                                            tint = if (copiedToClipboard) StatusSuccess else NavyHeroText,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(NavyHeroSurface)
+                                        .clickable {
+                                            AiTtsManager.stop()
+                                            viewModel.clearAiExplanation()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Đóng",
+                                        tint = NavyHeroText,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    HorizontalDivider(color = CyberSurfaceLight.copy(alpha = 0.6f), thickness = 1.dp)
-
+                    // ── 2. THÂN HỘI THOẠI GIA SƯ AI ──
                     if (viewModel.isAskingAi && viewModel.aiChatHistory.isEmpty()) {
-                        // Lần đầu tiên truy vấn AI
-                        RunningMascotLoader(
-                            text = "LingoBot đang tăng tốc truy vấn Gia sư AI...",
-                            subText = "Google Gemini AI đang suy luận và phân tích sâu cú pháp bài tập cho bạn..."
-                        )
-                    } else {
-                        val isDark = IsDarkTheme
-                        val boldColor = CyberPrimary
-                        val codeColor = CyberSecondary
-                        val codeBgColor = CyberSurfaceLight
-
-                        // ── VÙNG HIỂN THỊ CHUỖI HỘI THOẠI (NỞ RỘNG TOÀN DIỆN, BẢO TOÀN LỊCH SỬ) ──
-                        Column(
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f)
-                                .verticalScroll(chatScrollState),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .weight(1f),
+                            contentAlignment = Alignment.Center
                         ) {
-                            // ── THẺ NGỮ CẢNH CÂU HỎI BÀI TẬP GỐC ──
-                            val lastQ = viewModel.lastAiQuestion
-                            val lastAns = viewModel.lastAiUserAnswer
-                            if (lastQ != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = CyberSurfaceLight.copy(alpha = 0.25f),
-                                    border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            RunningMascotLoader(
+                                text = "Gia sư AI đang phân tích bài tập...",
+                                subText = "Đang kiểm tra cú pháp và chuẩn bị lời giải thích dễ hiểu nhất cho bạn."
+                            )
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            // Vùng cuộn lịch sử hội thoại
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .verticalScroll(chatScrollState),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                // Thẻ tóm tắt ngữ cảnh câu hỏi gọn gàng
+                                val lastQ = viewModel.lastAiQuestion
+                                val lastAns = viewModel.lastAiUserAnswer
+                                if (lastQ != null) {
+                                    val correctAns = if (lastQ.isTextInput()) lastQ.getCorrectTextAnswer() else lastQ.options.getOrNull(lastQ.correctAnswerIdx) ?: ""
+                                    val isUserRight = lastAns.isNotBlank() && lastAns.trim() == correctAns.trim()
+
+                                    Surface(
+                                        shape = RoundedCornerShape(20.dp),
+                                        color = IceBlueContainer,
+                                        border = BorderStroke(1.dp, CyberSurfaceLight),
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Surface(
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = CyberPrimary.copy(alpha = 0.15f),
-                                                border = BorderStroke(0.6.dp, CyberPrimary)
-                                            ) {
-                                                Text(
-                                                    text = "📌 ĐỀ BÀI CẦN GIẢI ĐÁP",
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontFamily = AppFont,
-                                                    color = CyberPrimary,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                        }
-
-                                        Text(
-                                            text = lastQ.questionText,
-                                            color = CyberText,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            lineHeight = 20.sp
-                                        )
-
-                                        if (lastQ.codeSnippet.isNotBlank()) {
-                                            TerminalCodeBlock(code = lastQ.codeSnippet, language = progress.currentLanguage)
-                                        }
-
-                                        val correctAns = if (lastQ.isTextInput()) lastQ.getCorrectTextAnswer() else lastQ.options.getOrNull(lastQ.correctAnswerIdx) ?: ""
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                        Column(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = if (lastAns.isNotBlank()) CyberRed.copy(alpha = 0.15f) else CyberMuted.copy(alpha = 0.12f),
-                                                border = BorderStroke(0.6.dp, if (lastAns.isNotBlank()) CyberRed.copy(alpha = 0.6f) else CyberMuted.copy(alpha = 0.4f)),
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text(
-                                                    text = if (lastAns.isNotBlank()) "❌ Bạn chọn: $lastAns" else "⚠️ Bạn chưa nhập đáp án",
-                                                    color = if (lastAns.isNotBlank()) CyberRed else CyberMuted,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                                                )
-                                            }
+                                            Text(
+                                                text = lastQ.questionText,
+                                                color = CyberText,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                lineHeight = 19.sp,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
 
-                                            if (correctAns.isNotBlank()) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                // Pill câu trả lời của bạn
                                                 Surface(
                                                     shape = RoundedCornerShape(12.dp),
-                                                    color = CyberGreen.copy(alpha = 0.15f),
-                                                    border = BorderStroke(0.6.dp, CyberGreen.copy(alpha = 0.7f)),
+                                                    color = if (isUserRight) StatusSuccessBg else StatusErrorBg,
+                                                    border = BorderStroke(1.dp, if (isUserRight) StatusSuccess.copy(alpha = 0.4f) else StatusError.copy(alpha = 0.4f)),
                                                     modifier = Modifier.weight(1f)
                                                 ) {
-                                                    Text(
-                                                        text = "✓ Đúng là: $correctAns",
-                                                        color = CyberGreen,
-                                                        fontSize = 12.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                                                    )
+                                                    Row(
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (isUserRight) Icons.Default.CheckCircle else Icons.Default.Cancel,
+                                                            contentDescription = null,
+                                                            tint = if (isUserRight) StatusSuccess else StatusError,
+                                                            modifier = Modifier.size(14.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(5.dp))
+                                                        Text(
+                                                            text = if (lastAns.isNotBlank()) "Bạn chọn: $lastAns" else "Chưa chọn",
+                                                            color = if (isUserRight) StatusSuccessText else StatusErrorText,
+                                                            fontSize = 12.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+
+                                                // Pill đáp án đúng
+                                                if (correctAns.isNotBlank()) {
+                                                    Surface(
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = StatusSuccessBg,
+                                                        border = BorderStroke(1.dp, StatusSuccess.copy(alpha = 0.4f)),
+                                                        modifier = Modifier.weight(1f)
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.CheckCircle,
+                                                                contentDescription = null,
+                                                                tint = StatusSuccess,
+                                                                modifier = Modifier.size(14.dp)
+                                                            )
+                                                            Spacer(modifier = Modifier.width(5.dp))
+                                                            Text(
+                                                                text = "Đúng: $correctAns",
+                                                                color = StatusSuccessText,
+                                                                fontSize = 12.sp,
+                                                                fontWeight = FontWeight.ExtraBold,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
+
+                                // Danh sách tin nhắn hội thoại
+                                viewModel.aiChatHistory.forEachIndexed { index, msg ->
+                                    if (msg.sender == "USER") {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.End
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(
+                                                    topStart = 18.dp,
+                                                    topEnd = 4.dp,
+                                                    bottomStart = 18.dp,
+                                                    bottomEnd = 18.dp
+                                                ),
+                                                color = NavyHeroBg,
+                                                modifier = Modifier.widthIn(max = 280.dp)
+                                            ) {
+                                                Text(
+                                                    text = msg.content,
+                                                    color = NavyHeroText,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    lineHeight = 19.sp,
+                                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        Surface(
+                                            shape = RoundedCornerShape(22.dp),
+                                            color = CyberSurface,
+                                            border = BorderStroke(1.dp, CyberSurfaceLight),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(modifier = Modifier.padding(14.dp)) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(bottom = 8.dp)
+                                                ) {
+                                                    Image(
+                                                        painter = painterResource(id = R.drawable.mascot_thinking),
+                                                        contentDescription = "Mascot Tutor",
+                                                        modifier = Modifier.size(24.dp),
+                                                        contentScale = ContentScale.Fit
+                                                    )
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Text(
+                                                        text = if (index == 0) "Phân tích từ Gia sư AI" else "Giải đáp tiếp nối",
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        fontFamily = AppFont,
+                                                        color = CyberPrimary,
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+
+                                                    val ttsId = "ai_tutor_msg_$index"
+                                                    val isSpeakingThis = isTtsSpeaking && currentUtteranceId == ttsId
+
+                                                    Surface(
+                                                        shape = RoundedCornerShape(50),
+                                                        color = if (isSpeakingThis) NavyHeroBg else IceBlueContainer,
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(50))
+                                                            .clickable {
+                                                                AiTtsManager.speak(ttsId, msg.content, context)
+                                                            }
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = if (isSpeakingThis) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                                                                contentDescription = "Phát giọng nói",
+                                                                tint = if (isSpeakingThis) NavyHeroText else CyberPrimary,
+                                                                modifier = Modifier.size(14.dp)
+                                                            )
+                                                            Spacer(modifier = Modifier.width(4.dp))
+                                                            Text(
+                                                                text = if (isSpeakingThis) "Dừng" else "Nghe giảng",
+                                                                fontSize = 11.sp,
+                                                                fontWeight = FontWeight.ExtraBold,
+                                                                fontFamily = AppFont,
+                                                                color = if (isSpeakingThis) NavyHeroText else CyberPrimary
+                                                            )
+                                                        }
+                                                    }
+                                                }
+
+                                                AiMarkdownView(
+                                                    rawText = msg.content,
+                                                    defaultLanguage = progress.currentLanguage,
+                                                    boldColor = CyberPrimary,
+                                                    codeColor = CyberSecondary,
+                                                    codeBgColor = IceBlueContainer
+                                                )
+
+                                                if (msg.content.contains("Timeout") || msg.content.contains("Quá hạn") || msg.content.contains("Mất kết nối") || msg.content.contains("Chưa nhận được câu trả lời")) {
+                                                    Spacer(modifier = Modifier.height(8.dp))
+                                                    OutlinedButton(
+                                                        onClick = {
+                                                            if (index == 0) {
+                                                                viewModel.retryAiTutor()
+                                                            } else {
+                                                                val prevUserMsg = viewModel.aiChatHistory.getOrNull(index - 1)?.takeIf { it.sender == "USER" }
+                                                                if (prevUserMsg != null) {
+                                                                    viewModel.askAiFollowUp(prevUserMsg.content)
+                                                                } else {
+                                                                    viewModel.retryAiTutor()
+                                                                }
+                                                            }
+                                                        },
+                                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberPrimary),
+                                                        border = BorderStroke(1.dp, CyberPrimary),
+                                                        shape = RoundedCornerShape(14.dp),
+                                                        modifier = Modifier.heightIn(min = 42.dp)
+                                                    ) {
+                                                        Icon(Icons.Default.Refresh, contentDescription = "Retry", modifier = Modifier.size(14.dp))
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                        Text(
+                                                            text = "Thử kết nối lại với AI",
+                                                            fontSize = 12.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontFamily = AppFont
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (viewModel.isAskingFollowUp) {
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = IceBlueContainer,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(16.dp),
+                                                strokeWidth = 2.dp,
+                                                color = CyberPrimary
+                                            )
+                                            Spacer(modifier = Modifier.width(10.dp))
+                                            Text(
+                                                text = "Gia sư AI đang soạn câu trả lời...",
+                                                color = CyberPrimary,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = AppFont
+                                            )
+                                        }
+                                    }
+                                }
                             }
 
-                            viewModel.aiChatHistory.forEachIndexed { index, msg ->
-                                if (msg.sender == "USER") {
-                                    // Bong bóng câu hỏi của người học (Căn phải)
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.End
-                                    ) {
+                            // ── 3. GỢI Ý HỎI NHANH & Ô NHẬP CÂU HỎI ──
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    val chips = listOf(
+                                        Triple("Ví dụ khác", Icons.Default.Lightbulb, "Cho mình xin thêm một ví dụ thực tế khác dễ hiểu hơn về phần này nhé!"),
+                                        Triple("Giải thích dễ hơn", Icons.Default.AutoAwesome, "Hãy giải thích lại thật đơn giản, ngắn gọn cho người mới bắt đầu lập trình!"),
+                                        Triple("Bẫy lỗi thường gặp", Icons.Default.BugReport, "Những bẫy lỗi sai phổ biến nhất khi viết dạng code này là gì?")
+                                    )
+                                    chips.forEach { (label, chipIcon, prompt) ->
                                         Surface(
-                                            shape = RoundedCornerShape(topStart = 12.dp, topEnd = 4.dp, bottomStart = 12.dp, bottomEnd = 12.dp),
-                                            color = CyberPrimary.copy(alpha = 0.2f),
-                                            border = BorderStroke(1.dp, CyberPrimary),
-                                            modifier = Modifier.fillMaxWidth(0.9f)
+                                            shape = RoundedCornerShape(50),
+                                            color = IceBlueContainer,
+                                            border = BorderStroke(1.dp, CyberSurfaceLight),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .clickable { viewModel.askAiFollowUp(prompt) }
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text("💬", fontSize = 14.sp)
-                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Icon(
+                                                    imageVector = chipIcon,
+                                                    contentDescription = null,
+                                                    tint = CyberPrimary,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(5.dp))
                                                 Text(
-                                                    text = msg.content,
-                                                    color = CyberPrimary,
-                                                    fontSize = 14.sp,
+                                                    text = label,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.SemiBold,
-                                                    lineHeight = 20.sp
+                                                    color = CyberPrimary
                                                 )
                                             }
                                         }
                                     }
-                                } else {
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = CyberSurfaceLight.copy(alpha = 0.35f),
-                                        border = BorderStroke(1.dp, CyberSurfaceLight),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Column(modifier = Modifier.padding(12.dp)) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.padding(bottom = 6.dp)
-                                            ) {
-                                                Image(
-                                                    painter = painterResource(id = R.drawable.mascot_thinking),
-                                                    contentDescription = "Mascot Tutor",
-                                                    modifier = Modifier.size(20.dp),
-                                                    contentScale = ContentScale.Fit
+                                }
+
+                                BasicTextField(
+                                    value = followUpInputText,
+                                    onValueChange = { followUpInputText = it },
+                                    singleLine = true,
+                                    textStyle = TextStyle(
+                                        color = CyberText,
+                                        fontSize = 13.sp,
+                                        fontFamily = FontFamily.Default
+                                    ),
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                                    keyboardActions = KeyboardActions(onSend = {
+                                        if (followUpInputText.isNotBlank()) {
+                                            viewModel.askAiFollowUp(followUpInputText.trim())
+                                            followUpInputText = ""
+                                        }
+                                    }),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp),
+                                    decorationBox = { innerTextField ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(CyberSurface, RoundedCornerShape(24.dp))
+                                                .border(
+                                                    1.dp,
+                                                    if (followUpInputText.isNotBlank()) CyberPrimary else CyberSurfaceLight,
+                                                    RoundedCornerShape(24.dp)
                                                 )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(
-                                                    text = if (index == 0) "LỜI KHUYÊN & PHÂN TÍCH TƯ DUY" else "GIẢI ĐÁP TIẾP NỐI CỦA GIA SƯ AI",
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontFamily = AppFont,
-                                                    color = boldColor,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-
-                                                // Nút Phát Giọng Nói Tiếng Việt (Text-to-Speech)
-                                                val ttsId = "ai_tutor_msg_$index"
-                                                val isSpeakingThis = isTtsSpeaking && currentUtteranceId == ttsId
-
-                                                Surface(
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    color = if (isSpeakingThis) CyberYellow.copy(alpha = 0.25f) else CyberSurfaceLight.copy(alpha = 0.45f),
-                                                    border = BorderStroke(1.dp, if (isSpeakingThis) CyberYellow else CyberSurfaceLight),
-                                                    modifier = Modifier.clickable {
-                                                        AiTtsManager.speak(ttsId, msg.content, context)
-                                                    }
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = if (isSpeakingThis) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
-                                                            contentDescription = "Phát giọng nói",
-                                                            tint = if (isSpeakingThis) CyberYellow else CyberPrimary,
-                                                            modifier = Modifier.size(13.dp)
-                                                        )
-                                                        Spacer(modifier = Modifier.width(3.dp))
-                                                        Text(
-                                                            text = if (isSpeakingThis) "Dừng đọc" else "Nghe giảng",
-                                                            fontSize = 12.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            fontFamily = AppFont,
-                                                            color = if (isSpeakingThis) CyberYellow else CyberPrimary
-                                                        )
-                                                    }
-                                                }
-                                            }
-
-                                            // Hiển thị Markdown chuyên nghiệp với các khối Code Block kiểu Terminal riêng biệt
-                                            AiMarkdownView(
-                                                rawText = msg.content,
-                                                defaultLanguage = progress.currentLanguage,
-                                                boldColor = boldColor,
-                                                codeColor = codeColor,
-                                                codeBgColor = codeBgColor
-                                            )
-
-                                            // Nút Thử lại trực tiếp nếu gặp Timeout hoặc Lỗi kết nối
-                                            if (msg.content.contains("Timeout") || msg.content.contains("Quá hạn") || msg.content.contains("Mất kết nối") || msg.content.contains("Chưa nhận được câu trả lời")) {
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                OutlinedButton(
-                                                    onClick = {
-                                                        if (index == 0) {
-                                                            viewModel.retryAiTutor()
-                                                        } else {
-                                                            val prevUserMsg = viewModel.aiChatHistory.getOrNull(index - 1)?.takeIf { it.sender == "USER" }
-                                                            if (prevUserMsg != null) {
-                                                                viewModel.askAiFollowUp(prevUserMsg.content)
-                                                            } else {
-                                                                viewModel.retryAiTutor()
-                                                            }
-                                                        }
-                                                    },
-                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberYellow),
-                                                    border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.8f)),
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    modifier = Modifier.heightIn(min = 48.dp),
-                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
-                                                ) {
-                                                    Icon(Icons.Default.Refresh, contentDescription = "Retry", modifier = Modifier.size(13.dp))
-                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                if (followUpInputText.isEmpty()) {
                                                     Text(
-                                                        text = "Thử kết nối lại với AI 🔄",
-                                                        fontSize = 12.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontFamily = AppFont
+                                                        text = "Hỏi thêm Gia sư AI tại đây...",
+                                                        color = CyberMuted,
+                                                        fontSize = 13.sp,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
+                                                innerTextField()
                                             }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Đang chờ Gia sư AI trả lời câu hỏi tiếp theo
-                            if (viewModel.isAskingFollowUp) {
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = CyberYellow.copy(alpha = 0.12f),
-                                    border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.4f)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(14.dp),
-                                            strokeWidth = 2.dp,
-                                            color = CyberYellow
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "Gia sư AI đang viết câu trả lời cho bạn...",
-                                            color = CyberYellow,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            fontFamily = AppFont
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // ── ACTION BAR TINH GỌN: SAO CHÉP & LƯU BÍ KÍP (+2 XP) ──
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    val fullCopyText = viewModel.aiChatHistory.joinToString("\n\n---\n\n") { msg ->
-                                        if (msg.sender == "USER") "💬 Học viên hỏi: ${msg.content}" else msg.content
-                                    }.ifBlank { viewModel.aiExplanation ?: "" }
-                                    clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(fullCopyText))
-                                    copiedToClipboard = true
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, if (copiedToClipboard) CyberGreen else CyberMuted.copy(alpha = 0.5f)),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = if (copiedToClipboard) CyberGreen else CyberText
-                                ),
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (copiedToClipboard) Icons.Default.Check else Icons.Default.ContentCopy,
-                                    contentDescription = "Copy",
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = if (copiedToClipboard) "Đã chép" else "Sao chép",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
-                                )
-                            }
-
-                            val isSaved = viewModel.aiNoteSavedMessage != null && viewModel.aiNoteSavedMessage!!.contains("Đã lưu")
-                            OutlinedButton(
-                                onClick = {
-                                    if (!isSaved) {
-                                        viewModel.saveCurrentAiNote()
-                                    }
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, if (isSaved) CyberGreen else CyberYellow.copy(alpha = 0.8f)),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = if (isSaved) CyberGreen else CyberYellow
-                                ),
-                                modifier = Modifier.weight(1.3f).heightIn(min = 48.dp),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isSaved) Icons.Default.Check else Icons.Default.Star,
-                                    contentDescription = "Save Note",
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = if (isSaved) "✓ Đã lưu (+2 XP)" else "⭐ Lưu bí kíp (+2 XP)",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-
-                        // Thông báo khi lưu bí kíp
-                        viewModel.aiNoteSavedMessage?.let { msg ->
-                            Text(
-                                text = msg,
-                                color = if (msg.contains("Lỗi")) CyberRed else CyberGreen,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = AppFont,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        HorizontalDivider(color = CyberSurfaceLight.copy(alpha = 0.4f), thickness = 1.dp)
-
-                        // ── CONTEXTUAL MULTI-TURN FOLLOW-UP TINH GỌN ──
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            // 3 Quick Chips gợi ý nhỏ gọn kiểu Cyber Badge
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                val chips = listOf(
-                                    "💡 Ví dụ khác" to "Cho mình xin thêm một ví dụ thực tế khác dễ hiểu hơn về phần này nhé!",
-                                    "🔍 Dễ hiểu hơn" to "Hãy giải thích lại thật đơn giản, ngắn gọn cho người mới bắt đầu lập trình!",
-                                    "⚠️ Bẫy lỗi thường gặp" to "Những bẫy lỗi sai phổ biến nhất khi viết dạng code này là gì?"
-                                )
-                                chips.forEach { (label, prompt) ->
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = CyberSurfaceLight.copy(alpha = 0.45f),
-                                        border = BorderStroke(1.dp, CyberSurfaceLight),
-                                        modifier = Modifier.clickable { viewModel.askAiFollowUp(prompt) }
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            fontSize = 12.sp,
-                                            color = CyberText,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Ô nhập câu hỏi tinh gọn với BasicTextField
-                            BasicTextField(
-                                value = followUpInputText,
-                                onValueChange = { followUpInputText = it },
-                                singleLine = true,
-                                textStyle = TextStyle(
-                                    color = CyberText,
-                                    fontSize = 12.sp,
-                                    fontFamily = FontFamily.Default
-                                ),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                                keyboardActions = KeyboardActions(onSend = {
-                                    if (followUpInputText.isNotBlank()) {
-                                        viewModel.askAiFollowUp(followUpInputText.trim())
-                                        followUpInputText = ""
-                                    }
-                                }),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp),
-                                decorationBox = { innerTextField ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(CyberSurfaceLight.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                                            .border(
-                                                1.dp,
-                                                if (followUpInputText.isNotBlank()) CyberYellow else CyberSurfaceLight,
-                                                RoundedCornerShape(12.dp)
-                                            )
-                                            .padding(horizontal = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            if (followUpInputText.isEmpty()) {
-                                                Text(
-                                                    text = "Bạn chưa rõ điểm nào? Gõ vào đây...",
-                                                    color = CyberMuted,
-                                                    fontSize = 12.sp,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(36.dp)
+                                                    .clip(CircleShape)
+                                                    .background(if (followUpInputText.isNotBlank()) NavyHeroBg else IceBlueContainer)
+                                                    .clickable(enabled = followUpInputText.isNotBlank()) {
+                                                        viewModel.askAiFollowUp(followUpInputText.trim())
+                                                        followUpInputText = ""
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                                    contentDescription = "Gửi câu hỏi",
+                                                    tint = if (followUpInputText.isNotBlank()) NavyHeroText else CyberMuted,
+                                                    modifier = Modifier.size(16.dp)
                                                 )
                                             }
-                                            innerTextField()
-                                        }
-                                        IconButton(
-                                            onClick = {
-                                                if (followUpInputText.isNotBlank()) {
-                                                    viewModel.askAiFollowUp(followUpInputText.trim())
-                                                    followUpInputText = ""
-                                                }
-                                            },
-                                            enabled = followUpInputText.isNotBlank(),
-                                            modifier = Modifier.size(24.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Send,
-                                                contentDescription = "Send",
-                                                tint = if (followUpInputText.isNotBlank()) CyberYellow else CyberMuted.copy(alpha = 0.4f),
-                                                modifier = Modifier.size(14.dp)
-                                            )
                                         }
                                     }
-                                }
-                            )
-                        }
-
-                        // Nút tiếp tục học nhỏ gọn, thanh thoát
-                        Button(
-                            onClick = {
-                                AiTtsManager.stop()
-                                viewModel.clearAiExplanation()
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = CyberYellow),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Text(
-                                text = "Đã hiểu, TIẾP TỤC HỌC! 🚀",
-                                color = CyberBlack,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
-                            )
+                                )
+                            }
                         }
                     }
                 }
@@ -1127,60 +1197,42 @@ fun LessonScreen(
     }
 }
 
-// ╔══════════════════════════════════════════════════════════════════════╗
-// ║  2. LessonCompleteView                                               ║
-// ║                                                                      ║
-// ║  Màn hình kết quả sau khi hoàn thành bài học.                        ║
-// ║  Hiển thị:                                                           ║
-// ║    - Hiệu ứng confetti nếu đạt điểm tuyệt đối (100%)                ║
-// ║    - Animation đếm số XP nhận được (từ 0 → giá trị thực)           ║
-// ║    - Animation đếm % độ chính xác (từ 0% → % thực)                 ║
-// ║    - Thời gian hoàn thành bài (định dạng tự động: giờ/phút/giây)   ║
-// ║    - Nút TRỞ LẠI LỘ TRÌNH CHÍNH                                     ║
-// ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun LessonCompleteView(viewModel: AppViewModel) {
-    // isPerfect: true khi trả lời đúng tất cả câu hỏi
     val isPerfect = viewModel.lessonCorrectCount == (viewModel.activeLesson?.questions?.size ?: -1) &&
-                    (viewModel.activeLesson?.questions?.size ?: 0) > 0
+        (viewModel.activeLesson?.questions?.size ?: 0) > 0
 
-    // triggerAnimation: cờ để kích hoạt animation đếm số sau khi Composable được mount
     var triggerAnimation by remember { mutableStateOf(false) }
-    
-    // LaunchedEffect(Unit): chạy 1 lần khi Composable được tạo lần đầu
-    // → bật triggerAnimation = true → kích hoạt animation đếm số
-    // → phát âm thanh chiến thắng
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+
+    LaunchedEffect(Unit) {
         triggerAnimation = true
-        com.example.utils.SoundPlayer.playVictory()
+        SoundPlayer.playVictory()
     }
 
-    // ── ANIMATION ĐẾM SỐ XP ──
-    // animateIntAsState: từ 0 → xpEarned trong 1500ms với easing FastOutSlowIn
-    val animatedXP by androidx.compose.animation.core.animateIntAsState(
+    val animatedXP by animateIntAsState(
         targetValue = if (triggerAnimation) viewModel.lessonXPEarned else 0,
-        animationSpec = androidx.compose.animation.core.tween(durationMillis = 1500, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
         label = "xpAnim"
     )
 
-    // ── ANIMATION ĐẾM SỐ KIM CƯƠNG (GEMS) ──
-    val animatedGems by androidx.compose.animation.core.animateIntAsState(
+    val animatedGems by animateIntAsState(
         targetValue = if (triggerAnimation) viewModel.lessonGemsEarned else 0,
-        animationSpec = androidx.compose.animation.core.tween(durationMillis = 1500, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
         label = "gemsAnim"
     )
 
-    // ── ANIMATION ĐẾM % CHÍNH XÁC ──
     val targetPercent = ((viewModel.lessonCorrectCount.toFloat() / (viewModel.activeLesson?.questions?.size ?: 1).coerceAtLeast(1).toFloat()) * 100).toInt()
-    val animatedPercent by androidx.compose.animation.core.animateIntAsState(
+    val animatedPercent by animateIntAsState(
         targetValue = if (triggerAnimation) targetPercent else 0,
-        animationSpec = androidx.compose.animation.core.tween(durationMillis = 1500, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
         label = "percentAnim"
     )
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        // ── CONFETTI (chỉ hiện khi đạt 100%) ──
-        // MatrixConfetti là Composable tùy chỉnh tạo hiệu ứng ký tự rơi kiểu ma trận
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CyberBlack)
+    ) {
         if (isPerfect) {
             MatrixConfetti()
         }
@@ -1193,11 +1245,10 @@ fun LessonCompleteView(viewModel: AppViewModel) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // ── LINH VẬT CHÚC MỪNG HOÀN THÀNH BÀI HỌC ──
             val infiniteTransition = rememberInfiniteTransition(label = "mascot_bounce")
             val offsetY by infiniteTransition.animateFloat(
                 initialValue = 0f,
-                targetValue = -10f,
+                targetValue = -8f,
                 animationSpec = infiniteRepeatable(
                     animation = tween(1200, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse
@@ -1205,36 +1256,40 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 label = "mascot_y"
             )
 
-            // Linh vật vương miện chiến thắng 100%
             Image(
                 painter = painterResource(id = R.drawable.mascot_victory),
                 contentDescription = "CodeLingo Mascot Victory 100%",
                 modifier = Modifier
                     .offset(y = offsetY.dp)
-                    .size(180.dp),
+                    .size(164.dp),
                 contentScale = ContentScale.Fit
             )
-            
-            Spacer(modifier = Modifier.height(18.dp))
 
-            // Badge HOÀN HẢO! chỉ hiện khi perfect score
+            Spacer(modifier = Modifier.height(14.dp))
+
             if (isPerfect) {
-                Text(
-                    text = "✨ HOÀN HẢO! ✨",
-                    color = CyberYellow,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    textAlign = TextAlign.Center,
-                    fontFamily = AppFont,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = StatusSuccessBg,
+                    border = BorderStroke(1.dp, StatusSuccess),
+                    modifier = Modifier.padding(bottom = 10.dp)
+                ) {
+                    Text(
+                        text = "HOÀN HẢO 100%",
+                        color = StatusSuccessText,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp,
+                        fontFamily = AppFont,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                    )
+                }
             }
 
             Text(
                 text = "Bạn đã hoàn thành bài học!",
-                color = CyberPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                color = CyberText,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp,
                 textAlign = TextAlign.Center,
                 fontFamily = AppFont
             )
@@ -1243,41 +1298,39 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 text = "Thêm một bước tiến trên lộ trình học code của bạn.",
                 color = CyberMuted,
                 fontSize = 14.sp,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 6.dp),
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.heightIn(min = 48.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-            // ── DASHBOARD THỐNG KÊ ──
+            // ── DASHBOARD THỐNG KÊ BENTO 2x2 ──
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Hàng 1: XP nhận được | Kim Cương nhận được (Gems)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
                         StatGridItem(
                             label = "XP TÍCH LŨY",
                             value = "+$animatedXP",
-                            valueColor = CyberYellow,
-                            icon = Icons.Default.WorkspacePremium
+                            valueColor = CyberPrimary,
+                            icon = Icons.Default.Bolt
                         )
                     }
                     Box(modifier = Modifier.weight(1f)) {
                         StatGridItem(
                             label = "KIM CƯƠNG",
-                            value = "+$animatedGems 💎",
-                            valueColor = CyberPrimary,
+                            value = "+$animatedGems",
+                            valueColor = CyberSecondary,
                             icon = Icons.Default.Diamond
                         )
                     }
                 }
 
-                // Hàng 2: Độ chính xác | Thời gian hoàn thành
                 val totalSec = viewModel.lessonTotalTimeSec
                 val timeString = if (totalSec >= 3600) {
                     "${totalSec / 3600}h ${(totalSec % 3600) / 60}m"
@@ -1289,40 +1342,39 @@ fun LessonCompleteView(viewModel: AppViewModel) {
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
                         StatGridItem(
                             label = "CHÍNH XÁC",
                             value = "$animatedPercent%",
-                            valueColor = CyberSecondary,
-                            icon = Icons.Default.Percent
+                            valueColor = StatusSuccess,
+                            icon = Icons.Default.CheckCircle
                         )
                     }
                     Box(modifier = Modifier.weight(1f)) {
                         StatGridItem(
                             label = "THỜI GIAN",
                             value = timeString,
-                            valueColor = CyberText,
+                            valueColor = CyberPrimary,
                             icon = Icons.Default.Timer
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.heightIn(min = 48.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-            // Nút quay về lộ trình chính
             FriendlyButton(
                 onClick = { viewModel.navigateTo(AppScreen.HOME) },
-                containerColor = CyberPrimary,
-                accentColor = CyberPrimary,
+                containerColor = NavyHeroBg,
+                accentColor = NavyHeroBg,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "TRỞ LẠI LỘ TRÌNH CHÍNH",
-                    color = CyberBlack,
-                    fontWeight = FontWeight.Bold,
+                    text = "Trở lại lộ trình chính",
+                    color = NavyHeroText,
+                    fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp
                 )
             }

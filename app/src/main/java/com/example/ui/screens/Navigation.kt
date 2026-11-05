@@ -283,14 +283,17 @@ fun BottomNavigationBar(
 ) {
     var showMore by remember { mutableStateOf(false) }
     val moreScreens = setOf(AppScreen.PLAYGROUND, AppScreen.QUEST, AppScreen.SETTINGS, AppScreen.BOSS_BATTLE)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(32.dp),
             color = CyberSurface,
-            border = BorderStroke(1.dp, CyberMuted.copy(alpha = 0.16f)),
-            shadowElevation = 2.dp
+            border = BorderStroke(1.dp, CyberSurfaceLight),
+            shadowElevation = 6.dp
         ) {
-            Row(Modifier.fillMaxWidth().selectableGroup().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 NavigationTabItem("Học", Icons.Default.School, currentScreen == AppScreen.HOME, { onScreenSelected(AppScreen.HOME) }, Modifier.weight(1f))
                 NavigationTabItem("Sổ lỗi", Icons.Default.MenuBook, currentScreen == AppScreen.MISTAKE_BOOK, { onScreenSelected(AppScreen.MISTAKE_BOOK) }, Modifier.weight(1f), hasMistakes)
                 NavigationTabItem("Cửa hàng", Icons.Default.Storefront, currentScreen == AppScreen.SHOP, { onScreenSelected(AppScreen.SHOP) }, Modifier.weight(1f))
@@ -304,41 +307,66 @@ fun BottomNavigationBar(
             onDismissRequest = { showMore = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = CyberSurface,
-            contentColor = CyberText
+            contentColor = CyberText,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Khám phá thêm", style = MaterialTheme.typography.headlineSmall)
+                Text("Khám phá thêm", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = CyberText)
                 Text("Các công cụ và hoạt động của bạn", style = MaterialTheme.typography.bodyMedium, color = CyberMuted)
                 Spacer(Modifier.height(4.dp))
-                    listOf(
-                        MoreDestination(AppScreen.QUEST, "Nhiệm vụ", "Xem tiến độ và nhận thưởng", Icons.Default.EmojiEvents),
-                        MoreDestination(AppScreen.PLAYGROUND, "Terminal", "Viết và chạy Python hoặc C", Icons.Default.Terminal),
-                        MoreDestination(AppScreen.BOSS_BATTLE, "Boss battle", "Thử sức với thử thách code", Icons.Default.SportsEsports),
-                        MoreDestination(AppScreen.SETTINGS, "Cài đặt", "Tài khoản, giao diện và âm thanh", Icons.Default.Settings)
-                    ).forEach { (screen, label, description, icon) ->
-                        val selected = currentScreen == screen
-                        Surface(
-                            onClick = { showMore = false; onScreenSelected(screen) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (selected) CyberSurfaceLight else CyberBlack,
-                            border = if (selected) BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f)) else null
+                listOf(
+                    MoreDestination(AppScreen.QUEST, "Nhiệm vụ", "Xem tiến độ và nhận thưởng", Icons.Default.EmojiEvents),
+                    MoreDestination(AppScreen.PLAYGROUND, "Terminal", "Viết và chạy Python hoặc C", Icons.Default.Terminal),
+                    MoreDestination(AppScreen.BOSS_BATTLE, "Boss battle", "Thử sức với thử thách code", Icons.Default.SportsEsports),
+                    MoreDestination(AppScreen.SETTINGS, "Cài đặt", "Tài khoản, giao diện và âm thanh", Icons.Default.Settings)
+                ).forEach { (screen, label, description, icon) ->
+                    val selected = currentScreen == screen
+                    Surface(
+                        onClick = { showMore = false; onScreenSelected(screen) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        color = if (selected) NavyHeroBg else IceBlueContainer.copy(alpha = 0.65f)
+                    ) {
+                        Row(
+                            Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Box(Modifier.size(40.dp).background(CyberSurfaceLight, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                                    Icon(icon, contentDescription = null, tint = CyberPrimary)
-                                }
-                                Column(Modifier.weight(1f)) {
-                                    Text(label, style = MaterialTheme.typography.titleMedium)
-                                    Text(description, style = MaterialTheme.typography.bodySmall, color = CyberMuted)
-                                }
-                                Icon(if (selected) Icons.Default.CheckCircle else Icons.Default.ChevronRight, contentDescription = null, tint = if (selected) CyberPrimary else CyberMuted)
+                            Box(
+                                Modifier
+                                    .size(44.dp)
+                                    .background(
+                                        if (selected) NavyHeroSurface else CyberSurface,
+                                        RoundedCornerShape(14.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(icon, contentDescription = null, tint = if (selected) NavyHeroText else CyberPrimary)
                             }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) NavyHeroText else CyberText
+                                )
+                                Text(
+                                    description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (selected) NavyHeroMuted else CyberMuted
+                                )
+                            }
+                            CircleArrowBadge(
+                                containerColor = if (selected) Color.White else CyberSurface,
+                                contentColor = Color(0xFF0B2240),
+                                size = 34.dp
+                            )
                         }
                     }
+                }
             }
         }
     }
@@ -356,18 +384,26 @@ private fun NavigationTabItem(
     hasBadge: Boolean = false
 ) {
     Box(
-        modifier.clip(RoundedCornerShape(22.dp))
+        modifier
+            .clip(RoundedCornerShape(22.dp))
             .selectable(selected = selected, onClick = onClick, role = Role.Tab)
             .semantics { contentDescription = label }
             .heightIn(min = 48.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
-            Modifier.size(width = 48.dp, height = 40.dp).background(if (selected) CyberPrimary else Color.Transparent, RoundedCornerShape(16.dp)),
+            Modifier
+                .size(width = if (selected) 58.dp else 48.dp, height = 40.dp)
+                .background(if (selected) NavyHeroBg else Color.Transparent, RoundedCornerShape(20.dp)),
             contentAlignment = Alignment.Center
         ) {
             BadgedBox(badge = { if (hasBadge) Badge(containerColor = CyberAccent) }) {
-                Icon(icon, contentDescription = null, tint = if (selected) MaterialTheme.colorScheme.onPrimary else CyberMuted, modifier = Modifier.size(22.dp))
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (selected) NavyHeroText else CyberMuted,
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
     }

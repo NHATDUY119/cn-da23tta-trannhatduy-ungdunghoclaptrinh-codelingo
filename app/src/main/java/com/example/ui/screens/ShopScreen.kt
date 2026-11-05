@@ -85,19 +85,49 @@ fun ShopScreen(
             val boosterMinutes = if (isBoosterActive) ((progress.doubleXpEndTimeMillis - now) / 60000L + 1) else 0L
 
             PageIntro("Cửa hàng", "Dùng Gems để hồi tim và hỗ trợ việc học.")
-            Surface(
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
-                color = CyberSurfaceLight
-            ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("${progress.gems} Gems", style = MaterialTheme.typography.headlineSmall, color = CyberPrimary)
-                    Text("Tim: ${progress.hearts}/10 · Đóng băng streak: ${progress.streakFreezeCount}/2",
-                        style = MaterialTheme.typography.bodyMedium, color = CyberText)
+            NavyHeroCard(shape = RoundedCornerShape(26.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Ví Gems hiện có",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NavyHeroMuted
+                            )
+                            Text(
+                                text = "${progress.gems} Gems",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = NavyHeroText,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        SoftIconBox(
+                            icon = Icons.Default.Diamond,
+                            iconTint = NavyHeroAccent,
+                            containerColor = NavyHeroSurface,
+                            size = 48.dp
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = NavyHeroSurface
+                    ) {
+                        Text(
+                            text = "Tim: ${progress.hearts}/10 · Đóng băng streak: ${progress.streakFreezeCount}/2",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NavyHeroText,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
+                        )
+                    }
                     if (isBoosterActive) {
-                        Text("Nhân đôi XP còn $boosterMinutes phút", style = MaterialTheme.typography.bodyMedium, color = CyberYellow)
+                        Text("Nhân đôi XP còn $boosterMinutes phút", style = MaterialTheme.typography.bodyMedium, color = NavyHeroAccent)
                     }
                     if (progress.hearts <= 1) {
-                        Text("Bạn sắp hết tim. Hồi tim để tiếp tục bài học nhé.", style = MaterialTheme.typography.bodyMedium, color = CyberAccent)
+                        Text("Bạn sắp hết tim. Hồi tim để tiếp tục bài học nhé.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFFCA5A5))
                     }
                 }
             }
@@ -110,10 +140,10 @@ fun ShopScreen(
             ShopProductItem(
                 title = "Hồi một tim",
                 description = "Nạp nhanh 1 mạng khẩn cấp giúp bạn tiếp tục hành trình trả lời câu hỏi.",
-                cost = "15 💎",
+                cost = "15 Gems",
                 costMet = progress.gems >= 15,
                 icon = Icons.Default.Favorite,
-                iconTint = CyberAccent,
+                iconTint = StatusError,
                 onPurchase = { viewModel.buyOneHeart() }
             )
 
@@ -121,21 +151,21 @@ fun ShopScreen(
             ShopProductItem(
                 title = "Hồi đầy tim",
                 description = "Hồi phục toàn bộ bình mạng sống tối đa lập tức (Giới hạn tối đa 10 mạng).",
-                cost = "100 💎",
+                cost = "100 Gems",
                 costMet = progress.gems >= 100,
-                icon = Icons.Default.OfflineBolt,
-                iconTint = CyberPrimary,
+                icon = Icons.Default.VolunteerActivism,
+                iconTint = StatusError,
                 onPurchase = { viewModel.refillAllHearts() }
             )
 
             // Sản phẩm 3: Rương may mắn — kết quả ngẫu nhiên
             ShopProductItem(
                 title = "Rương may mắn",
-                description = "Chi 30 💎 để mở hộp rương ngẫu nhiên, cơ hội may mắn trúng lớn từ +15 đến +60 XP, nhận tới +50 💎, hoặc 1 - 3 mạng!",
-                cost = "30 💎",
+                description = "Mở hộp rương ngẫu nhiên, cơ hội nhận từ +15 đến +60 XP, tới +50 Gems, hoặc 1 - 3 tim!",
+                cost = "30 Gems",
                 costMet = progress.gems >= 30,
                 icon = Icons.Default.CardGiftcard,
-                iconTint = CyberPink,
+                iconTint = CyberSecondary,
                 onPurchase = { viewModel.openLuckyChest() }
             )
 
@@ -143,10 +173,10 @@ fun ShopScreen(
             ShopProductItem(
                 title = "Đóng băng streak",
                 description = "Tự động kích hoạt khi bạn lỡ quên học 1 ngày, giúp bảo toàn toàn bộ chuỗi Streak! (Tối đa dự trữ 2 lượt).",
-                cost = "50 💎",
+                cost = "50 Gems",
                 costMet = progress.gems >= 50 && progress.streakFreezeCount < 2,
                 icon = Icons.Default.AcUnit,
-                iconTint = CyberSecondary,
+                iconTint = CyberPrimary,
                 onPurchase = { viewModel.buyStreakFreeze() }
             )
 
@@ -154,7 +184,7 @@ fun ShopScreen(
             ShopProductItem(
                 title = "Nhân đôi XP",
                 description = "Nhân đôi toàn bộ điểm XP kiếm được từ mọi bài học hoàn thành trong vòng 15 phút!",
-                cost = "45 💎",
+                cost = "45 Gems",
                 costMet = progress.gems >= 45,
                 icon = Icons.Default.Bolt,
                 iconTint = CyberYellow,
@@ -239,26 +269,47 @@ fun ShopProductItem(
     onPurchase: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
-        color = CyberSurface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = CyberSurface,
+        border = BorderStroke(1.dp, CyberSurfaceLight)
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(48.dp).background(iconTint.copy(alpha = 0.1f), RoundedCornerShape(16.dp)),
-                    contentAlignment = Alignment.Center
-                ) { Icon(icon, contentDescription = null, tint = iconTint) }
+                SoftIconBox(
+                    icon = icon,
+                    iconTint = iconTint,
+                    containerColor = IceBlueContainer,
+                    size = 48.dp
+                )
                 Spacer(Modifier.width(12.dp))
-                Text(title, style = MaterialTheme.typography.titleMedium, color = CyberText, modifier = Modifier.weight(1f))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = CyberText,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.weight(1f)
+                )
             }
             Text(description, style = MaterialTheme.typography.bodyMedium, color = CyberMuted)
             Button(
-                onClick = onPurchase, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                onClick = onPurchase,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (costMet) CyberPrimary else CyberSurfaceLight,
-                    contentColor = if (costMet) MaterialTheme.colorScheme.onPrimary else CyberMuted
+                    containerColor = if (costMet) NavyHeroBg else IceBlueContainer,
+                    contentColor = if (costMet) NavyHeroText else CyberMuted
                 )
-            ) { Text("Mua · $cost", style = MaterialTheme.typography.labelLarge) }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Diamond,
+                    contentDescription = null,
+                    tint = if (costMet) NavyHeroAccent else CyberMuted,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("Mua · $cost", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
+            }
         }
     }
 }

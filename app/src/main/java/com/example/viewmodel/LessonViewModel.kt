@@ -125,7 +125,8 @@ class LessonViewModel(
      *   3. Nếu đây là lần đầu mất mạng từ 10/10 → bắt đầu đồng hồ hồi mạng.
      */
     fun checkAnswer() {
-        if (isAnswerChecked || ownerId()!=lessonOwner) return
+        val currentOwner = ownerId() ?: "guest_local"
+        if (isAnswerChecked || currentOwner != lessonOwner) return
         val lesson=activeLesson ?: return
         val q=lesson.questions.getOrNull(currentQuestionIdx) ?: return
         val answer=if(q.isTextInput()) inputTextAnswer else q.options.getOrNull(selectedOptionIdx ?: -1) ?: return

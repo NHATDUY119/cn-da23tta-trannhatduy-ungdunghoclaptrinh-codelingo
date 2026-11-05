@@ -34,11 +34,11 @@ object CodeHighlighter {
      * @return [AnnotatedString] - Chuỗi đã được đánh dấu màu, sẵn sàng cho Compose Text.
      */
     fun highlightCode(code: String, language: String = "Python", isDark: Boolean = true): AnnotatedString {
-        val KeywordColor = if (isDark) Color(0xFFE8A4C1) else Color(0xFF89508D)
-        val FunctionColor = if (isDark) Color(0xFFAFC9F2) else Color(0xFF42658F)
-        val StringColor = if (isDark) Color(0xFFECC780) else Color(0xFF8A5C16)
-        val NumberColor = if (isDark) Color(0xFF9BD5AD) else Color(0xFF326B46)
-        val CommentColor = if (isDark) Color(0xFFB3C5B7) else Color(0xFF586A5D)
+        val KeywordColor = if (isDark) Color(0xFF7CC2FF) else Color(0xFF1D4ED8)
+        val FunctionColor = if (isDark) Color(0xFF93C5FD) else Color(0xFF0B2240)
+        val StringColor = if (isDark) Color(0xFFFBBF24) else Color(0xFFB45309)
+        val NumberColor = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7)
+        val CommentColor = if (isDark) Color(0xFF94A8C4) else Color(0xFF64748B)
         return buildAnnotatedString {
             // Bước 0: Đưa toàn bộ code vào AnnotatedString (chưa tô màu)
             append(code)

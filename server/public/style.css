@@ -1,23 +1,23 @@
-﻿:root {
+:root {
   color-scheme: light;
-  --bg-main: #f4f8f2; --bg-card: #fff; --bg-card-subtle: #edf4e9; --bg-hover: #e6f1e5;
-  --text-main: #23382b; --text-secondary: #586a5d; --text-muted: #586a5d;
-  --border-card: #d5e2d1; --border-input: #a7bca6;
-  --primary: #326b46; --primary-light: #e6f1e5; --primary-solid: #326b46; --primary-hover: #285739;
-  --emerald: #16754e; --emerald-light: #edf8f1; --amber: #936013; --amber-light: #fff6e4;
-  --rose: #c1343d; --rose-light: #fdf0f0;
-  --code-bg: #f3f7f1; --code-text: #23382b; --code-border: #d5e2d1;
+  --bg-main: #f5f8fc; --bg-card: #fff; --bg-card-subtle: #e6f0fb; --bg-hover: #dceafe;
+  --text-main: #0b1e3b; --text-secondary: #5e718d; --text-muted: #5e718d;
+  --border-card: #d5e3f4; --border-input: #b0c7e4;
+  --primary: #0b2240; --primary-light: #e6f0fb; --primary-solid: #0b2240; --primary-hover: #16355d;
+  --emerald: #0284c7; --emerald-light: #e0f2fe; --amber: #d97706; --amber-light: #fef3c7;
+  --rose: #dc2626; --rose-light: #fef2f2;
+  --code-bg: #eef4fc; --code-text: #0b1e3b; --code-border: #d5e3f4;
   --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif; --font-code: Consolas, 'Cascadia Code', monospace;
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg-main: #14231d; --bg-card: #20352a; --bg-card-subtle: #263d30; --bg-hover: #2d4437;
-  --text-main: #edf4ed; --text-secondary: #b3c5b7; --text-muted: #b3c5b7;
-  --border-card: #395140; --border-input: #698371;
-  --primary: #9bd5ad; --primary-light: #2d4437; --primary-solid: #326b46; --primary-hover: #285739;
-  --emerald: #80d9af; --emerald-light: #203e33; --amber: #ebc178; --amber-light: #453723;
-  --rose: #ff9d9d; --rose-light: #432931;
-  --code-bg: #182a22; --code-text: #edf4ed; --code-border: #395140;
+  --bg-main: #071120; --bg-card: #0f2138; --bg-card-subtle: #183152; --bg-hover: #1f3d66;
+  --text-main: #f0f6fc; --text-secondary: #94a8c4; --text-muted: #94a8c4;
+  --border-card: #243f63; --border-input: #3b5c85;
+  --primary: #7cc2ff; --primary-light: #183152; --primary-solid: #2563eb; --primary-hover: #1d4ed8;
+  --emerald: #38bdf8; --emerald-light: #0c2d48; --amber: #fbbf24; --amber-light: #453723;
+  --rose: #f87171; --rose-light: #432931;
+  --code-bg: #081528; --code-text: #f0f6fc; --code-border: #243f63;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--bg-main); color: var(--text-main); font: 14px/1.55 var(--font-sans); }

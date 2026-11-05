@@ -69,8 +69,8 @@ fun AiMarkdownView(
     rawText: String,
     modifier: Modifier = Modifier,
     defaultLanguage: String = "Python",
-    boldColor: Color = CyberYellow,
-    codeColor: Color = CyberPrimary,
+    boldColor: Color = CyberPrimary,
+    codeColor: Color = CyberSecondary,
     codeBgColor: Color = CyberSurfaceLight
 ) {
     val parts = remember(rawText) { parseAiMarkdownParts(rawText) }
@@ -93,9 +93,9 @@ fun AiMarkdownView(
                     Text(
                         text = formattedText,
                         color = CyberText,
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp,
-                        letterSpacing = 0.15.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
+                        letterSpacing = 0.1.sp,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Default
                     )
                 }
@@ -162,7 +162,7 @@ fun AiCodeBlockCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = language.uppercase(),
-                        color = CyberYellow,
+                        color = CyberPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = JetBrainsMonoFont
@@ -182,13 +182,13 @@ fun AiCodeBlockCard(
                     Icon(
                         imageVector = if (isCopied) Icons.Default.Check else Icons.Default.ContentCopy,
                         contentDescription = "Copy code",
-                        tint = if (isCopied) CyberGreen else CyberMuted,
+                        tint = if (isCopied) StatusSuccess else CyberMuted,
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = if (isCopied) "Đã chép" else "Chép code",
-                        color = if (isCopied) CyberGreen else CyberMuted,
+                        color = if (isCopied) StatusSuccess else CyberMuted,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         fontFamily = JetBrainsMonoFont

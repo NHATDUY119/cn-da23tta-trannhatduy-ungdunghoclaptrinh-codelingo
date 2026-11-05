@@ -65,26 +65,27 @@ fun LoginScreen(viewModel: AppViewModel) {
             onClick = { showServerConfigDialog = true },
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 16.dp, end = 8.dp),
+                .padding(top = 16.dp, end = 8.dp)
+                .heightIn(min = 44.dp),
             shape = RoundedCornerShape(24.dp),
-            color = CyberSurfaceLight.copy(alpha = 0.85f),
-            border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
+            color = IceBlueContainer,
+            border = BorderStroke(1.dp, CyberSurfaceLight)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Cloud,
                     contentDescription = "Cấu hình Server",
-                    tint = CyberYellow,
+                    tint = CyberPrimary,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = "Máy chủ Cloud",
-                    color = CyberYellow,
-                    fontSize = 12.sp,
+                    color = CyberPrimary,
+                    fontSize = 13.sp,
                     fontFamily = AppFont,
                     fontWeight = FontWeight.Bold
                 )
@@ -93,9 +94,9 @@ fun LoginScreen(viewModel: AppViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(CyberSurface)
-                .border(1.dp, Brush.linearGradient(listOf(CyberPrimary, CyberSecondary)), RoundedCornerShape(24.dp))
+                .border(1.dp, CyberSurfaceLight, RoundedCornerShape(28.dp))
                 .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -104,8 +105,8 @@ fun LoginScreen(viewModel: AppViewModel) {
                 modifier = Modifier
                     .size(96.dp)
                     .clip(CircleShape)
-                    .border(2.dp, Brush.linearGradient(listOf(CyberPrimary, CyberSecondary)), CircleShape)
-                    .background(CyberBlack),
+                    .background(IceBlueContainer)
+                    .border(2.dp, CyberSurfaceLight, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.foundation.Image(
@@ -269,7 +270,7 @@ fun LoginScreen(viewModel: AppViewModel) {
                 },
                 enabled = !isLoading,
                 shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = NavyHeroBg),
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -281,13 +282,13 @@ fun LoginScreen(viewModel: AppViewModel) {
                     contentAlignment = Alignment.Center
                 ) {
                     if (isLoading) {
-                        CircularProgressIndicator(color = CyberBlack, modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(color = NavyHeroText, modifier = Modifier.size(24.dp))
                     } else {
                         Text(
                             text = if (isSignUpMode) "Tạo tài khoản" else "Đăng nhập",
                             fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = CyberBlack
+                            fontWeight = FontWeight.ExtraBold,
+                            color = NavyHeroText
                         )
                     }
                 }
@@ -307,8 +308,8 @@ fun LoginScreen(viewModel: AppViewModel) {
                 Text(
                     text = if (isSignUpMode) "Đăng nhập ngay" else "Đăng ký mới",
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CyberYellow,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = CyberSecondary,
                     modifier = Modifier.clickable {
                         isSignUpMode = !isSignUpMode
                         errorMessage = null
@@ -323,7 +324,7 @@ fun LoginScreen(viewModel: AppViewModel) {
             Spacer(modifier = Modifier.height(20.dp))
 
             // ── NÚT TRẢI NGHIỆM NGAY (GUEST MODE - DÙNG THỬ KHÔNG CẦN EMAIL) ──
-            OutlinedButton(
+            Button(
                 onClick = {
                     isLoading = true
                     viewModel.continueAsGuest { success, _ ->
@@ -331,22 +332,25 @@ fun LoginScreen(viewModel: AppViewModel) {
                         viewModel.navigateTo(AppScreen.HOME)
                     }
                 },
-                border = BorderStroke(1.dp, CyberYellow),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = IceBlueContainer,
+                    contentColor = CyberPrimary
+                ),
                 shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.RocketLaunch,
                     contentDescription = "Guest",
-                    tint = CyberYellow,
+                    tint = CyberPrimary,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Học thử ngay",
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CyberYellow
+                    fontWeight = FontWeight.ExtraBold,
+                    color = CyberPrimary
                 )
             }
         }

@@ -107,8 +107,13 @@ fun FriendlyButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val contentColor = if (containerColor == CyberPrimary || containerColor == CyberSecondary ||
-        containerColor == CyberAccent || containerColor == CyberYellow) CyberBlack else CyberText
+    val contentColor = when (containerColor) {
+        NavyHeroBg, StatusSuccess, StatusError, CyberSecondary, CyberAccent -> Color.White
+        CyberPrimary -> if (IsDarkTheme) CyberBlack else Color.White
+        CyberYellow -> CyberBlack
+        else -> CyberText
+    }
+    val preserveColorOnDisable = containerColor == StatusSuccessBg || containerColor == StatusErrorBg
     Button(
         onClick = {
             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
@@ -118,10 +123,14 @@ fun FriendlyButton(
         modifier = modifier.heightIn(min = 52.dp).testTag(testTag),
         enabled = enabled,
         shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = if (enabled) 0.3f else 0.12f)),
+        border = BorderStroke(
+            if (preserveColorOnDisable) 1.5.dp else 1.dp,
+            if (preserveColorOnDisable) accentColor else accentColor.copy(alpha = if (enabled) 0.3f else 0.12f)
+        ),
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor, contentColor = contentColor,
-            disabledContainerColor = CyberSurfaceLight, disabledContentColor = CyberMuted
+            disabledContainerColor = if (preserveColorOnDisable) containerColor else CyberSurfaceLight,
+            disabledContentColor = if (preserveColorOnDisable) CyberText else CyberMuted
         ),
         contentPadding = contentPadding,
         content = content
@@ -152,60 +161,107 @@ fun LingoHeader(
     var showGemsDialog by remember { mutableStateOf(false) }
 
     Column(
-        modifier = modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        modifier = modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                "CodeLingo",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = CyberText,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.weight(1f)
-            )
-            FilledTonalButton(
-                onClick = onLangClick,
-                modifier = Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(16.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(containerColor = CyberSurfaceLight, contentColor = CyberPrimary)
+        val fontScale = LocalDensity.current.fontScale
+        // Hàng 1: Tiêu đề gọn + Chọn ngôn ngữ + Cài đặt (chiều cao ~34dp thay vì 48dp)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(currentLanguage, style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.Default.ExpandMore, contentDescription = "Đổi ngôn ngữ", modifier = Modifier.size(20.dp))
+                if (fontScale <= 1.15f) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(CyberSecondary, CircleShape)
+                    )
+                }
+                Text(
+                    "CodeLingo",
+                    fontSize = 18.sp,
+                    fontFamily = AppFont,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = CyberText,
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
-            FilledTonalIconButton(
-                onClick = onSettingsClick,
-                modifier = Modifier.size(48.dp),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = CyberSurface, contentColor = CyberMuted)
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(IceBlueContainer)
+                    .clickable(onClick = onLangClick)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Settings, contentDescription = "Cài đặt", tint = CyberMuted)
+                Text(
+                    currentLanguage,
+                    fontSize = 12.sp,
+                    fontFamily = AppFont,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = CyberPrimary,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                Spacer(Modifier.width(2.dp))
+                Icon(
+                    Icons.Default.ExpandMore,
+                    contentDescription = "Đổi ngôn ngữ",
+                    tint = CyberPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(CyberSurface)
+                    .border(1.dp, CyberSurfaceLight, CircleShape)
+                    .clickable(onClick = onSettingsClick)
+                    .semantics { contentDescription = "Cài đặt" },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Settings, contentDescription = null, tint = CyberText, modifier = Modifier.size(16.dp))
             }
         }
-        val fontScale = LocalDensity.current.fontScale
+
+        // Hàng 2: Thanh chỉ số mỏng gọn trên 1 dải (Slim Inline Stat Bar ~32dp)
         Surface(
             color = CyberSurface,
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, CyberMuted.copy(alpha = 0.14f))
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, CyberSurfaceLight)
         ) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val useTwoColumns = maxWidth < 280.dp || fontScale > 1.2f || maxOf(gems, xp, streak) >= 100000
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
+                val useTwoColumns = maxWidth < 290.dp || fontScale > 1.2f || maxOf(gems, xp, streak) >= 100000
                 if (useTwoColumns) {
-                    Column {
-                        Row {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             HeaderStatChip("$hearts/10", Icons.Default.Favorite, CyberAccent, "Tim: $hearts/10", Modifier.weight(1f), onHeartClick)
+                            HeaderStatDivider()
                             HeaderStatChip("$streak", Icons.Default.LocalFireDepartment, CyberYellow, "$streak ngày", Modifier.weight(1f)) { showStreakDialog = true }
                         }
-                        HorizontalDivider(color = CyberMuted.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 12.dp))
-                        Row {
+                        HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             HeaderStatChip("$gems", Icons.Default.Diamond, CyberSecondary, "$gems Gems", Modifier.weight(1f)) { showGemsDialog = true }
+                            HeaderStatDivider()
                             HeaderStatChip("$xp", Icons.Default.Bolt, CyberPrimary, "$xp XP", Modifier.weight(1f)) { showXpDialog = true }
                         }
                     }
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         HeaderStatChip("$hearts/10", Icons.Default.Favorite, CyberAccent, "Tim: $hearts/10", Modifier.weight(1f), onHeartClick)
                         HeaderStatDivider()
                         HeaderStatChip("$streak", Icons.Default.LocalFireDepartment, CyberYellow, "$streak ngày", Modifier.weight(1f)) { showStreakDialog = true }
@@ -221,39 +277,53 @@ fun LingoHeader(
 
     if (showStreakDialog) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { showStreakDialog = false }) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .neonGlow(color = CyberYellow.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
-                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.5f)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = CyberSurface,
+                border = BorderStroke(1.dp, CyberSurfaceLight),
+                shadowElevation = 8.dp
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    SoftIconBox(
+                        icon = Icons.Default.LocalFireDepartment,
+                        iconTint = CyberYellow,
+                        containerColor = IceBlueContainer,
+                        size = 56.dp,
+                        cornerRadius = 18.dp
+                    )
                     Text(
-                        text = "🔥 CHUỖI HỌC TẬP (STREAK)",
-                        color = CyberYellow,
+                        text = "Chuỗi học tập (Streak)",
+                        color = CyberText,
                         fontFamily = AppFont,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp
                     )
-                    Text(
-                        text = "Bạn đang có chuỗi $streak ngày liên tiếp vào học! Hãy tiếp tục duy trì mỗi ngày để không bị mất ngọn lửa nhiệt huyết này nhé.",
-                        color = CyberText,
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FriendlyButton(
-                        onClick = { showStreakDialog = false },
-                        containerColor = CyberYellow,
-                        accentColor = CyberYellow,
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = IceBlueContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("ĐÃ RÕ", color = CyberBlack, fontFamily = AppFont, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                        Text(
+                            text = "Bạn đang duy trì $streak ngày học liên tiếp. Hoàn thành ít nhất 1 bài mỗi ngày để giữ vững chuỗi Streak!",
+                            color = CyberText,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
+                    FriendlyButton(
+                        onClick = { showStreakDialog = false },
+                        containerColor = NavyHeroBg,
+                        accentColor = NavyHeroBg,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Đã hiểu", color = NavyHeroText, fontFamily = AppFont, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                     }
                 }
             }
@@ -262,39 +332,53 @@ fun LingoHeader(
 
     if (showXpDialog) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { showXpDialog = false }) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .neonGlow(color = CyberPrimary.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
-                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.5f)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = CyberSurface,
+                border = BorderStroke(1.dp, CyberSurfaceLight),
+                shadowElevation = 8.dp
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    SoftIconBox(
+                        icon = Icons.Default.Bolt,
+                        iconTint = CyberPrimary,
+                        containerColor = IceBlueContainer,
+                        size = 56.dp,
+                        cornerRadius = 18.dp
+                    )
                     Text(
-                        text = "✨ ĐIỂM KINH NGHIỆM",
-                        color = CyberPrimary,
+                        text = "Điểm kinh nghiệm (XP)",
+                        color = CyberText,
                         fontFamily = AppFont,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp
                     )
-                    Text(
-                        text = "Bạn đang có $xp XP. Điểm kinh nghiệm nhận được khi hoàn thành bài học hoặc ôn tập trong Sổ lỗi. XP dùng để nâng cấp độ học viên và xếp hạng toàn cầu trên Leaderboard!",
-                        color = CyberText,
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FriendlyButton(
-                        onClick = { showXpDialog = false },
-                        containerColor = CyberPrimary,
-                        accentColor = CyberPrimary,
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = IceBlueContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("TUYỆT VỜI", color = CyberBlack, fontFamily = AppFont, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                        Text(
+                            text = "Bạn đang có $xp XP. Nhận thêm XP khi hoàn thành bài học hoặc sửa câu sai trong Sổ lỗi để thăng hạng trên Bảng xếp hạng.",
+                            color = CyberText,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
+                    FriendlyButton(
+                        onClick = { showXpDialog = false },
+                        containerColor = NavyHeroBg,
+                        accentColor = NavyHeroBg,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Đóng", color = NavyHeroText, fontFamily = AppFont, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                     }
                 }
             }
@@ -303,54 +387,68 @@ fun LingoHeader(
 
     if (showGemsDialog) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { showGemsDialog = false }) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .neonGlow(color = CyberPrimary.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
-                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.5f)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = CyberSurface,
+                border = BorderStroke(1.dp, CyberSurfaceLight),
+                shadowElevation = 8.dp
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    SoftIconBox(
+                        icon = Icons.Default.Diamond,
+                        iconTint = CyberSecondary,
+                        containerColor = IceBlueContainer,
+                        size = 56.dp,
+                        cornerRadius = 18.dp
+                    )
                     Text(
-                        text = "💎 KIM CƯƠNG (CYBER GEMS)",
-                        color = CyberPrimary,
+                        text = "Ví Kim cương (Gems)",
+                        color = CyberText,
                         fontFamily = AppFont,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp
                     )
-                    Text(
-                        text = "Bạn đang sở hữu $gems Kim Cương! Kim Cương được dùng làm đơn vị tiền tệ để mua thêm Mạng sống hoặc mở Rương quà may mắn trong Cửa hàng mà KHÔNG làm ảnh hưởng đến điểm số hay thứ hạng XP của bạn.",
-                        color = CyberText,
-                        fontSize = 16.sp,
-                        lineHeight = 24.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = IceBlueContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Bạn đang sở hữu $gems Gems. Dùng Gems để hồi tim, mua Đóng băng Streak hoặc mở Rương may mắn trong Cửa hàng.",
+                            color = CyberText,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         OutlinedButton(
                             onClick = { showGemsDialog = false },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, CyberMuted)
+                            modifier = Modifier.weight(1f).heightIn(min = 50.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, CyberSurfaceLight)
                         ) {
-                            Text("ĐÃ HIỂU", color = CyberText, fontFamily = AppFont, fontSize = 14.sp)
+                            Text("Đóng", color = CyberText, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                         FriendlyButton(
                             onClick = {
                                 showGemsDialog = false
                                 onShopClick()
                             },
-                            containerColor = CyberPrimary,
-                            accentColor = CyberPrimary,
+                            containerColor = NavyHeroBg,
+                            accentColor = NavyHeroBg,
                             modifier = Modifier.weight(1.3f)
                         ) {
-                            Text("VÀO SHOP 🛒", color = CyberBlack, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("VÀO SHOP 🛒", color = NavyHeroText, fontFamily = AppFont, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                         }
                     }
                 }
@@ -509,28 +607,26 @@ fun TerminalCodeBlock(
                             onClick = onRunCode,
                             enabled = runButtonEnabled && !isRunningCode,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (runButtonEnabled) ideAccent.copy(alpha = 0.22f) else CyberSurfaceLight.copy(alpha = 0.35f),
-                                disabledContainerColor = CodeToolbar
+                                containerColor = if (runButtonEnabled) NavyHeroBg else CyberSurface,
+                                contentColor = if (runButtonEnabled) NavyHeroText else ideMuted,
+                                disabledContainerColor = CyberSurface.copy(alpha = 0.6f),
+                                disabledContentColor = ideMuted
                             ),
-                            border = BorderStroke(
-                                1.dp, 
-                                if (runButtonEnabled) ideAccent else ideMuted.copy(alpha = 0.35f)
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             if (isRunningCode) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(10.dp),
-                                    color = ideAccent,
-                                    strokeWidth = 1.5.dp
+                                    modifier = Modifier.size(12.dp),
+                                    color = NavyHeroText,
+                                    strokeWidth = 2.dp
                                 )
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     "Đang chạy...",
                                     fontSize = 12.sp,
-                                    color = ideAccent,
+                                    color = NavyHeroText,
                                     fontFamily = JetBrainsMonoFont,
                                     maxLines = 1,
                                     softWrap = false
@@ -539,15 +635,15 @@ fun TerminalCodeBlock(
                                 Icon(
                                     Icons.Default.PlayArrow,
                                     contentDescription = "Run code",
-                                    tint = if (runButtonEnabled) ideAccent else ideMuted,
-                                    modifier = Modifier.size(12.dp)
+                                    tint = if (runButtonEnabled) NavyHeroText else ideMuted,
+                                    modifier = Modifier.size(14.dp)
                                 )
-                                Spacer(modifier = Modifier.width(3.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     "Chạy code",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (runButtonEnabled) ideAccent else ideMuted,
+                                    color = if (runButtonEnabled) NavyHeroText else ideMuted,
                                     fontFamily = JetBrainsMonoFont,
                                     maxLines = 1,
                                     softWrap = false
@@ -756,110 +852,121 @@ fun HeartStatusDialog(
     }
 
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .neonGlow(color = CyberAccent.copy(alpha = 0.3f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
-                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.5f)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            color = CyberSurface,
+            border = BorderStroke(1.dp, CyberSurfaceLight),
+            shadowElevation = 8.dp
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                SoftIconBox(
+                    icon = Icons.Default.Favorite,
+                    iconTint = StatusError,
+                    containerColor = StatusErrorBg,
+                    size = 56.dp,
+                    cornerRadius = 18.dp
+                )
                 Text(
-                    text = "TRẠNG THÁI SINH LỰC",
+                    text = "Trạng thái Tim ($hearts/10)",
                     fontFamily = AppFont,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     fontSize = 18.sp,
-                    color = CyberAccent
+                    color = CyberText
                 )
 
-                // Hiển thị số mạng sống dưới dạng các trái tim
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(10) { index ->
-                        Text(
-                            text = if (index < hearts) "❤️" else "🖤",
-                            fontSize = 20.sp,
-                            modifier = Modifier.padding(horizontal = 1.dp)
-                        )
-                    }
-                }
-                
-                Text(
-                    text = "Mạng sống hiện tại: $hearts/10",
-                    color = CyberText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                if (hearts < 10) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = CyberSurfaceLight),
-                        border = BorderStroke(1.dp, CyberAccent.copy(alpha = 0.4f)),
-                        modifier = Modifier.fillMaxWidth()
-                      ) {
-                          Column(
-                              modifier = Modifier.padding(12.dp),
-                              horizontalAlignment = Alignment.CenterHorizontally
-                          ) {
-                              Text(
-                                  text = "HỒI PHỤC TIM TIẾP THEO SAU",
-                                  color = CyberMuted,
-                                  fontSize = 12.sp,
-                                  fontFamily = AppFont,
-                                  fontWeight = FontWeight.Bold
-                              )
-                              Spacer(modifier = Modifier.height(4.dp))
-                              Text(
-                                  text = timeLeftString,
-                                  color = CyberAccent,
-                                  fontSize = 24.sp,
-                                  fontWeight = FontWeight.Bold,
-                                  fontFamily = AppFont
-                              )
-                          }
-                      }
-                  } else {
-                      Text(
-                          text = "Sinh lực của bạn đã đạt mức tối đa. Sẵn sàng cho mọi thử thách! 🚀",
-                          color = CyberMuted,
-                          fontSize = 14.sp,
-                          textAlign = TextAlign.Center
-                      )
-                  }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                // Nút Shop
-                FriendlyButton(
-                    onClick = {
-                        onShopClick()
-                        onDismiss()
-                    },
-                    containerColor = CyberYellow,
-                    accentColor = CyberYellow,
+                // Hiển thị 10 trái tim bằng Vector Icon sắc nét
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = IceBlueContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        repeat(10) { index ->
+                            Icon(
+                                imageVector = Icons.Default.Favorite,
+                                contentDescription = null,
+                                tint = if (index < hearts) StatusError else CyberMuted.copy(alpha = 0.28f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (hearts < 10) {
+                    Surface(
+                        color = StatusErrorBg,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, StatusError.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "HỒI TIM TIẾP THEO SAU",
+                                color = StatusErrorText,
+                                fontSize = 12.sp,
+                                fontFamily = AppFont,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = timeLeftString.ifEmpty { "10:00" },
+                                color = StatusError,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = AppFont
+                            )
+                        }
+                    }
+                } else {
                     Text(
-                        text = "VÀO CỬA HÀNG",
-                        color = CyberBlack,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        text = "Bạn đang có đủ 10/10 tim. Sẵn sàng chinh phục bài học tiếp theo!",
+                        color = CyberMuted,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        textAlign = TextAlign.Center
                     )
                 }
 
-                // Nút Đóng
-                FriendlyButton(
-                    onClick = onDismiss,
-                    containerColor = CyberAccent,
-                    accentColor = CyberAccent,
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("ĐÓNG", color = CyberBlack, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f).heightIn(min = 50.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.dp, CyberSurfaceLight)
+                    ) {
+                        Text("Đóng", color = CyberText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    FriendlyButton(
+                        onClick = {
+                            onShopClick()
+                            onDismiss()
+                        },
+                        containerColor = NavyHeroBg,
+                        accentColor = NavyHeroBg,
+                        modifier = Modifier.weight(1.3f)
+                    ) {
+                        Text(
+                            text = "Vào cửa hàng",
+                            color = NavyHeroText,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp
+                        )
+                    }
                 }
             }
         }
@@ -1316,26 +1423,32 @@ private fun HeaderStatChip(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Surface(
-        onClick = onClick, shape = RoundedCornerShape(20.dp),
-        color = Color.Transparent,
-        modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = description }
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 5.dp)
+            .semantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
     ) {
-        Row(
-            Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(value, color = CyberText, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-        }
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = value,
+            color = CyberText,
+            fontSize = 12.sp,
+            fontFamily = AppFont,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
 @Composable
 private fun HeaderStatDivider() {
-    VerticalDivider(modifier = Modifier.height(24.dp), color = CyberMuted.copy(alpha = 0.14f))
+    VerticalDivider(modifier = Modifier.height(16.dp), color = CyberSurfaceLight)
 }
 
 val MASCOT_RUN_FRAMES = listOf(
@@ -1394,7 +1507,7 @@ fun RunningMascotLoader(
         RunningMascotAnimation(size = 110.dp, frameDurationMs = 70L)
         Text(
             text = text,
-            color = CyberYellow,
+            color = CyberPrimary,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = AppFont,

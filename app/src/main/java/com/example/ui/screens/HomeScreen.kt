@@ -62,68 +62,182 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // 1. Greeting Row gọn nhẹ (giống "Good Morning, Sara Wilson" trong ảnh mẫu 1)
         item {
-            Surface(shape = RoundedCornerShape(28.dp), color = CyberSurfaceLight) {
-                Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Mỗi ngày một chút", style = MaterialTheme.typography.headlineSmall, color = CyberText)
-                        Text(
-                            if (progress.hearts <= 1) "Nghỉ một chút hoặc ghé cửa hàng để hồi tim nhé."
-                            else "Cùng LingoBot học $language hôm nay!",
-                            style = MaterialTheme.typography.bodyMedium, color = CyberMuted
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = IceBlueContainer,
+                    modifier = Modifier.size(44.dp)
+                ) {
                     Image(
-                        painterResource(if (progress.hearts <= 1) R.drawable.mascot_exhausted else R.drawable.mascot_cyber_cat),
-                        contentDescription = "Linh vật LingoBot", modifier = Modifier.size(80.dp).clip(CircleShape), contentScale = ContentScale.Fit
+                        painter = painterResource(if (progress.hearts <= 1) R.drawable.mascot_exhausted else R.drawable.mascot_cyber_cat),
+                        contentDescription = "Linh vật LingoBot",
+                        modifier = Modifier.padding(4.dp).clip(CircleShape),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Mỗi ngày một chút",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = CyberText,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = if (progress.hearts <= 1) "Nghỉ một chút hoặc ghé cửa hàng để hồi tim nhé."
+                        else "Cùng LingoBot học $language hôm nay!",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CyberMuted
                     )
                 }
             }
         }
+
+        // 2. Deep Navy Hero Card ("Bài học tiếp theo" — giống "Your Next Appointment" & "Mobile App" trong mẫu)
         item {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = CyberSurface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            NavyHeroCard(shape = RoundedCornerShape(26.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = NavyHeroSurface
+                        ) {
+                            Text(
+                                text = if (nextLesson == null) "Hoàn thành lộ trình" else "Bài học tiếp theo",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = NavyHeroAccent,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                        Text(
+                            text = "$finishedLessons / $totalLessons bài đã hoàn thành",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NavyHeroMuted
+                        )
+                    }
+
                     Text(
-                        if (nextLesson == null) "Bạn đã hoàn thành lộ trình!" else "Bài học tiếp theo",
-                        style = MaterialTheme.typography.labelLarge, color = CyberPrimary
+                        text = nextLesson?.second?.title ?: "Ôn lại để nhớ lâu hơn",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = NavyHeroText,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        nextLesson?.second?.title ?: "Ôn lại để nhớ lâu hơn",
-                        style = MaterialTheme.typography.titleLarge, color = CyberText
+                        text = nextLesson?.second?.description ?: "Chọn một bài đã hoàn thành bên dưới để luyện lại.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NavyHeroMuted
                     )
-                    Text(
-                        nextLesson?.second?.description ?: "Chọn một bài đã hoàn thành bên dưới để luyện lại.",
-                        style = MaterialTheme.typography.bodyMedium, color = CyberMuted
-                    )
+
                     LinearProgressIndicator(
                         progress = { if (totalLessons == 0) 0f else finishedLessons.toFloat() / totalLessons },
-                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
-                        color = CyberPrimary, trackColor = CyberSurfaceLight
+                        modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),
+                        color = NavyHeroAccent,
+                        trackColor = NavyHeroSurface
                     )
-                    Text("$finishedLessons / $totalLessons bài đã hoàn thành", style = MaterialTheme.typography.bodySmall, color = CyberMuted)
+
                     nextLesson?.let { (chapter, lesson) ->
-                        Button(
+                        Spacer(Modifier.height(2.dp))
+                        Surface(
                             onClick = { viewModel.startLesson(chapter, lesson) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Tiếp tục học")
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = null,
+                                        tint = Color(0xFF0B2240)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "Tiếp tục học",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Color(0xFF0B2240),
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                CircleArrowBadge(
+                                    containerColor = Color(0xFF0B2240),
+                                    contentColor = Color.White,
+                                    size = 32.dp
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+
+        // 3. Bento 2-Column Quick Tools ("Thử thêm một chút" — giống "Ongoing Projects" trong mẫu 2)
         item {
-            Text("Lộ trình của bạn", style = MaterialTheme.typography.headlineSmall, color = CyberText)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Thử thêm một chút",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = CyberText,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = "Thực hành nhanh",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = CyberSecondary
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    LearningToolBentoCard(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        title = "Terminal",
+                        description = "Viết và chạy thử mã Python hoặc C.",
+                        icon = Icons.Default.Terminal,
+                        isPrimaryNavy = true,
+                        onClick = { viewModel.navigateTo(AppScreen.PLAYGROUND) }
+                    )
+                    LearningToolBentoCard(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        title = "Boss battle",
+                        description = "Thử sức với các trùm lỗi code và nhận Gems.",
+                        icon = Icons.Default.SportsEsports,
+                        isPrimaryNavy = false,
+                        onClick = { viewModel.navigateTo(AppScreen.BOSS_BATTLE) }
+                    )
+                }
+            }
+        }
+
+        // 4. Lộ trình học theo chương
+        item {
+            Text(
+                text = "Lộ trình của bạn",
+                style = MaterialTheme.typography.headlineSmall,
+                color = CyberText,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
         items(chapters, key = { it.id }) { chapter ->
             ChapterSkillNode(
@@ -131,17 +245,6 @@ fun HomeScreen(
                 onLessonSelect = { viewModel.startLesson(chapter, it) },
                 onOpenTheory = { selectedTheoryChapter = it }
             )
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Thử thêm một chút", style = MaterialTheme.typography.titleLarge, color = CyberText)
-                LearningToolCard("Terminal", "Viết và chạy thử mã Python hoặc C.", Icons.Default.Terminal, CyberSecondary) {
-                    viewModel.navigateTo(AppScreen.PLAYGROUND)
-                }
-                LearningToolCard("Boss battle", "Thử sức với các trùm lỗi code và nhận Gems.", Icons.Default.SportsEsports, CyberPink) {
-                    viewModel.navigateTo(AppScreen.BOSS_BATTLE)
-                }
-            }
         }
     }
 
@@ -158,27 +261,63 @@ fun HomeScreen(
 }
 
 @Composable
-private fun LearningToolCard(
+private fun LearningToolBentoCard(
+    modifier: Modifier = Modifier,
     title: String,
     description: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: Color,
+    isPrimaryNavy: Boolean,
     onClick: () -> Unit
 ) {
+    val bgColor = if (isPrimaryNavy) NavyHeroBg else IceBlueContainer
+    val titleColor = if (isPrimaryNavy) NavyHeroText else CyberText
+    val descColor = if (isPrimaryNavy) NavyHeroMuted else CyberMuted
+    val iconBoxBg = if (isPrimaryNavy) NavyHeroSurface else Color.White
+    val iconTint = if (isPrimaryNavy) NavyHeroAccent else CyberPrimary
+    val arrowBg = if (isPrimaryNavy) Color.White else NavyHeroBg
+    val arrowTint = if (isPrimaryNavy) Color(0xFF0B2240) else NavyHeroText
+
     Surface(
-        onClick = onClick, shape = RoundedCornerShape(24.dp), color = CyberSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(24.dp),
+        color = bgColor
     ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).background(color.copy(alpha = 0.1f), RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = color)
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SoftIconBox(
+                    icon = icon,
+                    iconTint = iconTint,
+                    containerColor = iconBoxBg,
+                    size = 42.dp
+                )
+                CircleArrowBadge(
+                    containerColor = arrowBg,
+                    contentColor = arrowTint,
+                    size = 30.dp
+                )
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = CyberText)
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = CyberMuted)
+            Spacer(Modifier.height(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = titleColor,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = descColor
+                )
             }
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = CyberMuted)
         }
     }
 }
@@ -193,59 +332,154 @@ fun ChapterSkillNode(
 ) {
     val completedMap = remember(completedLessons) { completedLessons.associateBy { it.lessonId } }
     val finished = chapter.lessons.count { completedMap[it.id]?.completed == true }
-    Surface(shape = RoundedCornerShape(28.dp), color = CyberSurface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        color = CyberSurface,
+        border = BorderStroke(1.dp, CyberSurfaceLight)
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(chapter.title, style = MaterialTheme.typography.titleLarge, color = CyberText)
-            Text(chapter.subtitle, style = MaterialTheme.typography.bodyMedium, color = CyberMuted)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("$finished / ${chapter.lessons.size} bài", style = MaterialTheme.typography.labelLarge, color = CyberPrimary)
-                TextButton(onClick = { onOpenTheory(chapter) }) {
-                    Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Cẩm nang")
+            // Header chương dạng Soft Ice Blue Card
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = IceBlueContainer
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = chapter.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = CyberText,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = chapter.subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CyberMuted
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = CyberSurface
+                        ) {
+                            Text(
+                                text = "$finished / ${chapter.lessons.size} bài",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = CyberPrimary,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                        Surface(
+                            onClick = { onOpenTheory(chapter) },
+                            shape = CircleShape,
+                            color = NavyHeroBg
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MenuBook,
+                                    contentDescription = null,
+                                    tint = NavyHeroText,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Cẩm nang",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = NavyHeroText
+                                )
+                            }
+                        }
+                    }
                 }
             }
+
+            // Danh sách bài học trong chương
             chapter.lessons.forEachIndexed { index, lesson ->
                 val result = completedMap[lesson.id]
                 val completed = result?.completed == true
                 val unlocked = lesson.id in unlockedLessonIds
-                val color = if (completed || unlocked) CyberPrimary else CyberMuted
+                val isCurrentActive = unlocked && !completed
+                val badgeBg = when {
+                    isCurrentActive -> NavyHeroBg
+                    completed -> IceBlueBadge
+                    else -> CyberBlack
+                }
+                val badgeFg = when {
+                    isCurrentActive -> NavyHeroText
+                    completed -> CyberPrimary
+                    else -> CyberMuted
+                }
                 val stateText = when {
                     completed -> "Đã hoàn thành · ${result?.lastScorePercent ?: 0}% · Luyện lại"
                     unlocked -> "Sẵn sàng · Học ngay"
                     else -> "Hoàn thành bài trước để mở khóa"
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(48.dp)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(44.dp)) {
                         Surface(
-                            shape = CircleShape, color = if (completed || unlocked) CyberSurfaceLight else CyberBlack,
-                            modifier = Modifier.size(48.dp)
+                            shape = CircleShape,
+                            color = badgeBg,
+                            modifier = Modifier.size(42.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 when {
-                                    completed -> Icon(Icons.Default.Check, contentDescription = "Đã hoàn thành", tint = color)
-                                    !unlocked -> Icon(Icons.Default.Lock, contentDescription = "Chưa mở khóa", tint = color)
-                                    else -> Text("${index + 1}", style = MaterialTheme.typography.titleMedium, color = color)
+                                    completed -> Icon(Icons.Default.Check, contentDescription = "Đã hoàn thành", tint = badgeFg)
+                                    !unlocked -> Icon(Icons.Default.Lock, contentDescription = "Chưa mở khóa", tint = badgeFg, modifier = Modifier.size(18.dp))
+                                    else -> Text("${index + 1}", style = MaterialTheme.typography.titleMedium, color = badgeFg, fontWeight = FontWeight.ExtraBold)
                                 }
                             }
                         }
                         if (index < chapter.lessons.lastIndex) {
-                            Box(Modifier.width(3.dp).heightIn(min = 48.dp).background(CyberSurfaceLight, CircleShape))
+                            Box(Modifier.width(2.dp).heightIn(min = 42.dp).background(CyberSurfaceLight, CircleShape))
                         }
                     }
                     Spacer(Modifier.width(12.dp))
                     Surface(
                         onClick = { onLessonSelect(lesson) },
                         enabled = unlocked,
-                        shape = RoundedCornerShape(24.dp),
-                        color = if (unlocked && !completed) CyberSurfaceLight else CyberBlack,
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (isCurrentActive) IceBlueContainer else CyberBlack,
                         modifier = Modifier.weight(1f),
-                        border = if (unlocked && !completed) BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.25f)) else null
+                        border = if (isCurrentActive) BorderStroke(1.5.dp, CyberPrimary.copy(alpha = 0.25f)) else null
                     ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(lesson.title, style = MaterialTheme.typography.titleMedium, color = CyberText)
-                            Text(lesson.description, style = MaterialTheme.typography.bodyMedium, color = CyberMuted)
-                            Text(stateText, style = MaterialTheme.typography.labelMedium, color = color)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = lesson.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = CyberText,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = lesson.description,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = CyberMuted
+                                )
+                                Text(
+                                    text = stateText,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (completed || unlocked) CyberPrimary else CyberMuted
+                                )
+                            }
+                            if (unlocked) {
+                                Spacer(Modifier.width(8.dp))
+                                CircleArrowBadge(
+                                    containerColor = if (isCurrentActive) NavyHeroBg else IceBlueBadge,
+                                    contentColor = if (isCurrentActive) NavyHeroText else CyberPrimary,
+                                    size = 32.dp
+                                )
+                            }
                         }
                     }
                 }

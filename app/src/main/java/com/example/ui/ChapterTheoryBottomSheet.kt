@@ -243,34 +243,40 @@ fun ChapterTheoryBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 12.dp)
-                    .neonGlow(CyberPrimary.copy(alpha = 0.35f), radius = 12.dp, shape = RoundedCornerShape(24.dp))
                     .clickable {
                         SoundPlayer.playClick()
                         onDismiss()
                         onStartFirstLesson?.invoke()
                     },
                 shape = RoundedCornerShape(24.dp),
-                color = CyberPrimary
+                color = NavyHeroBg
             ) {
                 Row(
-                    modifier = Modifier.padding(vertical = 14.dp),
-                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(vertical = 14.dp, horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.RocketLaunch,
-                        contentDescription = "Học ngay",
-                        tint = CyberBlack,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "SẴN SÀNG THỬ THÁCH 🚀",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = AppFont,
-                        color = CyberBlack,
-                        letterSpacing = 0.5.sp
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.RocketLaunch,
+                            contentDescription = "Học ngay",
+                            tint = NavyHeroText,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "SẴN SÀNG THỬ THÁCH 🚀",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = AppFont,
+                            color = NavyHeroText,
+                            letterSpacing = 0.5.sp
+                        )
+                    }
+                    CircleArrowBadge(
+                        containerColor = Color.White,
+                        contentColor = Color(0xFF0B2240),
+                        size = 32.dp
                     )
                 }
             }

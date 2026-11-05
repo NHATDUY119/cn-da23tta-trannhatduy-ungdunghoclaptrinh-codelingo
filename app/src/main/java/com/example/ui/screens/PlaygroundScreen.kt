@@ -192,21 +192,20 @@ fun PlaygroundScreen(
             Button(
                 onClick = { showSnippetsBottomSheet = true },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = CyberSurface,
-                    contentColor = CyberSecondary
+                    containerColor = IceBlueContainer,
+                    contentColor = CyberPrimary
                 ),
-                border = BorderStroke(1.dp, CyberSecondary),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 modifier = Modifier.heightIn(min = 48.dp).wrapContentWidth()
             ) {
-                Icon(Icons.Default.MenuBook, contentDescription = null, tint = CyberSecondary, modifier = Modifier.size(14.dp))
-                Spacer(modifier = Modifier.width(4.dp))
+                Icon(Icons.Default.MenuBook, contentDescription = null, tint = CyberPrimary, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Mẫu code",
-                    fontSize = 12.sp,
-                    color = CyberSecondary,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = CyberPrimary,
+                    fontWeight = FontWeight.ExtraBold,
                     fontFamily = AppFont,
                     maxLines = 1,
                     softWrap = false
@@ -214,47 +213,48 @@ fun PlaygroundScreen(
             }
         }
 
-        // ── THANH CHUYỂN ĐỔI NGÔN NGỮ (Language Switcher Tabs) ──
+        // ── THANH CHUYỂN ĐỔI NGÔN NGỮ (Bento Pill Switcher) ──
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 6.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = CyberSurface,
-            border = BorderStroke(1.dp, CyberSurfaceLight)
+            shape = RoundedCornerShape(22.dp),
+            color = IceBlueContainer
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                    .padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 listOf("Python" to "Python (Wandbox)", "C" to "C (GCC 13)").forEach { (langKey, label) ->
                     val isSelected = selectedLanguage == langKey
-                    Box(
+                    Surface(
+                        onClick = {
+                            if (selectedLanguage != langKey) {
+                                selectedLanguage = langKey
+                            }
+                        },
                         modifier = Modifier
                             .weight(1f)
-                            .clickable {
-                                if (selectedLanguage != langKey) {
-                                    selectedLanguage = langKey
-                                }
-                            }
-                            .background(
-                                if (isSelected) CyberPrimary.copy(alpha = 0.16f) else Color.Transparent,
-                                RoundedCornerShape(12.dp)
-                            )
-                            .padding(vertical = 7.dp),
-                        contentAlignment = Alignment.Center
+                            .heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isSelected) NavyHeroBg else Color.Transparent
                     ) {
-                        Text(
-                            text = label,
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            fontFamily = AppFont,
-                            color = if (isSelected) CyberPrimary else CyberMuted,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                        Box(
+                            modifier = Modifier.padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                fontFamily = AppFont,
+                                color = if (isSelected) NavyHeroText else CyberMuted,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }
@@ -270,30 +270,32 @@ fun PlaygroundScreen(
         ) {
             Text(
                 text = "Mã của bạn",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold,
                 fontFamily = AppFont,
-                color = CyberSecondary,
+                color = CyberText,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // Nút reset code về mẫu đầu
                 TextButton(
                     onClick = {
                         currentCode = if (selectedLanguage == "C") cSnippets[0].code else pythonSnippets[0].code
                         viewModel.clearCodeRunOutput()
                     },
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                    modifier = Modifier.heightIn(min = 44.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, tint = CyberMuted, modifier = Modifier.size(13.dp))
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Icon(Icons.Default.Refresh, contentDescription = null, tint = CyberMuted, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Làm mới",
                         fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = CyberMuted,
                         fontFamily = AppFont,
                         maxLines = 1,
@@ -307,13 +309,15 @@ fun PlaygroundScreen(
                         currentCode = ""
                         viewModel.clearCodeRunOutput()
                     },
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                    modifier = Modifier.heightIn(min = 44.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = CyberAccent, modifier = Modifier.size(13.dp))
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = CyberAccent, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Xóa hết",
                         fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = CyberAccent,
                         fontFamily = AppFont,
                         maxLines = 1,

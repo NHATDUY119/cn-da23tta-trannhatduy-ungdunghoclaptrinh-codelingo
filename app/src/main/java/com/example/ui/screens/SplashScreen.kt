@@ -56,18 +56,25 @@ fun CodeLingoSplashScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CyberBlack),
+            .background(NavyHeroBg),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Image(
-                painter = painterResource(id = R.drawable.mascot_cyber_cat),
-                contentDescription = "Linh vật LingoBot",
-                modifier = Modifier.size(160.dp), contentScale = ContentScale.Fit
-            )
-            Text("CodeLingo", style = MaterialTheme.typography.displayLarge, color = CyberPrimary)
-            Text("Mỗi ngày một chút, cùng nhau học code", style = MaterialTheme.typography.bodyLarge, color = CyberMuted)
-            CircularProgressIndicator(color = CyberPrimary, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+            Surface(
+                shape = androidx.compose.foundation.shape.CircleShape,
+                color = NavyHeroSurface,
+                modifier = Modifier.size(168.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.mascot_cyber_cat),
+                    contentDescription = "Linh vật LingoBot",
+                    modifier = Modifier.padding(12.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            Text("CodeLingo", style = MaterialTheme.typography.displayLarge, color = NavyHeroText, fontWeight = FontWeight.ExtraBold)
+            Text("Mỗi ngày một chút, cùng nhau học code", style = MaterialTheme.typography.bodyLarge, color = NavyHeroMuted)
+            CircularProgressIndicator(color = NavyHeroAccent, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
         }
     }
 }

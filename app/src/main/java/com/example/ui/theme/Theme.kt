@@ -27,38 +27,38 @@ import androidx.compose.ui.unit.dp
 //   }
 // ============================================================================
 
-// Bảng màu xanh dịu cho chế độ tối.
+// Bảng màu Deep Midnight Navy cho chế độ tối.
 val DarkCyberColors = CodeLingoColors(
-    cyberBlack = Color(0xFF14231D),
-    cyberSurface = Color(0xFF20352A),
-    cyberSurfaceLight = Color(0xFF2D4437),
-    cyberPrimary = Color(0xFF9BD5AD),
-    cyberSecondary = Color(0xFFAFC9F2),
-    cyberAccent = Color(0xFFFFB4AB),
-    cyberYellow = Color(0xFFECC780),
-    cyberPink = Color(0xFFD8B5DE),
-    cyberText = Color(0xFFEDF4ED),
-    cyberMuted = Color(0xFFB3C5B7),
-    keycapShadow = Color(0xFF0E1B15),
-    systemProgressStart = Color(0xFF9BD5AD),
-    systemProgressEnd = Color(0xFF7EBE98)
+    cyberBlack = Color(0xFF071120),           // Nền chính Midnight Navy tối sâu
+    cyberSurface = Color(0xFF0F2138),         // Thẻ nổi Dark Navy
+    cyberSurfaceLight = Color(0xFF183152),    // Bề mặt phụ Slate Navy
+    cyberPrimary = Color(0xFF7CC2FF),         // Sky Ice Blue nổi bật trên nền tối
+    cyberSecondary = Color(0xFF60A5FA),       // Royal Sky Blue
+    cyberAccent = Color(0xFFFF8A80),          // Đỏ Coral sáng (Tim, cảnh báo)
+    cyberYellow = Color(0xFFFBBF24),          // Vàng Amber (XP, Streak)
+    cyberPink = Color(0xFF38BDF8),            // Xanh Cyan sáng (Điểm nhấn phụ)
+    cyberText = Color(0xFFF0F6FC),            // Trắng băng dễ đọc
+    cyberMuted = Color(0xFF94A8C4),           // Xám lam nhạt
+    keycapShadow = Color(0xFF040B14),         // Bóng đổ sâu
+    systemProgressStart = Color(0xFF2563EB),  // Gradient Royal Blue
+    systemProgressEnd = Color(0xFF7CC2FF)     // Gradient Sky Blue
 )
 
-// Nền sáng nhẹ, thẻ trắng và màu xanh lá chủ đạo.
+// Bảng màu High-Contrast Clean Modern UI (Deep Navy & Soft Ice Blue trên nền Trắng).
 val LightCyberColors = CodeLingoColors(
-    cyberBlack = Color(0xFFF4F8F2),
-    cyberSurface = Color(0xFFFFFFFF),
-    cyberSurfaceLight = Color(0xFFE6F1E5),
-    cyberPrimary = Color(0xFF326B46),
-    cyberSecondary = Color(0xFF42658F),
-    cyberAccent = Color(0xFFB3403E),
-    cyberYellow = Color(0xFF8A5C16),
-    cyberPink = Color(0xFF89508D),
-    cyberText = Color(0xFF23382B),
-    cyberMuted = Color(0xFF586A5D),
-    keycapShadow = Color(0xFFCFDECA),
-    systemProgressStart = Color(0xFF568965),
-    systemProgressEnd = Color(0xFF326B46)
+    cyberBlack = Color(0xFFF5F8FC),           // Nền chính Trắng xám lạnh tinh khiết
+    cyberSurface = Color(0xFFFFFFFF),         // Thẻ nổi Trắng tinh khiết
+    cyberSurfaceLight = Color(0xFFE6F0FB),    // Bề mặt phụ Xanh Băng nhạt (Soft Ice Blue)
+    cyberPrimary = Color(0xFF0B2240),         // Màu chủ đạo Xanh Navy Đậm (Deep Midnight Navy)
+    cyberSecondary = Color(0xFF2563EB),       // Xanh Royal lam sáng (tiến độ, liên kết)
+    cyberAccent = Color(0xFFDC2626),          // Đỏ Coral (Tim, báo lỗi)
+    cyberYellow = Color(0xFFD97706),          // Vàng Amber đậm (Streak, XP)
+    cyberPink = Color(0xFF0284C7),            // Xanh Ocean (Hiệu ứng, huy hiệu)
+    cyberText = Color(0xFF0B1E3B),            // Chữ chính Xanh Đen Navy sắc nét
+    cyberMuted = Color(0xFF5E718D),           // Chữ phụ Xám xanh Slate
+    keycapShadow = Color(0xFFD0E0F2),         // Bóng đổ xanh băng dịu
+    systemProgressStart = Color(0xFF0B2240),  // Gradient Deep Navy
+    systemProgressEnd = Color(0xFF2563EB)     // Gradient Royal Blue
 )
 
 /**
