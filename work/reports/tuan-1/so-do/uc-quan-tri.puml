@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+actor "Quản trị viên" as Admin
+rectangle "Web Admin CMS" {
+usecase "UC11 Đăng nhập quản trị" as UC11
+usecase "UC12 Xem và khóa hoặc mở khóa tài khoản" as UC12
+usecase "UC13 Biên soạn chương bài và câu hỏi" as UC13
+usecase "UC14 Sinh câu hỏi gợi ý bằng AI" as UC14
+usecase "UC15 Xuất bản giáo trình có phiên bản" as UC15
+usecase "UC16 Xem thống kê học tập" as UC16
+}
+Admin -- UC11
+Admin -- UC12
+Admin -- UC13
+Admin -- UC14
+Admin -- UC15
+Admin -- UC16
+@enduml

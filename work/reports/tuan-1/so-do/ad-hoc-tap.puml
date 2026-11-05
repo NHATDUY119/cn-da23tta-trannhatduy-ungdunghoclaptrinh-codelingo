@@ -1,0 +1,25 @@
+@startuml
+start
+:Chọn ngôn ngữ và bài học;
+if (Còn lượt thử?) then (Có)
+  repeat
+    :Hiển thị câu hỏi và nhận đáp án;
+    if (Đáp án đúng?) then (Có)
+      :Ghi nhận câu đúng;
+    else (Không)
+      :Lưu Sổ lỗi và cập nhật lượt thử;
+    endif
+    :Hiển thị giải thích hoặc hỏi AI;
+  repeat while (Còn câu hỏi?) is (Có) not (Không)
+  :Tổng kết và ghi nhận tiến độ;
+  if (Đã đăng nhập?) then (Có)
+    :Ghi sự kiện vào hàng đợi Room;
+    :Đồng bộ khi có mạng;
+  else (Không)
+    :Lưu dữ liệu khách trên máy;
+  endif
+else (Không)
+  :Thông báo hết lượt;
+endif
+stop
+@enduml

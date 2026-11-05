@@ -1,0 +1,16 @@
+@startuml
+start
+:Quản trị viên mở giáo trình trên CMS;
+if (Có quyền ADMIN?) then (Có)
+:Biên soạn và gửi giáo trình cùng revision;
+if (Hợp lệ và đúng revision?) then (Có)
+:Lưu transaction và tăng revision;
+:Ứng dụng kiểm tra phiên bản qua OTA;
+else (Không)
+:Trả lỗi dữ liệu hoặc xung đột;
+endif
+else (Không)
+:Từ chối truy cập;
+endif
+stop
+@enduml

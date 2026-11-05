@@ -1,0 +1,16 @@
+@startuml
+start
+:Nhập ngôn ngữ mã nguồn và stdin;
+if (Dữ liệu hợp lệ?) then (Có)
+:Backend gọi dịch vụ thực thi;
+if (Nhận kết quả hợp lệ?) then (Có)
+:Hiển thị stdout stderr và trạng thái;
+:Sửa mã hoặc kết thúc;
+else (Không)
+:Báo timeout hoặc không khả dụng;
+endif
+else (Không)
+:Báo dữ liệu không hợp lệ;
+endif
+stop
+@enduml

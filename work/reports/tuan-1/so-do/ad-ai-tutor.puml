@@ -1,0 +1,16 @@
+@startuml
+start
+:Chọn câu hỏi và gửi yêu cầu giải thích;
+if (Có nội dung câu hỏi?) then (Có)
+:Backend gọi Gemini với ngữ cảnh bài tập;
+if (Dịch vụ phản hồi?) then (Có)
+:Hiển thị giải thích và ví dụ;
+:Hỏi tiếp hoặc lưu ghi chú AI;
+else (Không)
+:Báo lỗi cấu hình hoặc dịch vụ;
+endif
+else (Không)
+:Yêu cầu bổ sung nội dung;
+endif
+stop
+@enduml

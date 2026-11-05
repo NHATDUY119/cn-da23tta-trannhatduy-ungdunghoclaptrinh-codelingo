@@ -1,0 +1,39 @@
+@startuml
+left to right direction
+actor "Khách" as Guest
+actor "Học viên" as Student
+actor "Dịch vụ AI" as AI
+actor "Dịch vụ thực thi" as Run
+rectangle "CodeLingo dành cho người học" {
+usecase "UC01 Đăng ký và đăng nhập" as UC01
+usecase "UC02 Học Python và C" as UC02
+usecase "UC03 Thực hành trên Terminal" as UC03
+usecase "UC04 Hỏi AI Tutor" as UC04
+usecase "UC05 Ôn tập Sổ lỗi" as UC05
+usecase "UC06 Xem tiến độ và radar" as UC06
+usecase "UC07 Nhiệm vụ và phần thưởng" as UC07
+usecase "UC08 Boss battle" as UC08
+usecase "UC09 Xem bảng xếp hạng" as UC09
+usecase "UC10 Cập nhật giáo trình OTA" as UC10
+}
+Guest -- UC01
+Guest -- UC02
+Guest -- UC03
+Guest -- UC04
+Guest -- UC05
+Guest -- UC06
+Guest -- UC07
+Guest -- UC08
+Guest -- UC10
+Student -- UC02
+Student -- UC03
+Student -- UC04
+Student -- UC05
+Student -- UC06
+Student -- UC07
+Student -- UC08
+Student -- UC09
+Student -- UC10
+AI -- UC04
+Run -- UC03
+@enduml
