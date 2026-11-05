@@ -60,13 +60,13 @@ fun LoginScreen(viewModel: AppViewModel) {
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        // ── NÚT CẤU HÌNH SERVER RÕ RÀNG TRÊN MÀN HÌNH ĐĂNG NHẬP ──
+        // ── NÚT CẤU HÌNH SERVER RÕ RÀNG TRÊN MÀN HÌNH Đăng nhập ──
         Surface(
             onClick = { showServerConfigDialog = true },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 16.dp, end = 8.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = CyberSurfaceLight.copy(alpha = 0.85f),
             border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
         ) {
@@ -84,8 +84,8 @@ fun LoginScreen(viewModel: AppViewModel) {
                 Text(
                     text = "Máy chủ Cloud",
                     color = CyberYellow,
-                    fontSize = 11.sp,
-                    fontFamily = JetBrainsMonoFont,
+                    fontSize = 12.sp,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -119,17 +119,17 @@ fun LoginScreen(viewModel: AppViewModel) {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "CODELINGO",
+                text = "CodeLingo",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
-                fontFamily = JetBrainsMonoFont,
+                fontFamily = AppFont,
                 color = CyberPrimary,
-                letterSpacing = 2.sp
+                letterSpacing = 0.sp
             )
 
             Text(
                 text = if (isSignUpMode) "Tạo tài khoản mới để sao lưu tiến độ" else "Đăng nhập để đồng bộ thành tích",
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 color = CyberMuted,
                 textAlign = TextAlign.Center
             )
@@ -142,7 +142,7 @@ fun LoginScreen(viewModel: AppViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = CyberAccent.copy(alpha = 0.2f),
                     border = BorderStroke(1.dp, CyberAccent)
                 ) {
@@ -158,8 +158,8 @@ fun LoginScreen(viewModel: AppViewModel) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = errorMessage ?: "",
-                            fontSize = 12.sp,
-                            color = Color.White
+                            fontSize = 14.sp,
+                            color = CyberText
                         )
                     }
                 }
@@ -240,7 +240,7 @@ fun LoginScreen(viewModel: AppViewModel) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // ── NÚT ĐĂNG NHẬP / ĐĂNG KÝ CHÍNH ──
+            // ── NÚT Đăng nhập / ĐĂNG KÝ CHÍNH ──
             Button(
                 onClick = {
                     focusManager.clearFocus()
@@ -268,25 +268,23 @@ fun LoginScreen(viewModel: AppViewModel) {
                     }
                 },
                 enabled = !isLoading,
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary),
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
-                    .shadow(8.dp, RoundedCornerShape(16.dp))
+                    .heightIn(min = 52.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(Brush.horizontalGradient(listOf(CyberPrimary, CyberSecondary))),
+                        .fillMaxWidth().padding(vertical = 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(color = CyberBlack, modifier = Modifier.size(24.dp))
                     } else {
                         Text(
-                            text = if (isSignUpMode) "ĐĂNG KÝ TÀI KHOẢN" else "ĐĂNG NHẬP",
+                            text = if (isSignUpMode) "Tạo tài khoản" else "Đăng nhập",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = CyberBlack
@@ -303,12 +301,12 @@ fun LoginScreen(viewModel: AppViewModel) {
             ) {
                 Text(
                     text = if (isSignUpMode) "Đã có tài khoản? " else "Chưa có tài khoản? ",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = CyberMuted
                 )
                 Text(
                     text = if (isSignUpMode) "Đăng nhập ngay" else "Đăng ký mới",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = CyberYellow,
                     modifier = Modifier.clickable {
@@ -334,8 +332,8 @@ fun LoginScreen(viewModel: AppViewModel) {
                     }
                 },
                 border = BorderStroke(1.dp, CyberYellow),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.RocketLaunch,
@@ -345,8 +343,8 @@ fun LoginScreen(viewModel: AppViewModel) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Trải Nghiệm Ngay (Guest Mode)",
-                    fontSize = 14.sp,
+                    text = "Học thử ngay",
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = CyberYellow
                 )
@@ -373,7 +371,7 @@ fun LoginScreen(viewModel: AppViewModel) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             "Chọn hoặc nhập địa chỉ máy chủ Node.js REST API:",
-                            fontSize = 12.sp,
+                            fontSize = 14.sp,
                             color = CyberMuted
                         )
                         OutlinedTextField(
@@ -381,11 +379,11 @@ fun LoginScreen(viewModel: AppViewModel) {
                             onValueChange = { tempUrl = it },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            placeholder = { Text("http://localhost:3000", fontSize = 11.sp) },
+                            placeholder = { Text("http://localhost:3000", fontSize = 12.sp) },
                             textStyle = androidx.compose.ui.text.TextStyle(
-                                fontFamily = JetBrainsMonoFont,
-                                fontSize = 12.sp,
-                                color = Color.White
+                                fontFamily = AppFont,
+                                fontSize = 14.sp,
+                                color = CyberText
                             )
                         )
                         Row(
@@ -395,26 +393,26 @@ fun LoginScreen(viewModel: AppViewModel) {
                             OutlinedButton(
                                 onClick = { tempUrl = "https://codelingo-server.vercel.app" },
                                 modifier = Modifier.weight(1.2f),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
                             ) {
-                                Text("☁️ Vercel Cloud", fontSize = 10.sp, color = CyberYellow, fontWeight = FontWeight.Bold)
+                                Text("☁️ Vercel Cloud", fontSize = 12.sp, color = CyberYellow, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
                                 onClick = { tempUrl = "http://localhost:3000" },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
                             ) {
-                                Text("USB (Cáp)", fontSize = 10.sp, color = CyberPrimary)
+                                Text("USB (Cáp)", fontSize = 12.sp, color = CyberPrimary)
                             }
                             OutlinedButton(
                                 onClick = { tempUrl = "http://192.168.0.105:3000" },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
                             ) {
-                                Text("Wi-Fi LAN", fontSize = 10.sp, color = CyberSecondary)
+                                Text("Wi-Fi LAN", fontSize = 12.sp, color = CyberSecondary)
                             }
                         }
                         Button(
@@ -430,17 +428,17 @@ fun LoginScreen(viewModel: AppViewModel) {
                             },
                             enabled = !isPinging,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary)
                         ) {
-                            Text(if (isPinging) "Đang kiểm tra..." else "Kiểm tra kết nối (Ping)", color = CyberBlack, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(if (isPinging) "Đang kiểm tra..." else "Kiểm tra kết nối (Ping)", color = CyberBlack, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                         if (pingResult != null) {
                             Text(
                                 text = pingResult ?: "",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = if (pingResult?.contains("thành công") == true) CyberPrimary else CyberAccent,
-                                fontFamily = JetBrainsMonoFont
+                                fontFamily = AppFont
                             )
                         }
                     }
@@ -457,7 +455,7 @@ fun LoginScreen(viewModel: AppViewModel) {
                     }
                 },
                 containerColor = CyberSurface,
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(24.dp)
             )
         }
     }

@@ -93,8 +93,8 @@ fun AiMarkdownView(
                     Text(
                         text = formattedText,
                         color = CyberText,
-                        fontSize = 13.5.sp,
-                        lineHeight = 22.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
                         letterSpacing = 0.15.sp,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Default
                     )
@@ -129,24 +129,25 @@ fun AiCodeBlockCard(
         }
     }
 
-    val highlightedCode = remember(code, language) {
-        CodeHighlighter.highlightCode(code, language)
+    val darkTheme = IsDarkTheme
+    val highlightedCode = remember(code, language, darkTheme) {
+        CodeHighlighter.highlightCode(code, language, darkTheme)
     }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, Color(0xFF334155))
+        colors = CardDefaults.cardColors(containerColor = CodeBackground),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Header Bar Terminal
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF1E293B))
+                    .background(CodeToolbar)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -155,14 +156,14 @@ fun AiCodeBlockCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(modifier = Modifier.size(8.dp).background(Color(0xFFFF5F56), CircleShape))
-                    Box(modifier = Modifier.size(8.dp).background(Color(0xFFFFBD2E), CircleShape))
-                    Box(modifier = Modifier.size(8.dp).background(Color(0xFF27C93F), CircleShape))
+
+
+
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = language.uppercase(),
                         color = CyberYellow,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = JetBrainsMonoFont
                     )
@@ -188,7 +189,7 @@ fun AiCodeBlockCard(
                     Text(
                         text = if (isCopied) "Đã chép" else "Chép code",
                         color = if (isCopied) CyberGreen else CyberMuted,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         fontFamily = JetBrainsMonoFont
                     )
@@ -204,9 +205,9 @@ fun AiCodeBlockCard(
             ) {
                 Text(
                     text = highlightedCode,
-                    color = Color(0xFFF8FAFC),
-                    fontSize = 12.5.sp,
-                    lineHeight = 19.sp,
+                    color = CodeForeground,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                     fontFamily = JetBrainsMonoFont
                 )
             }

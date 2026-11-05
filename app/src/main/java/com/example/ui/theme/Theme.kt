@@ -6,13 +6,17 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.unit.dp
 
 // ============================================================================
 // FILE: Theme.kt
 // MÔ TẢ: Cấu hình và áp dụng Theme cho toàn bộ ứng dụng.
 //
 // THIẾT KẾ:
-//   - Cung cấp 2 bảng màu: DarkCyberColors (chế độ tối) và LightCyberColors.
+//   - Cung cấp 2 bảng màu: DarkCyberColors (chế độ tối) và LightCyberColors thân thiện.
 //   - Sử dụng CompositionLocalProvider để "inject" bảng màu vào Composition Tree.
 //   - Kết hợp cả MaterialTheme (cho Material3 components mặc định) và
 //     hệ thống màu tùy chỉnh CodeLingoColors (cho components riêng).
@@ -23,44 +27,44 @@ import androidx.compose.ui.graphics.Color
 //   }
 // ============================================================================
 
-// ── Bảng màu chế độ TỐI (Cyberpunk Neon trên nền đen) ──
+// Bảng màu xanh dịu cho chế độ tối.
 val DarkCyberColors = CodeLingoColors(
-    cyberBlack = Color(0xFF0A0B0D),           // Đen gần tuyệt đối (nền chính)
-    cyberSurface = Color(0xFF1E1F23),         // Xám đen (card nổi)
-    cyberSurfaceLight = Color(0xFF2D2E32),    // Xám đen nhạt (card chìm)
-    cyberPrimary = Color(0xFF00F0FF),         // Cyan Neon rực rỡ (accent chính)
-    cyberSecondary = Color(0xFF39FF14),       // Xanh lá Neon (ngôn ngữ C, thành công)
-    cyberAccent = Color(0xFFFF3131),          // Đỏ Neon (cảnh báo, mất mạng)
-    cyberYellow = Color(0xFFFBBF24),          // Vàng rực (XP, streak, cửa hàng)
-    cyberPink = Color(0xFFD946EF),            // Hồng tím Neon (confetti, trang trí)
-    cyberText = Color(0xFFE2E8F0),            // Trắng ngà (chữ chính - dễ đọc trên nền tối)
-    cyberMuted = Color(0xFF64748B),           // Xám mờ (chữ phụ, hint)
-    keycapShadow = Color(0xFF141416),         // Đen đậm (bóng đổ nút KeycapButton)
-    systemProgressStart = Color(0xFF06B6D4),  // Cyan nhạt (gradient thanh tiến trình)
-    systemProgressEnd = Color(0xFF3B82F6)     // Xanh dương (gradient thanh tiến trình)
+    cyberBlack = Color(0xFF14231D),
+    cyberSurface = Color(0xFF20352A),
+    cyberSurfaceLight = Color(0xFF2D4437),
+    cyberPrimary = Color(0xFF9BD5AD),
+    cyberSecondary = Color(0xFFAFC9F2),
+    cyberAccent = Color(0xFFFFB4AB),
+    cyberYellow = Color(0xFFECC780),
+    cyberPink = Color(0xFFD8B5DE),
+    cyberText = Color(0xFFEDF4ED),
+    cyberMuted = Color(0xFFB3C5B7),
+    keycapShadow = Color(0xFF0E1B15),
+    systemProgressStart = Color(0xFF9BD5AD),
+    systemProgressEnd = Color(0xFF7EBE98)
 )
 
-// ── Bảng màu chế độ SÁNG (Pastel Glassmorphism trên nền trắng) ──
+// Nền sáng nhẹ, thẻ trắng và màu xanh lá chủ đạo.
 val LightCyberColors = CodeLingoColors(
-    cyberBlack = Color(0xFFE0E7FF),         // Màu nền Pastel (Indigo 100) để làm nổi bật lớp kính Trắng
-    cyberSurface = Color(0xFFFFFFFF),       // Thẻ nổi màu Trắng (White)
-    cyberSurfaceLight = Color(0xFFEEF2FF),  // Thẻ chìm (Indigo 50)
-    cyberPrimary = Color(0xFF4F46E5),       // Màu Tím Neon đậm (Indigo 600)
-    cyberSecondary = Color(0xFF059669),     // Xanh lá đậm (Emerald 600)
-    cyberAccent = Color(0xFFE11D48),        // Đỏ hồng đậm (Rose 600)
-    cyberYellow = Color(0xFFD97706),        // Cam đậm (Amber 600)
-    cyberPink = Color(0xFFC026D3),          // Hồng đậm (Fuchsia 600)
-    cyberText = Color(0xFF0F172A),          // Đen nhám (Slate 900)
-    cyberMuted = Color(0xFF64748B),         // Xám nhạt (Slate 500)
-    keycapShadow = Color(0xFFCBD5E1),       // Bóng đổ
-    systemProgressStart = Color(0xFF6366F1),// Tím Neon nhạt
-    systemProgressEnd = Color(0xFF3B82F6)   // Xanh Neon nhạt
+    cyberBlack = Color(0xFFF4F8F2),
+    cyberSurface = Color(0xFFFFFFFF),
+    cyberSurfaceLight = Color(0xFFE6F1E5),
+    cyberPrimary = Color(0xFF326B46),
+    cyberSecondary = Color(0xFF42658F),
+    cyberAccent = Color(0xFFB3403E),
+    cyberYellow = Color(0xFF8A5C16),
+    cyberPink = Color(0xFF89508D),
+    cyberText = Color(0xFF23382B),
+    cyberMuted = Color(0xFF586A5D),
+    keycapShadow = Color(0xFFCFDECA),
+    systemProgressStart = Color(0xFF568965),
+    systemProgressEnd = Color(0xFF326B46)
 )
 
 /**
  * [MyApplicationTheme] - Composable gốc áp dụng Theme cho toàn bộ ứng dụng.
  *
- * @param isDarkTheme true = Dark Mode, false = Light Mode. Mặc định true.
+ * @param isDarkTheme true = Dark Mode, false = Light Mode. Mặc định false.
  * @param content Nội dung UI con bên trong theme.
  *
  * Hoạt động:
@@ -72,7 +76,7 @@ val LightCyberColors = CodeLingoColors(
  */
 @Composable
 fun MyApplicationTheme(
-    isDarkTheme: Boolean = true,
+    isDarkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
     // Chọn bảng màu tùy chỉnh theo theme
@@ -88,7 +92,24 @@ fun MyApplicationTheme(
             surface = DarkCyberColors.cyberSurface,
             onBackground = DarkCyberColors.cyberText,
             onSurface = DarkCyberColors.cyberText,
-            error = DarkCyberColors.cyberAccent
+            error = DarkCyberColors.cyberAccent,
+            onPrimary = DarkCyberColors.cyberBlack,
+            onSecondary = DarkCyberColors.cyberBlack,
+            secondaryContainer = DarkCyberColors.cyberSurfaceLight,
+            onSecondaryContainer = DarkCyberColors.cyberText,
+            tertiary = DarkCyberColors.cyberYellow,
+            onTertiary = DarkCyberColors.cyberBlack,
+            tertiaryContainer = DarkCyberColors.cyberSurfaceLight,
+            onTertiaryContainer = DarkCyberColors.cyberText,
+            onError = DarkCyberColors.cyberBlack,
+            errorContainer = Color(0xFF522F2C),
+            onErrorContainer = DarkCyberColors.cyberAccent,
+            primaryContainer = DarkCyberColors.cyberSurfaceLight,
+            onPrimaryContainer = DarkCyberColors.cyberText,
+            surfaceVariant = DarkCyberColors.cyberSurfaceLight,
+            onSurfaceVariant = DarkCyberColors.cyberMuted,
+            outline = DarkCyberColors.cyberMuted,
+            outlineVariant = DarkCyberColors.cyberSurfaceLight
         )
     } else {
         lightColorScheme(
@@ -98,20 +119,47 @@ fun MyApplicationTheme(
             surface = LightCyberColors.cyberSurface,
             onBackground = LightCyberColors.cyberText,
             onSurface = LightCyberColors.cyberText,
-            error = LightCyberColors.cyberAccent
+            error = LightCyberColors.cyberAccent,
+            onPrimary = Color.White,
+            onSecondary = Color.White,
+            secondaryContainer = LightCyberColors.cyberSurfaceLight,
+            onSecondaryContainer = LightCyberColors.cyberText,
+            tertiary = LightCyberColors.cyberYellow,
+            onTertiary = Color.White,
+            tertiaryContainer = Color(0xFFFFF1D8),
+            onTertiaryContainer = LightCyberColors.cyberYellow,
+            onError = Color.White,
+            errorContainer = Color(0xFFFBEAE8),
+            onErrorContainer = LightCyberColors.cyberAccent,
+            primaryContainer = LightCyberColors.cyberSurfaceLight,
+            onPrimaryContainer = LightCyberColors.cyberText,
+            surfaceVariant = LightCyberColors.cyberSurfaceLight,
+            onSurfaceVariant = LightCyberColors.cyberMuted,
+            outline = LightCyberColors.cyberMuted,
+            outlineVariant = LightCyberColors.cyberSurfaceLight
         )
     }
 
     // Cung cấp bảng màu tùy chỉnh vào Composition Tree
     // → Mọi Composable con đều có thể đọc LocalCodeLingoColors.current
     CompositionLocalProvider(
-        LocalCodeLingoColors provides colors
+        LocalCodeLingoColors provides colors,
+        LocalDarkTheme provides isDarkTheme
     ) {
         MaterialTheme(
             colorScheme = materialColorScheme,
-            typography = Typography,     // Font JetBrains Mono (xem Type.kt)
+            typography = Typography,
+            shapes = Shapes(
+                extraSmall = RoundedCornerShape(8.dp),
+                small = RoundedCornerShape(12.dp),
+                medium = RoundedCornerShape(20.dp),
+                large = RoundedCornerShape(24.dp),
+                extraLarge = RoundedCornerShape(32.dp)
+            ),
             content = content
         )
     }
 }
 
+private val LocalDarkTheme = compositionLocalOf { false }
+val IsDarkTheme: Boolean @Composable get() = LocalDarkTheme.current

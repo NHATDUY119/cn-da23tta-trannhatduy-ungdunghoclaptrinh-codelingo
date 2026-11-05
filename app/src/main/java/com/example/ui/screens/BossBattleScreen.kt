@@ -43,7 +43,7 @@ import com.example.viewmodel.BossBattleViewModel
 
 // ============================================================================
 // FILE: BossBattleScreen.kt
-// MÔ TẢ: Màn hình Cyber RPG "DIỆT TRÙM BUG MONSTER" (Turn-Based Boss Fight)
+// MÔ TẢ: Màn hình Cyber RPG "Boss battle" (Turn-Based Boss Fight)
 // ============================================================================
 
 @Composable
@@ -115,6 +115,14 @@ fun BossBattleScreen(
     }
 }
 
+@Composable
+private fun friendlyBossColor(id: String): Color = when {
+    id.contains("syntax") -> CyberPrimary
+    id.contains("null") -> CyberSecondary
+    id.contains("infinite") -> CyberPink
+    else -> CyberYellow
+}
+
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ 1. MÀN HÌNH CHỌN TRÙM (Boss Selection Menu)                          ║
 // ╚══════════════════════════════════════════════════════════════════════╝
@@ -144,7 +152,7 @@ private fun BossSelectionContent(
                         onBack()
                     },
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(CyberSurface)
                         .border(1.dp, CyberPrimary.copy(alpha = 0.5f), CircleShape)
@@ -160,16 +168,16 @@ private fun BossSelectionContent(
 
                 Column {
                     Text(
-                        text = "DIỆT TRÙM BUG MONSTER",
+                        text = "Boss battle",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = JetBrainsMonoFont,
+                        fontFamily = AppFont,
                         color = CyberPrimary,
-                        letterSpacing = 0.5.sp
+                        letterSpacing = 0.sp
                     )
                     Text(
-                        text = "Cyber RPG Battle Arena • Turn-Based",
-                        fontSize = 11.sp,
+                        text = "Vượt thử thách sửa lỗi code",
+                        fontSize = 12.sp,
                         color = CyberText.copy(alpha = 0.7f)
                     )
                 }
@@ -181,8 +189,8 @@ private fun BossSelectionContent(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .neonGlow(CyberSecondary.copy(alpha = 0.25f), radius = 12.dp, shape = RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
+                    .neonGlow(CyberSecondary.copy(alpha = 0.25f), radius = 12.dp, shape = RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
                 color = CyberSurface,
                 border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
             ) {
@@ -193,9 +201,9 @@ private fun BossSelectionContent(
                     Box(
                         modifier = Modifier
                             .size(72.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(CyberBlack)
-                            .border(1.5.dp, CyberSecondary, RoundedCornerShape(14.dp)),
+                            .border(1.5.dp, CyberSecondary, RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
@@ -215,21 +223,21 @@ private fun BossSelectionContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "HERO CYBER FOX",
-                                fontSize = 14.sp,
+                                text = "Cyber Fox",
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = JetBrainsMonoFont,
+                                fontFamily = AppFont,
                                 color = CyberSecondary
                             )
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = CyberSecondary.copy(alpha = 0.2f),
                                 border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.5f))
                             ) {
                                 Text(
-                                    text = "READY",
-                                    fontSize = 9.sp,
-                                    fontFamily = JetBrainsMonoFont,
+                                    text = "Sẵn sàng",
+                                    fontSize = 12.sp,
+                                    fontFamily = AppFont,
                                     fontWeight = FontWeight.Bold,
                                     color = CyberSecondary,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -241,9 +249,9 @@ private fun BossSelectionContent(
 
                         Text(
                             text = "Trang bị: Refactor Slash • Try-Catch Shield • Kill -9",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = CyberText.copy(alpha = 0.85f),
-                            lineHeight = 16.sp
+                            lineHeight = 20.sp
                         )
 
                         Spacer(modifier = Modifier.height(6.dp))
@@ -251,8 +259,8 @@ private fun BossSelectionContent(
                         val defeatedCount = viewModel.defeatedBossIds.size
                         Text(
                             text = "Tiến độ [${viewModel.battleLanguage.uppercase()}]: Đã hạ $defeatedCount / 4 Đại Trùm",
-                            fontSize = 10.sp,
-                            fontFamily = JetBrainsMonoFont,
+                            fontSize = 12.sp,
+                            fontFamily = AppFont,
                             color = CyberYellow,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -269,9 +277,9 @@ private fun BossSelectionContent(
                     .neonGlow(
                         if (viewModel.battleLanguage == "Python") CyberYellow.copy(alpha = 0.2f) else CyberPrimary.copy(alpha = 0.2f),
                         radius = 8.dp,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(16.dp)
                     ),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = CyberSurface,
                 border = BorderStroke(1.2.dp, if (viewModel.battleLanguage == "Python") CyberYellow.copy(alpha = 0.6f) else CyberPrimary.copy(alpha = 0.6f))
             ) {
@@ -293,16 +301,16 @@ private fun BossSelectionContent(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isPython) CyberYellow else CyberSurfaceLight
                         ),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(vertical = 10.dp)
                     ) {
                         Text(
-                            text = "🐍 PYTHON ARENA",
-                            fontSize = 11.sp,
+                            text = "Python",
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            fontFamily = JetBrainsMonoFont,
-                            color = if (isPython) Color.Black else CyberYellow
+                            fontFamily = AppFont,
+                            color = if (isPython) CyberBlack else CyberYellow
                         )
                     }
 
@@ -315,16 +323,16 @@ private fun BossSelectionContent(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isC) CyberPrimary else CyberSurfaceLight
                         ),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(vertical = 10.dp)
                     ) {
                         Text(
-                            text = "⚡ C LANG ARENA",
-                            fontSize = 11.sp,
+                            text = "C",
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            fontFamily = JetBrainsMonoFont,
-                            color = if (isC) Color.Black else CyberPrimary
+                            fontFamily = AppFont,
+                            color = if (isC) CyberBlack else CyberPrimary
                         )
                     }
                 }
@@ -334,14 +342,14 @@ private fun BossSelectionContent(
         // Danh sách 4 Trùm Bug
         items(viewModel.bosses) { boss ->
             val isDefeated = viewModel.defeatedBossIds.contains(boss.id)
-            val bossColor = Color(boss.themeColorHex)
+            val bossColor = friendlyBossColor(boss.id)
 
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { viewModel.startBattle(boss) }
-                    .neonGlow(bossColor.copy(alpha = 0.2f), radius = 10.dp, shape = RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
+                    .neonGlow(bossColor.copy(alpha = 0.2f), radius = 10.dp, shape = RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
                 color = CyberSurface,
                 border = BorderStroke(1.2.dp, if (isDefeated) CyberSecondary.copy(alpha = 0.8f) else bossColor.copy(alpha = 0.6f))
             ) {
@@ -354,9 +362,9 @@ private fun BossSelectionContent(
                         Box(
                             modifier = Modifier
                                 .size(76.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(CyberBlack)
-                                .border(1.5.dp, bossColor, RoundedCornerShape(14.dp)),
+                                .border(1.5.dp, bossColor, RoundedCornerShape(16.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
@@ -377,21 +385,21 @@ private fun BossSelectionContent(
                             ) {
                                 Text(
                                     text = boss.name,
-                                    fontSize = 15.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = JetBrainsMonoFont,
+                                    fontFamily = AppFont,
                                     color = bossColor
                                 )
 
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = bossColor.copy(alpha = 0.15f),
                                     border = BorderStroke(1.dp, bossColor.copy(alpha = 0.5f))
                                 ) {
                                     Text(
                                         text = "Lv.${boss.level}",
-                                        fontSize = 10.sp,
-                                        fontFamily = JetBrainsMonoFont,
+                                        fontSize = 12.sp,
+                                        fontFamily = AppFont,
                                         fontWeight = FontWeight.Bold,
                                         color = bossColor,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -401,7 +409,7 @@ private fun BossSelectionContent(
 
                             Text(
                                 text = boss.title,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = CyberText.copy(alpha = 0.7f)
                             )
 
@@ -410,24 +418,24 @@ private fun BossSelectionContent(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = "HP: ${boss.maxHp}",
-                                    fontSize = 11.sp,
-                                    fontFamily = JetBrainsMonoFont,
+                                    fontSize = 12.sp,
+                                    fontFamily = AppFont,
                                     fontWeight = FontWeight.Bold,
                                     color = CyberAccent
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     text = "+${boss.rewardGems} 💎",
-                                    fontSize = 11.sp,
-                                    fontFamily = JetBrainsMonoFont,
+                                    fontSize = 12.sp,
+                                    fontFamily = AppFont,
                                     fontWeight = FontWeight.Bold,
                                     color = CyberYellow
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "+${boss.rewardXp} XP",
-                                    fontSize = 11.sp,
-                                    fontFamily = JetBrainsMonoFont,
+                                    fontSize = 12.sp,
+                                    fontFamily = AppFont,
                                     color = CyberPrimary
                                 )
                             }
@@ -438,23 +446,22 @@ private fun BossSelectionContent(
 
                     Text(
                         text = boss.description,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = CyberText.copy(alpha = 0.8f),
-                        lineHeight = 15.sp,
+                        lineHeight = 20.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (isDefeated) {
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = CyberSecondary.copy(alpha = 0.2f),
                                 border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
                             ) {
@@ -471,9 +478,9 @@ private fun BossSelectionContent(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "ĐÃ TIÊU DIỆT",
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        fontFamily = JetBrainsMonoFont,
+                                        fontFamily = AppFont,
                                         color = CyberSecondary
                                     )
                                 }
@@ -481,26 +488,25 @@ private fun BossSelectionContent(
                         } else {
                             Text(
                                 text = "Điểm yếu: ${boss.weakSpot}",
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = CyberYellow.copy(alpha = 0.8f),
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
 
                         Button(
                             onClick = { viewModel.startBattle(boss) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = bossColor),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                         ) {
                             Text(
-                                text = if (isDefeated) "TÁI ĐẤU ⚔️" else "KHIÊU CHIẾN ⚔️",
-                                fontSize = 11.sp,
+                                text = if (isDefeated) "Thử lại" else "Bắt đầu thử thách",
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = JetBrainsMonoFont,
-                                color = Color.Black
+                                fontFamily = AppFont,
+                                color = CyberBlack
                             )
                         }
                     }
@@ -521,7 +527,7 @@ private fun BattleArenaContent(
 ) {
     val boss = viewModel.currentBoss ?: return
     val quiz = viewModel.currentQuiz
-    val bossColor = Color(boss.themeColorHex)
+    val bossColor = friendlyBossColor(boss.id)
 
     // Animation rung lắc khi trúng đòn
     val bossShakeOffset by animateFloatAsState(
@@ -582,7 +588,7 @@ private fun BattleArenaContent(
             IconButton(
                 onClick = { onSurrender() },
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(CyberSurface)
                     .border(1.dp, CyberAccent.copy(alpha = 0.5f), CircleShape)
@@ -598,22 +604,22 @@ private fun BattleArenaContent(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = boss.name.uppercase(),
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    fontFamily = JetBrainsMonoFont,
+                    fontFamily = AppFont,
                     color = bossColor
                 )
                 Text(
                     text = "BATTLE STAGE • LEVEL ${boss.level}",
-                    fontSize = 9.sp,
-                    fontFamily = JetBrainsMonoFont,
+                    fontSize = 12.sp,
+                    fontFamily = AppFont,
                     color = CyberText.copy(alpha = 0.6f)
                 )
             }
 
             // Đồng hồ đếm ngược 15s
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = if (viewModel.timeRemaining <= 5) CyberAccent.copy(alpha = 0.25f) else CyberPrimary.copy(alpha = 0.15f),
                 border = BorderStroke(1.dp, if (viewModel.timeRemaining <= 5) CyberAccent else CyberPrimary.copy(alpha = 0.6f))
             ) {
@@ -630,9 +636,9 @@ private fun BattleArenaContent(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "${viewModel.timeRemaining}s",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont,
+                        fontFamily = AppFont,
                         color = if (viewModel.timeRemaining <= 5) CyberAccent else CyberPrimary
                     )
                 }
@@ -654,15 +660,15 @@ private fun BattleArenaContent(
             ) {
                 Text(
                     text = "BOSS HP: ${viewModel.bossHp}/${boss.maxHp}",
-                    fontSize = 11.sp,
-                    fontFamily = JetBrainsMonoFont,
+                    fontSize = 12.sp,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     color = bossColor
                 )
                 Text(
                     text = "${(animatedBossHpFraction * 100).toInt()}%",
-                    fontSize = 11.sp,
-                    fontFamily = JetBrainsMonoFont,
+                    fontSize = 12.sp,
+                    fontFamily = AppFont,
                     color = CyberText.copy(alpha = 0.7f)
                 )
             }
@@ -722,25 +728,25 @@ private fun BattleArenaContent(
                 Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .glassmorphism(shape = RoundedCornerShape(12.dp), borderAlpha = 0.4f, backgroundAlpha = 0.25f),
-                    shape = RoundedCornerShape(12.dp),
+                        .glassmorphism(shape = RoundedCornerShape(16.dp), borderAlpha = 0.4f, backgroundAlpha = 0.25f),
+                    shape = RoundedCornerShape(16.dp),
                     color = CyberSurface.copy(alpha = 0.8f),
                     border = BorderStroke(1.dp, bossColor.copy(alpha = 0.5f))
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text(
                             text = boss.name,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMonoFont,
+                            fontFamily = AppFont,
                             color = bossColor
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = viewModel.bossSpeech.ifEmpty { boss.introQuote },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = CyberText,
-                            lineHeight = 15.sp,
+                            lineHeight = 20.sp,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -758,15 +764,15 @@ private fun BattleArenaContent(
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color.Black.copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(12.dp),
+                    color = CyberSurface,
                     border = BorderStroke(1.5.dp, CyberYellow)
                 ) {
                     Text(
                         text = combatText,
-                        fontSize = 12.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = JetBrainsMonoFont,
+                        fontFamily = AppFont,
                         color = CyberYellow,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                     )
@@ -779,7 +785,7 @@ private fun BattleArenaContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             color = CyberSurface,
             border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f))
         ) {
@@ -795,15 +801,15 @@ private fun BattleArenaContent(
                     val lang = quiz?.language ?: "Python"
                     val langColor = if (lang == "Python") CyberYellow else CyberPrimary
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = langColor.copy(alpha = 0.2f),
                         border = BorderStroke(1.dp, langColor.copy(alpha = 0.6f))
                     ) {
                         Text(
                             text = if (lang == "Python") "PYTHON 🐍" else "C LANG ⚡",
-                            fontSize = 9.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMonoFont,
+                            fontFamily = AppFont,
                             color = langColor,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
@@ -813,9 +819,9 @@ private fun BattleArenaContent(
 
                     Text(
                         text = "VÁ LỖI BUG [#${viewModel.currentQuizIndex + 1}]",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = JetBrainsMonoFont,
+                        fontFamily = AppFont,
                         color = CyberPrimary
                     )
                 }
@@ -824,10 +830,10 @@ private fun BattleArenaContent(
 
                 Text(
                     text = quiz?.question ?: "Giải mã đoạn code sau:",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = CyberText,
-                    lineHeight = 15.sp
+                    lineHeight = 20.sp
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -837,37 +843,37 @@ private fun BattleArenaContent(
                     val fileName = if (quiz.language == "Python") "debug_sample.py" else "debug_sample.c"
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = CyberBlack,
-                        border = BorderStroke(1.dp, Color(0xFF333333))
+                        border = BorderStroke(1.dp, CyberSurfaceLight)
                     ) {
                         Column {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Color(0xFF1E1E1E))
+                                    .background(CodeToolbar)
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFFF5F56)))
-                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFFFBD2E)))
-                                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF27C93F)))
+
+
+
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = fileName,
-                                    fontSize = 9.sp,
+                                    fontSize = 12.sp,
                                     fontFamily = JetBrainsMonoFont,
-                                    color = Color.LightGray
+                                    color = CodeMuted
                                 )
                             }
                             Text(
                                 text = snippet,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontFamily = JetBrainsMonoFont,
                                 color = CyberSecondary,
-                                lineHeight = 15.sp,
+                                lineHeight = 20.sp,
                                 modifier = Modifier.padding(8.dp)
                             )
                         }
@@ -893,7 +899,7 @@ private fun BattleArenaContent(
                                 .clickable(enabled = !viewModel.isActionInProgress) {
                                     viewModel.answerQuiz(index, appViewModel)
                                 },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = CyberSurfaceLight,
                             border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.35f))
                         ) {
@@ -910,9 +916,9 @@ private fun BattleArenaContent(
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
                                             text = optionPrefix,
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            fontFamily = JetBrainsMonoFont,
+                                            fontFamily = AppFont,
                                             color = CyberPrimary
                                         )
                                     }
@@ -922,9 +928,9 @@ private fun BattleArenaContent(
 
                                 Text(
                                     text = optionText,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = CyberText,
-                                    lineHeight = 14.sp
+                                    lineHeight = 20.sp
                                 )
                             }
                         }
@@ -938,7 +944,7 @@ private fun BattleArenaContent(
         // ── KHU VỰC HERO: Avatar + HP/Energy + RPG Skills ──
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             color = CyberSurface,
             border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.5f))
         ) {
@@ -976,16 +982,16 @@ private fun BattleArenaContent(
                         ) {
                             Text(
                                 text = "HERO HP: ${viewModel.heroHp}/${viewModel.maxHeroHp}",
-                                fontSize = 10.sp,
-                                fontFamily = JetBrainsMonoFont,
+                                fontSize = 12.sp,
+                                fontFamily = AppFont,
                                 fontWeight = FontWeight.Bold,
                                 color = CyberSecondary
                             )
                             if (viewModel.hasShield) {
                                 Text(
                                     text = "🛡️ SHIELD ON",
-                                    fontSize = 9.sp,
-                                    fontFamily = JetBrainsMonoFont,
+                                    fontSize = 12.sp,
+                                    fontFamily = AppFont,
                                     fontWeight = FontWeight.Bold,
                                     color = CyberPrimary
                                 )
@@ -995,7 +1001,7 @@ private fun BattleArenaContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(7.dp)
-                                .clip(RoundedCornerShape(4.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(CyberBlack)
                         ) {
                             Box(
@@ -1015,8 +1021,8 @@ private fun BattleArenaContent(
                         ) {
                             Text(
                                 text = "MANA (KILL -9): ${viewModel.heroEnergy}%",
-                                fontSize = 9.sp,
-                                fontFamily = JetBrainsMonoFont,
+                                fontSize = 12.sp,
+                                fontFamily = AppFont,
                                 color = CyberPink
                             )
                         }
@@ -1056,17 +1062,17 @@ private fun BattleArenaContent(
                             containerColor = if (viewModel.hasShield) CyberPrimary else CyberSurfaceLight,
                             disabledContainerColor = CyberBlack
                         ),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                         border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.6f))
                     ) {
                         Text(
                             text = if (viewModel.hasShield) "🛡️ BẬT" else "🛡️ TRY-CATCH",
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMonoFont,
-                            color = if (viewModel.hasShield) Color.Black else CyberPrimary
+                            fontFamily = AppFont,
+                            color = if (viewModel.hasShield) CyberBlack else CyberPrimary
                         )
                     }
 
@@ -1078,16 +1084,16 @@ private fun BattleArenaContent(
                             containerColor = CyberSurfaceLight,
                             disabledContainerColor = CyberBlack
                         ),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                         border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
                     ) {
                         Text(
                             text = if (viewModel.hasHealed) "🧪 ĐÃ DÙNG" else "🧪 HỒI MÁU",
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMonoFont,
+                            fontFamily = AppFont,
                             color = if (viewModel.hasHealed) CyberText.copy(alpha = 0.4f) else CyberSecondary
                         )
                     }
@@ -1101,17 +1107,17 @@ private fun BattleArenaContent(
                             containerColor = if (canUseUltimate) CyberAccent.copy(alpha = ultimateGlowAlpha) else CyberBlack,
                             disabledContainerColor = CyberBlack
                         ),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1.2f),
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                        border = BorderStroke(1.dp, if (canUseUltimate) CyberAccent else Color.Gray.copy(alpha = 0.3f))
+                        border = BorderStroke(1.dp, if (canUseUltimate) CyberAccent else CyberMuted.copy(alpha = 0.3f))
                     ) {
                         Text(
                             text = if (canUseUltimate) "⚡ KILL -9!" else "⚡ KILL -9 (${viewModel.heroEnergy}%)",
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            fontFamily = JetBrainsMonoFont,
-                            color = if (canUseUltimate) Color.White else Color.Gray
+                            fontFamily = AppFont,
+                            color = if (canUseUltimate) CyberBlack else CyberMuted
                         )
                     }
                 }
@@ -1130,12 +1136,12 @@ private fun VictoryDialog(
 ) {
     Dialog(onDismissRequest = onContinue) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = CyberSurface,
             border = BorderStroke(2.dp, CyberSecondary),
             modifier = Modifier
                 .fillMaxWidth()
-                .neonGlow(CyberSecondary.copy(alpha = 0.4f), radius = 16.dp, shape = RoundedCornerShape(20.dp))
+                .neonGlow(CyberSecondary.copy(alpha = 0.4f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
@@ -1163,14 +1169,14 @@ private fun VictoryDialog(
                     text = "HẠ GỤC TRÙM THÀNH CÔNG!",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    fontFamily = JetBrainsMonoFont,
+                    fontFamily = AppFont,
                     color = CyberSecondary,
                     textAlign = TextAlign.Center
                 )
 
                 Text(
                     text = "${boss.name} đã bị khuất phục!",
-                    fontSize = 12.sp,
+                    fontSize = 14.sp,
                     color = CyberText.copy(alpha = 0.8f)
                 )
 
@@ -1178,7 +1184,7 @@ private fun VictoryDialog(
 
                 // Phần thưởng
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = CyberBlack,
                     border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
@@ -1193,12 +1199,12 @@ private fun VictoryDialog(
                                 text = "+${boss.rewardGems} 💎",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = JetBrainsMonoFont,
+                                fontFamily = AppFont,
                                 color = CyberYellow
                             )
                             Text(
                                 text = "Kim Cương",
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = CyberText.copy(alpha = 0.6f)
                             )
                         }
@@ -1206,8 +1212,8 @@ private fun VictoryDialog(
                         Box(
                             modifier = Modifier
                                 .width(1.dp)
-                                .height(30.dp)
-                                .background(Color.Gray.copy(alpha = 0.3f))
+                                .heightIn(min = 48.dp)
+                                .background(CyberMuted.copy(alpha = 0.3f))
                         )
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1215,12 +1221,12 @@ private fun VictoryDialog(
                                 text = "+${boss.rewardXp} XP",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = JetBrainsMonoFont,
+                                fontFamily = AppFont,
                                 color = CyberPrimary
                             )
                             Text(
                                 text = "Kinh Nghiệm",
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = CyberText.copy(alpha = 0.6f)
                             )
                         }
@@ -1232,15 +1238,15 @@ private fun VictoryDialog(
                 Button(
                     onClick = onContinue,
                     colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "TIẾP TỤC HÀNH TRÌNH 🚀",
-                        fontSize = 12.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont,
-                        color = Color.Black
+                        fontFamily = AppFont,
+                        color = CyberBlack
                     )
                 }
             }
@@ -1259,12 +1265,12 @@ private fun DefeatDialog(
 ) {
     Dialog(onDismissRequest = onExit) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = CyberSurface,
             border = BorderStroke(2.dp, CyberAccent),
             modifier = Modifier
                 .fillMaxWidth()
-                .neonGlow(CyberAccent.copy(alpha = 0.4f), radius = 16.dp, shape = RoundedCornerShape(20.dp))
+                .neonGlow(CyberAccent.copy(alpha = 0.4f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
@@ -1292,7 +1298,7 @@ private fun DefeatDialog(
                     text = "CRASH: THẤT BẠI RỒI!",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    fontFamily = JetBrainsMonoFont,
+                    fontFamily = AppFont,
                     color = CyberAccent,
                     textAlign = TextAlign.Center
                 )
@@ -1301,10 +1307,10 @@ private fun DefeatDialog(
 
                 Text(
                     text = "Hero đã bị ${boss.name} đánh bại bằng chiêu thức ${boss.specialAttackName}!",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = CyberText.copy(alpha = 0.8f),
                     textAlign = TextAlign.Center,
-                    lineHeight = 15.sp
+                    lineHeight = 20.sp
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -1316,13 +1322,13 @@ private fun DefeatDialog(
                     OutlinedButton(
                         onClick = onExit,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, Color.Gray)
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, CyberMuted)
                     ) {
                         Text(
                             text = "RÚT LUI",
-                            fontSize = 11.sp,
-                            fontFamily = JetBrainsMonoFont,
+                            fontSize = 12.sp,
+                            fontFamily = AppFont,
                             color = CyberText
                         )
                     }
@@ -1331,14 +1337,14 @@ private fun DefeatDialog(
                         onClick = onRetry,
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = CyberAccent),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
                             text = "TÁI ĐẤU ⚔️",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMonoFont,
-                            color = Color.White
+                            fontFamily = AppFont,
+                            color = CyberText
                         )
                     }
                 }

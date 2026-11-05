@@ -155,7 +155,7 @@ fun PlaygroundScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Trở về",
@@ -165,19 +165,19 @@ fun PlaygroundScreen(
                 Spacer(modifier = Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "CODE PLAYGROUND",
-                        fontSize = 14.sp,
+                        text = "Terminal",
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = JetBrainsMonoFont,
+                        fontFamily = AppFont,
                         color = CyberPrimary,
-                        letterSpacing = 0.5.sp,
+                        letterSpacing = 0.sp,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Sân chơi thực thi mã đám mây trực tiếp",
-                        fontSize = 10.5.sp,
+                        text = "Viết và chạy thử Python hoặc C",
+                        fontSize = 12.sp,
                         color = CyberMuted,
                         maxLines = 1,
                         softWrap = false,
@@ -196,18 +196,18 @@ fun PlaygroundScreen(
                     contentColor = CyberSecondary
                 ),
                 border = BorderStroke(1.dp, CyberSecondary),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(12.dp),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                modifier = Modifier.height(32.dp).wrapContentWidth()
+                modifier = Modifier.heightIn(min = 48.dp).wrapContentWidth()
             ) {
                 Icon(Icons.Default.MenuBook, contentDescription = null, tint = CyberSecondary, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = "Mẫu code",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = CyberSecondary,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = JetBrainsMonoFont,
+                    fontFamily = AppFont,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -219,7 +219,7 @@ fun PlaygroundScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 6.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = CyberSurface,
             border = BorderStroke(1.dp, CyberSurfaceLight)
         ) {
@@ -241,16 +241,16 @@ fun PlaygroundScreen(
                             }
                             .background(
                                 if (isSelected) CyberPrimary.copy(alpha = 0.16f) else Color.Transparent,
-                                RoundedCornerShape(8.dp)
+                                RoundedCornerShape(12.dp)
                             )
                             .padding(vertical = 7.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = label,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            fontFamily = JetBrainsMonoFont,
+                            fontFamily = AppFont,
                             color = if (isSelected) CyberPrimary else CyberMuted,
                             maxLines = 1,
                             softWrap = false
@@ -269,10 +269,10 @@ fun PlaygroundScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "TRÌNH SOẠN THẢO CODE TRỰC TIẾP",
-                fontSize = 10.sp,
+                text = "Mã của bạn",
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = JetBrainsMonoFont,
+                fontFamily = AppFont,
                 color = CyberSecondary,
                 maxLines = 1,
                 softWrap = false,
@@ -293,9 +293,9 @@ fun PlaygroundScreen(
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         text = "Làm mới",
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         color = CyberMuted,
-                        fontFamily = JetBrainsMonoFont,
+                        fontFamily = AppFont,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -313,9 +313,9 @@ fun PlaygroundScreen(
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         text = "Xóa hết",
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         color = CyberAccent,
-                        fontFamily = JetBrainsMonoFont,
+                        fontFamily = AppFont,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -377,9 +377,9 @@ fun PlaygroundScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "CHỌN CODE MẪU (${selectedLanguage.uppercase()})",
-                            fontSize = 14.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMonoFont,
+                            fontFamily = AppFont,
                             color = CyberPrimary,
                             maxLines = 1,
                             softWrap = false
@@ -387,7 +387,7 @@ fun PlaygroundScreen(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "Bấm vào mẫu để chèn nhanh vào Trình soạn thảo và chạy thử nghiệm:",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = CyberMuted
                         )
                     }
@@ -405,7 +405,7 @@ fun PlaygroundScreen(
                                 showSnippetsBottomSheet = false
                             },
                         colors = CardDefaults.cardColors(containerColor = CyberSurfaceLight),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.25f))
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
@@ -416,9 +416,9 @@ fun PlaygroundScreen(
                             ) {
                                 Text(
                                     text = snippet.title,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = JetBrainsMonoFont,
+                                    fontFamily = AppFont,
                                     color = CyberText,
                                     maxLines = 1,
                                     softWrap = false
@@ -428,15 +428,15 @@ fun PlaygroundScreen(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = snippet.description,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = CyberMuted,
-                                lineHeight = 15.sp
+                                lineHeight = 20.sp
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(30.dp))
+                Spacer(modifier = Modifier.heightIn(min = 48.dp))
             }
         }
     }

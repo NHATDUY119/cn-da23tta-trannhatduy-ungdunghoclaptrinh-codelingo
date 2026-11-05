@@ -77,7 +77,7 @@ fun SettingsDialog(
             ) {
                 Text(
                     text = "CÀI ĐẶT HỆ THỐNG",
-                    fontFamily = JetBrainsMonoFont,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     color = CyberPrimary
@@ -86,7 +86,7 @@ fun SettingsDialog(
                 // ── THÔNG TIN TÀI KHOẢN ──
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = CyberSurface.copy(alpha = 0.6f),
                     border = BorderStroke(1.dp, CyberSurfaceLight)
                 ) {
@@ -104,13 +104,13 @@ fun SettingsDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = userDisplayName,
-                                fontSize = 14.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = CyberText
                             )
                             Text(
                                 text = if (!userEmail.isNullOrBlank()) userEmail else if (isGuest) "Tài khoản Khách (Guest Mode)" else "Đã đăng nhập",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = CyberMuted
                             )
                         }
@@ -126,7 +126,7 @@ fun SettingsDialog(
                     Text(
                         text = "🔊 Âm thanh",
                         color = CyberText,
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
@@ -151,7 +151,7 @@ fun SettingsDialog(
                     Text(
                         text = "🌙 Chế độ Tối",
                         color = CyberText,
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
@@ -167,14 +167,14 @@ fun SettingsDialog(
                     )
                 }
 
-                // ── NÚT ĐĂNG XUẤT / ĐĂNG NHẬP LẠI ──
+                // ── NÚT ĐĂNG XUẤT / Đăng nhập LẠI ──
                 OutlinedButton(
                     onClick = {
                         onDismiss()
                         onSignOutClick()
                     },
                     border = BorderStroke(1.dp, CyberAccent),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
@@ -185,20 +185,20 @@ fun SettingsDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (isGuest) "ĐĂNG NHẬP / ĐĂNG KÝ EMAIL" else "ĐĂNG XUẤT TÀI KHOẢN",
+                        text = if (isGuest) "Đăng nhập / ĐĂNG KÝ EMAIL" else "ĐĂNG XUẤT TÀI KHOẢN",
                         color = CyberAccent,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                        fontSize = 14.sp
                     )
                 }
 
-                KeycapButton(
+                FriendlyButton(
                     onClick = onDismiss,
                     containerColor = CyberPrimary,
                     accentColor = CyberPrimary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("ĐÓNG", color = CyberBlack, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text("Đóng", color = CyberBlack, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                 }
             }
         }

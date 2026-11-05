@@ -53,23 +53,21 @@ import com.example.ui.*
 // ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
 fun CodeLingoSplashScreen() {
-    // Box bao toàn màn hình, nền là màu CyberBlack (đen đậm)
-    // để phòng khi ảnh chưa load xong sẽ không bị flash màu trắng
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBlack),
         contentAlignment = Alignment.Center
     ) {
-        // Hiển thị ảnh splash_screen.png từ thư mục res/drawable
-        // ContentScale.Crop: ảnh sẽ scale để lấp đầy toàn màn hình,
-        //   phần thừa ra ngoài biên màn hình sẽ bị cắt bỏ
-        //   (tương tự background-size: cover trong CSS)
-        Image(
-            painter = painterResource(id = R.drawable.splash_screen),
-            contentDescription = "CodeLingo Splash Screen",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Image(
+                painter = painterResource(id = R.drawable.mascot_cyber_cat),
+                contentDescription = "Linh vật LingoBot",
+                modifier = Modifier.size(160.dp), contentScale = ContentScale.Fit
+            )
+            Text("CodeLingo", style = MaterialTheme.typography.displayLarge, color = CyberPrimary)
+            Text("Mỗi ngày một chút, cùng nhau học code", style = MaterialTheme.typography.bodyLarge, color = CyberMuted)
+            CircularProgressIndicator(color = CyberPrimary, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+        }
     }
 }

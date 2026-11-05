@@ -63,7 +63,6 @@ fun LeaderboardScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBlack)
-            .statusBarsPadding()
     ) {
         // ── TOP APP BAR ──
         Row(
@@ -76,7 +75,7 @@ fun LeaderboardScreen(
             IconButton(
                 onClick = onBack,
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(CyberSurface)
                     .border(1.dp, CyberSurfaceLight, CircleShape)
@@ -90,27 +89,27 @@ fun LeaderboardScreen(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "BẢNG XẾP HẠNG",
+                    text = "Xếp hạng",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    fontFamily = JetBrainsMonoFont,
+                    fontFamily = AppFont,
                     color = CyberYellow,
-                    letterSpacing = 1.sp
+                    letterSpacing = 0.sp
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF00E676))
+                            .background(CyberPrimary)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Live Realtime Cloud",
-                        fontSize = 10.sp,
+                        text = "Theo XP tích lũy",
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont,
-                        color = Color(0xFF00E676)
+                        fontFamily = AppFont,
+                        color = CyberPrimary
                     )
                 }
             }
@@ -119,7 +118,7 @@ fun LeaderboardScreen(
                 onClick = { viewModel.syncWithCloud() },
                 enabled = !isSyncing,
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(CyberSurface)
                     .border(1.dp, CyberSurfaceLight, CircleShape)
@@ -139,7 +138,7 @@ fun LeaderboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = CyberPrimary.copy(alpha = 0.15f),
                 border = BorderStroke(1.dp, CyberPrimary)
             ) {
@@ -156,8 +155,8 @@ fun LeaderboardScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = syncMsg ?: "",
-                        fontSize = 12.sp,
-                        color = Color.White
+                        fontSize = 14.sp,
+                        color = CyberText
                     )
                 }
             }
@@ -169,7 +168,7 @@ fun LeaderboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = CyberSurface,
                 border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.5f))
             ) {
@@ -195,28 +194,28 @@ fun LeaderboardScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Tài khoản Khách",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = CyberYellow
                         )
                         Text(
                             text = "Tài khoản khách không được xếp hạng. Đăng ký để ghi danh!",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = CyberMuted,
-                            lineHeight = 14.sp
+                            lineHeight = 20.sp
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = { viewModel.navigateTo(AppScreen.LOGIN) },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = CyberYellow),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier.height(34.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text(
                             text = "ĐĂNG KÝ",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = CyberBlack
                         )
@@ -225,7 +224,7 @@ fun LeaderboardScreen(
             }
         }
 
-        // ── DANH SÁCH BẢNG XẾP HẠNG ──
+        // ── DANH SÁCH Xếp hạng ──
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -250,8 +249,8 @@ fun LeaderboardUserItem(user: LeaderboardUser) {
 
     val borderColor = when {
         isTop1 -> CyberYellow
-        isTop2 -> Color(0xFFE0E0E0) // Silver
-        isTop3 -> Color(0xFFCD7F32) // Bronze
+        isTop2 -> CyberSecondary
+        isTop3 -> CyberYellow
         isCurrent -> CyberPrimary
         else -> CyberSurfaceLight
     }
@@ -267,11 +266,11 @@ fun LeaderboardUserItem(user: LeaderboardUser) {
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (isCurrent) Modifier.neonGlow(CyberPrimary.copy(alpha = 0.3f), radius = 8.dp, shape = RoundedCornerShape(16.dp))
-                else if (isTop1) Modifier.neonGlow(CyberYellow.copy(alpha = 0.25f), radius = 8.dp, shape = RoundedCornerShape(16.dp))
+                if (isCurrent) Modifier.neonGlow(CyberPrimary.copy(alpha = 0.3f), radius = 8.dp, shape = RoundedCornerShape(24.dp))
+                else if (isTop1) Modifier.neonGlow(CyberYellow.copy(alpha = 0.25f), radius = 8.dp, shape = RoundedCornerShape(24.dp))
                 else Modifier
             ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         color = if (isCurrent) CyberSurface.copy(alpha = 0.9f) else CyberSurface.copy(alpha = 0.6f),
         border = BorderStroke(if (isCurrent || isTop1) 1.5.dp else 1.dp, borderColor)
     ) {
@@ -290,9 +289,9 @@ fun LeaderboardUserItem(user: LeaderboardUser) {
                 } else {
                     Text(
                         text = rankIcon,
-                        fontSize = 14.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont,
+                        fontFamily = AppFont,
                         color = CyberMuted
                     )
                 }
@@ -326,7 +325,7 @@ fun LeaderboardUserItem(user: LeaderboardUser) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = user.displayName,
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = if (isCurrent || rank <= 3) FontWeight.Bold else FontWeight.Medium,
                         color = if (isCurrent) CyberPrimary else CyberText,
                         maxLines = 1
@@ -334,12 +333,12 @@ fun LeaderboardUserItem(user: LeaderboardUser) {
                     if (isCurrent) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
-                            shape = RoundedCornerShape(4.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = CyberPrimary.copy(alpha = 0.2f)
                         ) {
                             Text(
                                 text = "BẠN",
-                                fontSize = 9.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = CyberPrimary,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -352,8 +351,8 @@ fun LeaderboardUserItem(user: LeaderboardUser) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "🔥 ${user.streak} ngày streak",
-                            fontSize = 11.sp,
-                            color = Color(0xFFFF9800)
+                            fontSize = 12.sp,
+                            color = CyberYellow
                         )
                     }
                 }
@@ -361,7 +360,7 @@ fun LeaderboardUserItem(user: LeaderboardUser) {
 
             // ── ĐIỂM XP ──
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = CyberYellow.copy(alpha = 0.15f),
                 border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.4f))
             ) {
@@ -378,9 +377,9 @@ fun LeaderboardUserItem(user: LeaderboardUser) {
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         text = "${user.xp} XP",
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont,
+                        fontFamily = AppFont,
                         color = CyberYellow
                     )
                 }

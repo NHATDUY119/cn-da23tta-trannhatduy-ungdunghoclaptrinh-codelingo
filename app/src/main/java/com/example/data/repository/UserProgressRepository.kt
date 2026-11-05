@@ -51,7 +51,7 @@ class UserProgressRepository(
 
     fun getPrefs(): SharedPreferences = prefs
 
-    fun isDarkMode(): Boolean = prefs.getBoolean("dark_mode", true)
+    fun isDarkMode(): Boolean = prefs.getBoolean("dark_mode", false)
     fun setDarkMode(enabled: Boolean) = prefs.edit().putBoolean("dark_mode", enabled).apply()
 
     fun isSoundEnabled(): Boolean = prefs.getBoolean("sound_enabled", true)

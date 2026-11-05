@@ -21,32 +21,24 @@ import androidx.compose.ui.text.font.FontWeight
 // THỨ TỰ ÁP DỤNG MÀU (quan trọng vì có thể bị chồng chéo):
 //   Keywords → Functions → Numbers → Strings → Comments (cuối cùng, ghi đè tất cả)
 //
-// BẢNG MÀU (phong cách Monokai - IDE tối):
-//   - Keyword:  Hồng Neon (#F92672)   → if, else, for, return...
-//   - Function: Xanh dương (#66D9EF)  → print(), scanf()...
-//   - String:   Vàng ấm (#E6DB74)     → "Hello", 'World'...
-//   - Number:   Xanh lá (#A6E22E)     → 42, 3.14...
-//   - Comment:  Xám mờ (#75715E)      → # comment, // comment
-//   - Normal:   Trắng ngà (#F8F8F2)   → Các ký tự khác
+// BẢNG MÀU: đổi theo chế độ sáng/tối để giữ độ tương phản trên nền code.
 // ============================================================================
 object CodeHighlighter {
-
-    // ── Bảng màu Monokai cho Syntax Highlighting ──
-    private val KeywordColor = Color(0xFFF92672)  // Hồng Neon - dành cho từ khóa ngôn ngữ
-    private val FunctionColor = Color(0xFF66D9EF) // Xanh Cyber - dành cho tên hàm built-in
-    private val StringColor = Color(0xFFE6DB74)   // Vàng ấm - dành cho chuỗi ký tự
-    private val NumberColor = Color(0xFFA6E22E)   // Xanh lá Tech - dành cho số
-    private val CommentColor = Color(0xFF75715E)  // Xám mờ - dành cho ghi chú
-    private val NormalColor = Color(0xFFF8F8F2)   // Trắng ngà - dành cho text thường
 
     /**
      * Tô màu cú pháp cho đoạn code.
      *
      * @param code Đoạn mã nguồn cần tô màu (plain text).
      * @param language Ngôn ngữ lập trình ("Python" hoặc "C") - quyết định danh sách keyword.
+     * @param isDark Chọn bảng màu cho nền code sáng hoặc tối.
      * @return [AnnotatedString] - Chuỗi đã được đánh dấu màu, sẵn sàng cho Compose Text.
      */
-    fun highlightCode(code: String, language: String = "Python"): AnnotatedString {
+    fun highlightCode(code: String, language: String = "Python", isDark: Boolean = true): AnnotatedString {
+        val KeywordColor = if (isDark) Color(0xFFE8A4C1) else Color(0xFF89508D)
+        val FunctionColor = if (isDark) Color(0xFFAFC9F2) else Color(0xFF42658F)
+        val StringColor = if (isDark) Color(0xFFECC780) else Color(0xFF8A5C16)
+        val NumberColor = if (isDark) Color(0xFF9BD5AD) else Color(0xFF326B46)
+        val CommentColor = if (isDark) Color(0xFFB3C5B7) else Color(0xFF586A5D)
         return buildAnnotatedString {
             // Bước 0: Đưa toàn bộ code vào AnnotatedString (chưa tô màu)
             append(code)
@@ -200,4 +192,3 @@ object CodeHighlighter {
         return match?.groups?.get(1)?.value?.trim()?.takeIf { it.isNotBlank() }
     }
 }
-

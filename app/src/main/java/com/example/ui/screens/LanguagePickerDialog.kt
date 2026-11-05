@@ -75,7 +75,7 @@ fun LanguagePickerDialog(
             ) {
                 Text(
                     text = "HỌC NGÔN NGỮ NÀO?",
-                    fontFamily = JetBrainsMonoFont,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     color = CyberSecondary
@@ -90,7 +90,7 @@ fun LanguagePickerDialog(
                         .fillMaxWidth()
                         .clickable { onSelect("Python") }
                         .glassmorphism(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             borderAlpha = if (currentLanguage == "Python") 0.8f else 0.3f,
                             backgroundAlpha = if (currentLanguage == "Python") 0.4f else 0.1f
                         )
@@ -108,12 +108,12 @@ fun LanguagePickerDialog(
                                 text = "Python 3 Core",
                                 color = CyberText,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
+                                fontSize = 16.sp
                             )
                             Text(
                                 text = "Mô hình kịch bản, cú pháp vi mô.",
                                 color = CyberMuted,
-                                fontSize = 11.sp
+                                fontSize = 12.sp
                             )
                         }
                     }
@@ -126,7 +126,7 @@ fun LanguagePickerDialog(
                         .fillMaxWidth()
                         .clickable { onSelect("C") }
                         .glassmorphism(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             borderAlpha = if (currentLanguage == "C") 0.8f else 0.3f,
                             backgroundAlpha = if (currentLanguage == "C") 0.4f else 0.1f
                         )
@@ -144,12 +144,12 @@ fun LanguagePickerDialog(
                                 text = "C Programming",
                                 color = CyberText,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
+                                fontSize = 16.sp
                             )
                             Text(
                                 text = "Quản lý bộ nhớ, con trỏ dữ liệu.",
                                 color = CyberMuted,
-                                fontSize = 11.sp
+                                fontSize = 12.sp
                             )
                         }
                     }
@@ -159,13 +159,13 @@ fun LanguagePickerDialog(
                 
                 // Nút đóng Dialog — KeycapButton là Composable tùy chỉnh
                 // có hiệu ứng nhấn như phím cơ học (keycap effect). Xem chi tiết tại Components.kt
-                KeycapButton(
+                FriendlyButton(
                     onClick = onDismiss,
                     containerColor = CyberSecondary,
                     accentColor = CyberSecondary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("ĐÓNG", color = CyberBlack, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text("Đóng", color = CyberBlack, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                 }
             }
         }

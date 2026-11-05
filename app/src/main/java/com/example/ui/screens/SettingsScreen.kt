@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.ui.PageIntro
+
 import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -79,32 +81,14 @@ fun SettingsScreen(viewModel: AppViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBlack)
-            .statusBarsPadding()
             .verticalScroll(scrollState)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // ── TIÊU ĐỀ TRANG ──
-        Column(
-            modifier = Modifier.padding(vertical = 8.dp)
-        ) {
-            Text(
-                text = "CÀI ĐẶT HỆ THỐNG",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = JetBrainsMonoFont,
-                color = CyberYellow,
-                letterSpacing = 1.sp
-            )
-            Text(
-                text = "Quản lý hồ sơ, giao diện và đồng bộ đám mây",
-                fontSize = 13.sp,
-                color = CyberMuted
-            )
-        }
+        PageIntro("Cài đặt", "Quản lý tài khoản, giao diện và đồng bộ tiến độ.")
 
         if(pendingActions.isNotEmpty()) {
-            Surface(shape=RoundedCornerShape(12.dp),color=CyberPrimary.copy(alpha=0.1f),modifier=Modifier.fillMaxWidth()) {
+            Surface(shape=RoundedCornerShape(16.dp),color=CyberPrimary.copy(alpha=0.1f),modifier=Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text("Có ${pendingActions.count { it.error.isEmpty() }} thao tác đang chờ đồng bộ.",color=CyberMuted)
                     pendingActions.filter { it.error.isNotEmpty() }.take(5).forEach { action -> Text(action.error,color=CyberRed,fontSize=12.sp) }
@@ -117,7 +101,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
         AnimatedVisibility(visible = syncMsg != null) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = CyberPrimary.copy(alpha = 0.15f),
                 border = BorderStroke(1.dp, CyberPrimary)
             ) {
@@ -134,8 +118,8 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = syncMsg ?: "",
-                        fontSize = 13.sp,
-                        color = Color.White
+                        fontSize = 14.sp,
+                        color = CyberText
                     )
                 }
             }
@@ -145,18 +129,18 @@ fun SettingsScreen(viewModel: AppViewModel) {
         // ║            PHẦN 1: HỒ SƠ TÀI KHOẢN & ĐỒNG BỘ ĐÁM MÂY            ║
         // ╚══════════════════════════════════════════════════════════════════╝
         Text(
-            text = "HỒ SƠ HỌC VIÊN",
-            fontSize = 13.sp,
+            text = "Tài khoản",
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = JetBrainsMonoFont,
+            fontFamily = AppFont,
             color = CyberPrimary
         )
 
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .neonGlow(CyberPrimary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(20.dp)),
-            shape = RoundedCornerShape(20.dp),
+                .neonGlow(CyberPrimary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(24.dp)),
+            shape = RoundedCornerShape(24.dp),
             color = CyberSurface,
             border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f))
         ) {
@@ -206,7 +190,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
                         Text(
                             text = email ?: "Tài khoản khách (Ẩn danh)",
-                            fontSize = 12.sp,
+                            fontSize = 14.sp,
                             color = CyberMuted
                         )
 
@@ -214,13 +198,13 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
                         // Huy hiệu phân loại tài khoản
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = if (isGuest) CyberYellow.copy(alpha = 0.15f) else CyberPrimary.copy(alpha = 0.15f),
                             border = BorderStroke(1.dp, if (isGuest) CyberYellow.copy(alpha = 0.5f) else CyberPrimary.copy(alpha = 0.5f))
                         ) {
                             Text(
                                 text = if (isGuest) "CHẾ ĐỘ KHÁCH" else "HỌC VIÊN CHÍNH THỨC",
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isGuest) CyberYellow else CyberPrimary,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -240,7 +224,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         onClick = { viewModel.syncWithCloud() },
                         enabled = !isSyncing,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberPrimary),
                         border = BorderStroke(1.dp, CyberPrimary)
@@ -251,33 +235,33 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             modifier = if (isSyncing) Modifier.size(15.dp).rotate(rotationAngle) else Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Đồng bộ", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text("Đồng bộ", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
 
                     if (isGuest) {
                         Button(
                             onClick = { viewModel.navigateTo(AppScreen.LOGIN) },
                             modifier = Modifier.weight(1.1f),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CyberYellow)
                         ) {
                             Icon(Icons.Default.Login, contentDescription = null, tint = CyberBlack, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Đăng ký", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = CyberBlack, maxLines = 1, softWrap = false)
+                            Text("Đăng ký", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = CyberBlack, maxLines = 1, softWrap = false)
                         }
                     } else {
                         OutlinedButton(
                             onClick = { showSignOutConfirm = true },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberAccent),
                             border = BorderStroke(1.dp, CyberAccent)
                         ) {
                             Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Đăng xuất", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            Text("Đăng xuất", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -293,39 +277,13 @@ fun SettingsScreen(viewModel: AppViewModel) {
             viewModel.getUserCompetency()
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "HỒ SƠ NĂNG LỰC LẬP TRÌNH",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = JetBrainsMonoFont,
-                color = CyberSecondary
-            )
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = CyberSecondary.copy(alpha = 0.15f),
-                border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.5f))
-            ) {
-                Text(
-                    text = "RADAR ANALYTICS",
-                    fontSize = 9.sp,
-                    fontFamily = JetBrainsMonoFont,
-                    fontWeight = FontWeight.Bold,
-                    color = CyberSecondary,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-            }
-        }
+        Text("Kỹ năng của bạn", style = MaterialTheme.typography.titleLarge, color = CyberText)
 
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .neonGlow(CyberSecondary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(20.dp)),
-            shape = RoundedCornerShape(20.dp),
+                .neonGlow(CyberSecondary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(24.dp)),
+            shape = RoundedCornerShape(24.dp),
             color = CyberSurface,
             border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.4f))
         ) {
@@ -333,59 +291,15 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Header danh hiệu năng lực
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Đánh giá tổng quan", style = MaterialTheme.typography.labelLarge, color = CyberMuted)
+                    Text(competency.overallLevel, style = MaterialTheme.typography.titleLarge, color = CyberText)
+                    Surface(shape = RoundedCornerShape(16.dp), color = CyberSurfaceLight) {
                         Text(
-                            text = "ĐÁNH GIÁ KỸ NĂNG TỔNG QUAN",
-                            fontSize = 10.sp,
-                            fontFamily = JetBrainsMonoFont,
-                            color = CyberMuted,
-                            maxLines = 1,
-                            softWrap = false
+                            "Điểm mạnh: ${competency.strongestSkill}",
+                            style = MaterialTheme.typography.bodyMedium, color = CyberPrimary,
+                            modifier = Modifier.fillMaxWidth().padding(12.dp)
                         )
-                        Text(
-                            text = competency.overallLevel,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = JetBrainsMonoFont,
-                            color = CyberYellow,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = CyberPrimary.copy(alpha = 0.15f),
-                        border = BorderStroke(1.dp, CyberPrimary)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.WorkspacePremium,
-                                contentDescription = null,
-                                tint = CyberPrimary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Mạnh: ${competency.strongestSkill}",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = CyberPrimary,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
                     }
                 }
 
@@ -401,9 +315,9 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
                 // Danh sách 5 chỉ số chi tiết
                 Text(
-                    text = "CHI TIẾT CHỈ SỐ KỸ NĂNG",
-                    fontSize = 11.sp,
-                    fontFamily = JetBrainsMonoFont,
+                    text = "Tiến độ từng kỹ năng",
+                    fontSize = 12.sp,
+                    fontFamily = AppFont,
                     fontWeight = FontWeight.Bold,
                     color = CyberText
                 )
@@ -438,7 +352,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
                 // Hộp gợi ý sư phạm cá nhân hóa (Thích ứng cả Light Mode & Dark Mode)
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = CyberSurfaceLight,
                     border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.35f))
                 ) {
@@ -455,9 +369,9 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = competency.suggestion,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = CyberText,
-                            lineHeight = 16.sp
+                            lineHeight = 20.sp
                         )
                     }
                 }
@@ -469,15 +383,15 @@ fun SettingsScreen(viewModel: AppViewModel) {
         // ╚══════════════════════════════════════════════════════════════════╝
         Text(
             text = "TRẢI NGHIỆM HỌC TẬP",
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = JetBrainsMonoFont,
+            fontFamily = AppFont,
             color = CyberPrimary
         )
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = CyberSurface,
             border = BorderStroke(1.dp, CyberSurfaceLight)
         ) {
@@ -490,7 +404,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     icon = if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
                     iconTint = CyberYellow,
                     title = "Chế độ tối (Dark Mode)",
-                    subtitle = if (isDark) "Đang bật giao diện Cyber Dark" else "Đang bật giao diện Sáng",
+                    subtitle = if (isDark) "Đang dùng giao diện tối" else "Đang dùng giao diện sáng",
                     checked = isDark,
                     onCheckedChange = { viewModel.toggleTheme() }
                 )
@@ -535,7 +449,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
                 if (isCompletedToday) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = CyberGreen.copy(alpha = 0.15f),
                         border = BorderStroke(1.dp, CyberGreen.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
@@ -544,19 +458,19 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("✓", color = CyberGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("✓", color = CyberGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Hôm nay bạn đã nối chuỗi (${currentProgress?.streak ?: 0} ngày 🔥) → Không cần nhắc nhở!",
                                 color = CyberGreen,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = CyberYellow.copy(alpha = 0.15f),
                         border = BorderStroke(1.dp, CyberYellow.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
@@ -565,12 +479,12 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("⚠️", fontSize = 12.sp)
+                            Text("⚠️", fontSize = 14.sp)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Hôm nay chưa học bài → Sẽ có thông báo nhắc giữ Streak lúc 20:00 tối!",
                                 color = CyberYellow,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -604,16 +518,16 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             containerColor = if (isCompletedToday) CyberGreen.copy(alpha = 0.2f) else CyberYellow.copy(alpha = 0.25f)
                         ),
                         border = BorderStroke(1.dp, if (isCompletedToday) CyberGreen else CyberYellow),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1.3f).height(36.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1.3f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                     ) {
                         Text(
                             text = if (isCompletedToday) "✓ Đã an toàn hôm nay" else "🔔 Kiểm tra nhắc Streak",
                             color = if (isCompletedToday) CyberGreen else CyberYellow,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMonoFont
+                            fontFamily = AppFont
                         )
                     }
 
@@ -623,16 +537,16 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             com.example.utils.NotificationHelper.triggerTestNotification(context, streak)
                             Toast.makeText(context, "📢 Đã gửi thông báo mô phỏng (Demo) lên thanh trạng thái!", Toast.LENGTH_SHORT).show()
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, CyberMuted.copy(alpha = 0.6f)),
-                        modifier = Modifier.weight(1f).height(36.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                     ) {
                         Text(
                             text = "Mô phỏng 📢",
                             color = CyberText,
-                            fontSize = 10.5.sp,
-                            fontFamily = JetBrainsMonoFont
+                            fontSize = 12.sp,
+                            fontFamily = AppFont
                         )
                     }
                 }
@@ -649,17 +563,17 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
         Text(
             text = "QUẢN TRỊ NỘI DUNG (ADMIN CMS & OTA)",
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = JetBrainsMonoFont,
+            fontFamily = AppFont,
             color = CyberSecondary
         )
 
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .neonGlow(CyberSecondary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(20.dp)),
-            shape = RoundedCornerShape(20.dp),
+                .neonGlow(CyberSecondary.copy(alpha = 0.15f), radius = 12.dp, shape = RoundedCornerShape(24.dp)),
+            shape = RoundedCornerShape(24.dp),
             color = CyberSurface,
             border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.4f))
         ) {
@@ -692,28 +606,28 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         Column {
                             Text(
                                 text = "Giáo trình $currentLang",
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = CyberText
                             )
                             Text(
                                 text = "Máy Chủ Riêng (Node.js REST API & PostgreSQL)",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = CyberPrimary
                             )
                         }
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = CyberSecondary.copy(alpha = 0.15f),
                         border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.6f))
                     ) {
                         Text(
                             text = "Phiên bản v$curriculumVersion",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMonoFont,
+                            fontFamily = AppFont,
                             color = CyberSecondary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
@@ -724,8 +638,8 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CyberBlack.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                        .border(1.dp, CyberSecondary.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                        .background(CyberBlack.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                        .border(1.dp, CyberSecondary.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -736,15 +650,15 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     ) {
                         Text(
                             text = "ĐỊA CHỈ REST API SERVER:",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = JetBrainsMonoFont,
+                            fontFamily = AppFont,
                             color = CyberSecondary
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF00E676)))
+                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(CyberPrimary))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("PostgreSQL Cloud", fontSize = 10.sp, color = Color(0xFF00E676), fontFamily = JetBrainsMonoFont)
+                            Text("PostgreSQL Cloud", fontSize = 12.sp, color = CyberPrimary, fontFamily = AppFont)
                         }
                     }
 
@@ -758,19 +672,19 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = androidx.compose.ui.text.TextStyle(
-                            fontFamily = JetBrainsMonoFont,
-                            fontSize = 12.sp,
-                            color = Color.White
+                            fontFamily = AppFont,
+                            fontSize = 14.sp,
+                            color = CyberText
                         ),
                         singleLine = true,
-                        placeholder = { Text("http://10.0.2.2:3000 hoặc IP LAN", fontSize = 11.sp, color = CyberMuted) },
+                        placeholder = { Text("http://10.0.2.2:3000 hoặc IP LAN", fontSize = 12.sp, color = CyberMuted) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = CyberSecondary,
                             unfocusedBorderColor = CyberSurfaceLight,
                             focusedContainerColor = CyberBlack,
                             unfocusedContainerColor = CyberBlack
                         ),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
 
                     Row(
@@ -780,22 +694,22 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     ) {
                         Text(
                             text = "CMS: http://localhost:3000/admin",
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             color = CyberMuted,
-                            fontFamily = JetBrainsMonoFont
+                            fontFamily = AppFont
                         )
 
                         Button(
                             onClick = { viewModel.pingCustomServer() },
                             enabled = !isPinging,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             if (isPinging) {
                                 CircularProgressIndicator(modifier = Modifier.size(12.dp), color = CyberBlack, strokeWidth = 2.dp)
                             } else {
-                                Text("Kiểm tra", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CyberBlack, maxLines = 1, softWrap = false)
+                                Text("Kiểm tra", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CyberBlack, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -804,9 +718,9 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     if (pingMsg != null) {
                         Text(
                             text = pingMsg ?: "",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = if (pingMsg?.contains("thành công") == true) CyberPrimary else CyberAccent,
-                            fontFamily = JetBrainsMonoFont
+                            fontFamily = AppFont
                         )
                     }
                 }
@@ -823,7 +737,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         onClick = { viewModel.clearAndReloadCurriculum() },
                         enabled = !isSyncing,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary)
                     ) {
@@ -836,7 +750,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "ĐỒNG BỘ GIÁO TRÌNH (OTA)",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = CyberBlack,
                             maxLines = 1,
@@ -852,15 +766,15 @@ fun SettingsScreen(viewModel: AppViewModel) {
         // ╚══════════════════════════════════════════════════════════════════╝
         Text(
             text = "THÔNG TIN HỆ THỐNG",
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = JetBrainsMonoFont,
+            fontFamily = AppFont,
             color = CyberPrimary
         )
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = CyberSurface,
             border = BorderStroke(1.dp, CyberSurfaceLight)
         ) {
@@ -896,8 +810,8 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 Text(
                     text = "Hệ thống sẽ lấy nội dung bài học $currentLang và cập nhật lên Node.js REST API Server thành phiên bản v${curriculumVersion + 1}.\n\nTất cả học viên sẽ tự động nhận bản cập nhật mới nhất qua mạng!",
                     color = CyberText,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
                 )
             },
             confirmButton = {
@@ -917,7 +831,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 }
             },
             containerColor = CyberSurface,
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(24.dp)
         )
     }
 
@@ -946,7 +860,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = CyberAccent)
                 ) {
-                    Text("Đăng xuất", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Đăng xuất", color = CyberBlack, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -955,7 +869,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                 }
             },
             containerColor = CyberSurface,
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(24.dp)
         )
     }
 }
@@ -993,15 +907,15 @@ fun SettingToggleRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 14.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = CyberText
             )
             Text(
                 text = subtitle,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = CyberMuted,
-                lineHeight = 15.sp
+                lineHeight = 20.sp
             )
         }
 
@@ -1022,12 +936,11 @@ fun SettingToggleRow(
 
 @Composable
 fun InfoRow(label: String, value: String) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(text = label, fontSize = 12.sp, color = CyberMuted)
-        Text(text = value, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CyberText)
+        Text(text = label, fontSize = 14.sp, color = CyberMuted)
+        Text(text = value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = CyberText)
     }
 }

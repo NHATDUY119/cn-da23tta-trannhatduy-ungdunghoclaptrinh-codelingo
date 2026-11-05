@@ -83,9 +83,9 @@ fun ChapterTheoryBottomSheet(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(CyberPrimary.copy(alpha = 0.15f))
-                        .border(1.dp, CyberPrimary, RoundedCornerShape(14.dp)),
+                        .border(1.dp, CyberPrimary, RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -101,15 +101,15 @@ fun ChapterTheoryBottomSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = CyberSecondary.copy(alpha = 0.2f),
                             border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.5f))
                         ) {
                             Text(
                                 text = "CHƯƠNG ${theory.chapterNumber} • ${theory.language.uppercase()}",
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = JetBrainsMonoFont,
+                                fontFamily = AppFont,
                                 color = CyberSecondary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
@@ -132,7 +132,7 @@ fun ChapterTheoryBottomSheet(
                         onDismiss()
                     },
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .background(CyberSurfaceLight.copy(alpha = 0.5f), CircleShape)
                 ) {
                     Icon(
@@ -156,7 +156,7 @@ fun ChapterTheoryBottomSheet(
             ) {
                 // Thẻ tóm tắt mở đầu
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = CyberSurfaceLight.copy(alpha = 0.25f),
                     border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
@@ -174,9 +174,9 @@ fun ChapterTheoryBottomSheet(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = theory.summary,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             color = CyberText.copy(alpha = 0.9f),
-                            lineHeight = 19.sp
+                            lineHeight = 20.sp
                         )
                     }
                 }
@@ -189,7 +189,7 @@ fun ChapterTheoryBottomSheet(
                 // Bẫy lỗi thường gặp (Common Mistakes)
                 if (theory.commonMistakes.isNotEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(24.dp),
                         color = CyberPink.copy(alpha = 0.08f),
                         border = BorderStroke(1.2.dp, CyberPink.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
@@ -205,9 +205,9 @@ fun ChapterTheoryBottomSheet(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "CẠM BẪY DỄ MẤT TIM (❤️) CẦN TRÁNH",
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = JetBrainsMonoFont,
+                                    fontFamily = AppFont,
                                     color = CyberPink
                                 )
                             }
@@ -219,15 +219,15 @@ fun ChapterTheoryBottomSheet(
                                 ) {
                                     Text(
                                         text = "• ",
-                                        fontSize = 14.sp,
+                                        fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = CyberPink
                                     )
                                     Text(
                                         text = mistake,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 14.sp,
                                         color = CyberText.copy(alpha = 0.85f),
-                                        lineHeight = 18.sp
+                                        lineHeight = 20.sp
                                     )
                                 }
                             }
@@ -243,13 +243,13 @@ fun ChapterTheoryBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 12.dp)
-                    .neonGlow(CyberPrimary.copy(alpha = 0.35f), radius = 12.dp, shape = RoundedCornerShape(16.dp))
+                    .neonGlow(CyberPrimary.copy(alpha = 0.35f), radius = 12.dp, shape = RoundedCornerShape(24.dp))
                     .clickable {
                         SoundPlayer.playClick()
                         onDismiss()
                         onStartFirstLesson?.invoke()
                     },
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = CyberPrimary
             ) {
                 Row(
@@ -260,16 +260,16 @@ fun ChapterTheoryBottomSheet(
                     Icon(
                         imageVector = Icons.Default.RocketLaunch,
                         contentDescription = "Học ngay",
-                        tint = Color.Black,
+                        tint = CyberBlack,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "SẴN SÀNG THỬ THÁCH 🚀",
-                        fontSize = 14.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        fontFamily = JetBrainsMonoFont,
-                        color = Color.Black,
+                        fontFamily = AppFont,
+                        color = CyberBlack,
                         letterSpacing = 0.5.sp
                     )
                 }
@@ -297,7 +297,7 @@ private fun TheorySectionCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         color = CyberSurfaceLight.copy(alpha = 0.35f),
         border = BorderStroke(1.dp, CyberSurfaceLight),
         modifier = Modifier.fillMaxWidth()
@@ -309,7 +309,7 @@ private fun TheorySectionCard(
             // Tiêu đề mục
             Text(
                 text = section.title,
-                fontSize = 14.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = CyberAccent
             )
@@ -317,9 +317,9 @@ private fun TheorySectionCard(
             // Nội dung giải thích
             Text(
                 text = section.content,
-                fontSize = 13.sp,
+                fontSize = 16.sp,
                 color = CyberText.copy(alpha = 0.85f),
-                lineHeight = 19.sp
+                lineHeight = 24.sp
             )
 
             // Khối Code mẫu minh họa (nếu có)
@@ -327,29 +327,29 @@ private fun TheorySectionCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(CyberBlack)
-                        .border(1.dp, CyberSurfaceLight.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(CodeBackground)
+                        .border(1.dp, CyberSurfaceLight.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
                 ) {
                     Column {
                         // Thanh tiêu đề macOS style của Terminal
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(CyberSurface.copy(alpha = 0.8f))
+                                .background(CodeToolbar)
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             // 3 chấm tròn macOS
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Box(modifier = Modifier.size(8.dp).background(Color(0xFFFF5F56), CircleShape))
-                                Box(modifier = Modifier.size(8.dp).background(Color(0xFFFFBD2E), CircleShape))
-                                Box(modifier = Modifier.size(8.dp).background(Color(0xFF27C93F), CircleShape))
+
+
+
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "main.${if (language.equals("c", true)) "c" else "py"}",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontFamily = JetBrainsMonoFont,
                                 color = CyberMuted
                             )
@@ -373,14 +373,16 @@ private fun TheorySectionCard(
                         }
 
                         // Phần thân hiển thị code
-                        val highlighted = remember(section.codeExample, language) {
-                            CodeHighlighter.highlightCode(section.codeExample, language)
+                        val darkTheme = IsDarkTheme
+                        val highlighted = remember(section.codeExample, language, darkTheme) {
+                            CodeHighlighter.highlightCode(section.codeExample, language, darkTheme)
                         }
                         Text(
                             text = highlighted,
-                            fontSize = 12.sp,
+                            color = CodeForeground,
+                            fontSize = 14.sp,
                             fontFamily = JetBrainsMonoFont,
-                            lineHeight = 18.sp,
+                            lineHeight = 20.sp,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(12.dp)
@@ -392,12 +394,12 @@ private fun TheorySectionCard(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Color(0xFF070B14))
+                                    .background(CodeBackground)
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
                                 Text(
                                     text = "OUTPUT KẾT QUẢ:",
-                                    fontSize = 10.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = JetBrainsMonoFont,
                                     color = CyberMuted
@@ -405,10 +407,10 @@ private fun TheorySectionCard(
                                 Spacer(modifier = Modifier.height(3.dp))
                                 Text(
                                     text = section.output,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontFamily = JetBrainsMonoFont,
                                     color = CyberPrimary,
-                                    lineHeight = 16.sp
+                                    lineHeight = 20.sp
                                 )
                             }
                         }
@@ -419,7 +421,7 @@ private fun TheorySectionCard(
             // Mẹo hay (Tip)
             if (!section.tip.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = CyberSecondary.copy(alpha = 0.08f),
                     border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
@@ -437,10 +439,10 @@ private fun TheorySectionCard(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = section.tip,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = CyberSecondary,
-                            lineHeight = 16.sp,
-                            fontFamily = JetBrainsMonoFont
+                            lineHeight = 20.sp,
+                            fontFamily = AppFont
                         )
                     }
                 }

@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -166,7 +172,8 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                     gems = safeProgress.gems,
                     onLangClick = { showLanguageDialog = true },
                     onHeartClick = { showHeartDialog = true },
-                    onShopClick = { viewModel.navigateTo(AppScreen.SHOP) }
+                    onShopClick = { viewModel.navigateTo(AppScreen.SHOP) },
+                    onSettingsClick = { viewModel.navigateTo(AppScreen.SETTINGS) }
                 )
             }
         },
@@ -179,6 +186,7 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                 )
             }
         },
+        containerColor = CyberBlack,
         contentWindowInsets = WindowInsets.navigationBars
     ) { innerPadding ->
         Box(
@@ -261,127 +269,105 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
 // ║              2. BottomNavigationBar                                  ║
 // ║                                                                      ║
 // ║  Thanh điều hướng nằm ở phía dưới màn hình.                         ║
-// ║  Bao gồm 6 tab: Học tập | Sổ lỗi | Xếp hạng | Cửa hàng | Nhiệm vụ   ║
-// ║                 | Cài đặt                                            ║
+// ║  Năm icon: Học | Sổ lỗi | Cửa hàng | Xếp hạng | Khác              ║
+// ║  Menu Khác mở các màn hình phụ và Cài đặt.                          ║
 // ║  - currentScreen: tab nào đang được chọn (để tô màu active)         ║
 // ║  - hasMistakes: nếu true → hiện chấm đỏ cảnh báo trên tab Sổ lỗi  ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun BottomNavigationBar(
     currentScreen: AppScreen,
     onScreenSelected: (AppScreen) -> Unit,
     hasMistakes: Boolean
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-            // Viền phát sáng màu xanh cyber xung quanh thanh nav
-            .neonGlow(color = CyberPrimary.copy(alpha = 0.2f), radius = 16.dp, shape = RoundedCornerShape(32.dp))
-            // Nền kính mờ kiểu glassmorphism
-            .glassmorphism(shape = RoundedCornerShape(32.dp), borderAlpha = 0.4f, backgroundAlpha = 0.2f)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
+    var showMore by remember { mutableStateOf(false) }
+    val moreScreens = setOf(AppScreen.PLAYGROUND, AppScreen.QUEST, AppScreen.SETTINGS, AppScreen.BOSS_BATTLE)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = CyberSurface,
+            border = BorderStroke(1.dp, CyberMuted.copy(alpha = 0.16f)),
+            shadowElevation = 2.dp
         ) {
-            // Tab 1: Màn hình học tập (HomeScreen)
-            NavigationTabItem(
-                label = "Học tập",
-                icon = Icons.Default.Code,
-                selected = currentScreen == AppScreen.HOME,
-                onClick = { onScreenSelected(AppScreen.HOME) }
-            )
-            // Tab 2: Sổ lỗi (MistakeBookScreen) — hasDot = true khi có lỗi chưa ôn
-            NavigationTabItem(
-                label = "Sổ lỗi",
-                icon = Icons.Default.MenuBook,
-                selected = currentScreen == AppScreen.MISTAKE_BOOK,
-                hasDot = hasMistakes,
-                onClick = { onScreenSelected(AppScreen.MISTAKE_BOOK) }
-            )
-            // Tab 3: Bảng xếp hạng toàn cầu (LeaderboardScreen)
-            NavigationTabItem(
-                label = "Xếp hạng",
-                icon = Icons.Default.Leaderboard,
-                selected = currentScreen == AppScreen.LEADERBOARD,
-                onClick = { onScreenSelected(AppScreen.LEADERBOARD) }
-            )
-            // Tab 4: Cửa hàng (ShopScreen) — mua/bán bằng XP
-            NavigationTabItem(
-                label = "Cửa hàng",
-                icon = Icons.Default.Storefront,
-                selected = currentScreen == AppScreen.SHOP,
-                onClick = { onScreenSelected(AppScreen.SHOP) }
-            )
-            // Tab 5: Nhiệm vụ hàng ngày (QuestScreen)
-            NavigationTabItem(
-                label = "Nhiệm vụ",
-                icon = Icons.Default.EmojiEvents,
-                selected = currentScreen == AppScreen.QUEST,
-                onClick = { onScreenSelected(AppScreen.QUEST) }
-            )
-            // Tab 6: Cài đặt hệ thống & Tài khoản (SettingsScreen)
-            NavigationTabItem(
-                label = "Cài đặt",
-                icon = Icons.Default.Settings,
-                selected = currentScreen == AppScreen.SETTINGS,
-                onClick = { onScreenSelected(AppScreen.SETTINGS) }
-            )
+            Row(Modifier.fillMaxWidth().selectableGroup().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                NavigationTabItem("Học", Icons.Default.School, currentScreen == AppScreen.HOME, { onScreenSelected(AppScreen.HOME) }, Modifier.weight(1f))
+                NavigationTabItem("Sổ lỗi", Icons.Default.MenuBook, currentScreen == AppScreen.MISTAKE_BOOK, { onScreenSelected(AppScreen.MISTAKE_BOOK) }, Modifier.weight(1f), hasMistakes)
+                NavigationTabItem("Cửa hàng", Icons.Default.Storefront, currentScreen == AppScreen.SHOP, { onScreenSelected(AppScreen.SHOP) }, Modifier.weight(1f))
+                NavigationTabItem("Xếp hạng", Icons.Default.Leaderboard, currentScreen == AppScreen.LEADERBOARD, { onScreenSelected(AppScreen.LEADERBOARD) }, Modifier.weight(1f))
+                NavigationTabItem("Khác", Icons.Default.GridView, showMore || currentScreen in moreScreens, { showMore = true }, Modifier.weight(1f))
+            }
+        }
+    }
+    if (showMore) {
+        ModalBottomSheet(
+            onDismissRequest = { showMore = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = CyberSurface,
+            contentColor = CyberText
+        ) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Khám phá thêm", style = MaterialTheme.typography.headlineSmall)
+                Text("Các công cụ và hoạt động của bạn", style = MaterialTheme.typography.bodyMedium, color = CyberMuted)
+                Spacer(Modifier.height(4.dp))
+                    listOf(
+                        MoreDestination(AppScreen.QUEST, "Nhiệm vụ", "Xem tiến độ và nhận thưởng", Icons.Default.EmojiEvents),
+                        MoreDestination(AppScreen.PLAYGROUND, "Terminal", "Viết và chạy Python hoặc C", Icons.Default.Terminal),
+                        MoreDestination(AppScreen.BOSS_BATTLE, "Boss battle", "Thử sức với thử thách code", Icons.Default.SportsEsports),
+                        MoreDestination(AppScreen.SETTINGS, "Cài đặt", "Tài khoản, giao diện và âm thanh", Icons.Default.Settings)
+                    ).forEach { (screen, label, description, icon) ->
+                        val selected = currentScreen == screen
+                        Surface(
+                            onClick = { showMore = false; onScreenSelected(screen) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (selected) CyberSurfaceLight else CyberBlack,
+                            border = if (selected) BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.4f)) else null
+                        ) {
+                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Box(Modifier.size(40.dp).background(CyberSurfaceLight, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                                    Icon(icon, contentDescription = null, tint = CyberPrimary)
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(label, style = MaterialTheme.typography.titleMedium)
+                                    Text(description, style = MaterialTheme.typography.bodySmall, color = CyberMuted)
+                                }
+                                Icon(if (selected) Icons.Default.CheckCircle else Icons.Default.ChevronRight, contentDescription = null, tint = if (selected) CyberPrimary else CyberMuted)
+                            }
+                        }
+                    }
+            }
         }
     }
 }
 
-// ╔══════════════════════════════════════════════════════════════════════╗
-// ║              3. NavigationTabItem                                    ║
-// ║                                                                      ║
-// ║  Từng nút tab trong BottomNavigationBar.                             ║
-// ║  - selected  : nếu true → icon và label chuyển sang CyberPrimary   ║
-// ║  - hasDot    : nếu true → hiện chấm đỏ nhỏ (CyberAccent) ở góc    ║
-// ║                trên bên phải của icon (indicator có nội dung mới)   ║
-// ╚══════════════════════════════════════════════════════════════════════╝
+private data class MoreDestination(val screen: AppScreen, val label: String, val description: String, val icon: ImageVector)
+
 @Composable
-fun NavigationTabItem(
+private fun NavigationTabItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
-    hasDot: Boolean = false   // Mặc định không có chấm đỏ
+    modifier: Modifier = Modifier,
+    hasBadge: Boolean = false
 ) {
     Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+        modifier.clip(RoundedCornerShape(22.dp))
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .semantics { contentDescription = label }
+            .heightIn(min = 48.dp),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.widthIn(min = 40.dp)
+        Box(
+            Modifier.size(width = 48.dp, height = 40.dp).background(if (selected) CyberPrimary else Color.Transparent, RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center
         ) {
-            // Box dùng để xếp chồng Icon và chấm đỏ (dot indicator) lên nhau
-            Box(contentAlignment = Alignment.TopEnd) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    // Tab đang chọn → màu CyberPrimary; tab không chọn → màu CyberMuted (mờ)
-                    tint = if (selected) CyberPrimary else CyberMuted,
-                    modifier = Modifier.size(24.dp)
-                )
-                // Chấm đỏ cảnh báo ở góc trên phải của icon
-                // Chỉ hiển thị khi hasDot = true (ví dụ: có lỗi sai chưa ôn tập)
-                if (hasDot) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .background(CyberAccent, RoundedCornerShape(50))
-                            .offset(x = 4.dp, y = (-2).dp)
-                    )
-                }
+            BadgedBox(badge = { if (hasBadge) Badge(containerColor = CyberAccent) }) {
+                Icon(icon, contentDescription = null, tint = if (selected) MaterialTheme.colorScheme.onPrimary else CyberMuted, modifier = Modifier.size(22.dp))
             }
         }
     }

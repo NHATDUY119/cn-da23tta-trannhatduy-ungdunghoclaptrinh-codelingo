@@ -43,12 +43,12 @@ import java.util.Date
 import java.util.Locale
 
 // ╔══════════════════════════════════════════════════════════════════════╗
-// ║          TRUNG TÂM ÔN TẬP & BÍ KÍP AI (MistakeBookScreen)            ║
+// ║          Sổ lỗi AI (MistakeBookScreen)            ║
 // ║                                                                      ║
 // ║  Bao gồm 2 Không gian Học tập Độc lập:                               ║
-// ║    1. Tab "CÂU HỎI SAI": Luyện tập sửa bug các câu hỏi làm sai       ║
+// ║    1. Tab "Câu hỏi sai": Luyện tập sửa bug các câu hỏi làm sai       ║
 // ║       để gỡ điểm, nhận +2 XP và xóa khỏi sổ lỗi.                    ║
-// ║    2. Tab "BÍ KÍP AI ĐÃ LƯU": Cẩm nang lưu trữ tri thức sâu sắc từ   ║
+// ║    2. Tab "Ghi chú AI": Cẩm nang lưu trữ tri thức sâu sắc từ   ║
 // ║       Gia sư AI, hỗ trợ xem ngoại tuyến, sao chép và nạp trực tiếp   ║
 // ║       sang Sân chơi Lập trình (Playground).                          ║
 // ╚══════════════════════════════════════════════════════════════════════╝
@@ -67,7 +67,6 @@ fun MistakeBookScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBlack)
-            .statusBarsPadding()
             .pointerInput(Unit) {
                 detectTapGestures(onTap = {
                     focusManager.clearFocus()
@@ -84,7 +83,7 @@ fun MistakeBookScreen(
         ) {
             IconButton(
                 onClick = { viewModel.navigateTo(AppScreen.HOME) },
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -95,19 +94,19 @@ fun MistakeBookScreen(
             Spacer(modifier = Modifier.width(6.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "TRUNG TÂM ÔN TẬP & BÍ KÍP",
+                    text = "Sổ lỗi",
                     color = CyberPrimary,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    fontFamily = JetBrainsMonoFont,
-                    letterSpacing = 0.5.sp,
+                    fontFamily = AppFont,
+                    letterSpacing = 0.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Luyện sửa lỗi code & Cẩm nang trí tuệ AI",
+                    text = "Ôn câu trả lời sai và đọc ghi chú AI",
                     color = CyberMuted,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     maxLines = 1
                 )
             }
@@ -119,7 +118,7 @@ fun MistakeBookScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .glassmorphism(shape = RoundedCornerShape(16.dp), borderAlpha = 0.3f, backgroundAlpha = 0.15f)
+                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.3f, backgroundAlpha = 0.15f)
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -132,24 +131,24 @@ fun MistakeBookScreen(
                 },
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp),
-                shape = RoundedCornerShape(12.dp),
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = if (tab0Active) CyberAccent.copy(alpha = 0.2f) else Color.Transparent,
                 border = BorderStroke(1.dp, if (tab0Active) CyberAccent else Color.Transparent)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Text("⚠️", fontSize = 14.sp)
+                    Text("⚠️", fontSize = 16.sp)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "LỖI SAI (${mistakes.size})",
+                        text = "Lỗi sai (${mistakes.size})",
                         color = if (tab0Active) CyberAccent else CyberMuted,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont
+                        fontFamily = AppFont
                     )
                 }
             }
@@ -163,24 +162,24 @@ fun MistakeBookScreen(
                 },
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp),
-                shape = RoundedCornerShape(12.dp),
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = if (tab1Active) CyberYellow.copy(alpha = 0.2f) else Color.Transparent,
                 border = BorderStroke(1.dp, if (tab1Active) CyberYellow else Color.Transparent)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Text("⭐", fontSize = 14.sp)
+                    Text("⭐", fontSize = 16.sp)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "BÍ KÍP AI (${aiNotes.size})",
+                        text = "Ghi chú (${aiNotes.size})",
                         color = if (tab1Active) CyberYellow else CyberMuted,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = JetBrainsMonoFont
+                        fontFamily = AppFont
                     )
                 }
             }
@@ -192,7 +191,7 @@ fun MistakeBookScreen(
         Crossfade(targetState = selectedTab, label = "TabContentAnimation") { currentTab ->
             if (currentTab == 0) {
                 // ==========================================
-                // TAB 0: LUYỆN TẬP GỠ LỖI CÂU HỎI SAI
+                // TAB 0: LUYỆN TẬP GỠ LỖI Câu hỏi sai
                 // ==========================================
                 if (mistakes.isEmpty()) {
                     Column(
@@ -210,20 +209,20 @@ fun MistakeBookScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "[MISTAKE DATABASE EMPTY]",
+                            text = "Chưa có câu trả lời sai",
                             color = CyberPrimary,
-                            fontFamily = JetBrainsMonoFont,
+                            fontFamily = AppFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Tuyệt vời! Bạn đang chạy hệ thống ổn định và không thu thập được lỗi sai nào. Hãy tiếp tục làm bài học để luyện tập nhé! 💻",
+                            text = "Các câu trả lời sai sẽ xuất hiện ở đây để bạn ôn lại. Tiếp tục học nhé!",
                             color = CyberText,
-                            fontSize = 12.sp,
+                            fontSize = 14.sp,
                             textAlign = TextAlign.Center,
-                            lineHeight = 18.sp
+                            lineHeight = 20.sp
                         )
                     }
                 } else {
@@ -242,7 +241,7 @@ fun MistakeBookScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .glassmorphism(shape = RoundedCornerShape(20.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
+                                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.4f, backgroundAlpha = 0.15f)
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
@@ -260,15 +259,15 @@ fun MistakeBookScreen(
                                         text = "SỔ TAY ÔN TẬP CÂU SAI",
                                         color = CyberAccent,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                        fontFamily = JetBrainsMonoFont
+                                        fontSize = 12.sp,
+                                        fontFamily = AppFont
                                     )
                                     Spacer(modifier = Modifier.height(3.dp))
                                     Text(
                                         text = "Còn ${mistakes.size} lỗi cần fix! Gỡ bug chuẩn xác để nhận +2 XP nào! 🐛",
                                         color = CyberText,
-                                        fontSize = 11.sp,
-                                        lineHeight = 15.sp
+                                        fontSize = 12.sp,
+                                        lineHeight = 20.sp
                                     )
                                 }
                             }
@@ -278,23 +277,23 @@ fun MistakeBookScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .neonGlow(color = CyberSecondary.copy(alpha = 0.15f), radius = 16.dp, shape = RoundedCornerShape(20.dp))
-                                .glassmorphism(shape = RoundedCornerShape(20.dp), borderAlpha = 0.3f, backgroundAlpha = 0.1f)
+                                .neonGlow(color = CyberSecondary.copy(alpha = 0.15f), radius = 16.dp, shape = RoundedCornerShape(24.dp))
+                                .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.3f, backgroundAlpha = 0.1f)
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
                                     text = "LỖI SAI ${safeIndex + 1}/${mistakes.size} • ${mistake.lessonTitle}",
                                     color = CyberSecondary,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
-                                    fontFamily = JetBrainsMonoFont
+                                    fontSize = 12.sp,
+                                    fontFamily = AppFont
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = mistake.questionText,
                                     color = CyberText,
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 19.sp
+                                    fontSize = 14.sp,
+                                    lineHeight = 20.sp
                                 )
                             }
                         }
@@ -309,7 +308,7 @@ fun MistakeBookScreen(
                             OutlinedTextField(
                                 value = viewModel.inputTextAnswer,
                                 onValueChange = { if (!viewModel.isMistakeAnswerChecked) viewModel.updateInputTextAnswer(it) },
-                                label = { Text("Gõ đoạn code sửa lỗi chính xác", color = CyberMuted, fontSize = 11.sp) },
+                                label = { Text("Gõ đoạn code sửa lỗi chính xác", color = CyberMuted, fontSize = 12.sp) },
                                 singleLine = true,
                                 enabled = !viewModel.isMistakeAnswerChecked,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -320,7 +319,7 @@ fun MistakeBookScreen(
                                     focusedTextColor = CyberText,
                                     unfocusedTextColor = CyberText
                                 ),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         } else {
@@ -340,7 +339,7 @@ fun MistakeBookScreen(
                                         else -> CyberSurface
                                     }
 
-                                    KeycapButton(
+                                    FriendlyButton(
                                         onClick = { viewModel.selectMistakeOption(idx) },
                                         containerColor = btnColor,
                                         accentColor = if (isSelected) CyberSecondary else CyberSurfaceLight,
@@ -354,8 +353,8 @@ fun MistakeBookScreen(
                                                 isSelected -> CyberSecondary
                                                 else -> CyberText
                                             },
-                                            fontSize = 13.sp,
-                                            fontFamily = JetBrainsMonoFont,
+                                            fontSize = 14.sp,
+                                            fontFamily = AppFont,
                                             textAlign = TextAlign.Start,
                                             modifier = Modifier.fillMaxWidth()
                                         )
@@ -370,8 +369,8 @@ fun MistakeBookScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .neonGlow(color = glowColor.copy(alpha = 0.3f), radius = 20.dp, shape = RoundedCornerShape(20.dp))
-                                    .glassmorphism(shape = RoundedCornerShape(20.dp), borderAlpha = 0.5f, backgroundAlpha = 0.2f)
+                                    .neonGlow(color = glowColor.copy(alpha = 0.3f), radius = 20.dp, shape = RoundedCornerShape(24.dp))
+                                    .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.5f, backgroundAlpha = 0.2f)
                             ) {
                                 Row(modifier = Modifier.padding(16.dp)) {
                                     Icon(
@@ -386,16 +385,16 @@ fun MistakeBookScreen(
                                             text = if (viewModel.isMistakeCorrect) "ĐÃ KHẮC PHỤC THÀNH CÔNG! +2 XP 🌟" else "VẪN CHƯA ĐÚNG! ❌",
                                             color = if (viewModel.isMistakeCorrect) CyberPrimary else CyberAccent,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                            fontFamily = JetBrainsMonoFont
+                                            fontSize = 14.sp,
+                                            fontFamily = AppFont
                                         )
                                         if (mistake.explanation.isNotBlank()) {
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
                                                 text = mistake.explanation,
                                                 color = CyberText,
-                                                fontSize = 12.sp,
-                                                lineHeight = 16.sp
+                                                fontSize = 14.sp,
+                                                lineHeight = 20.sp
                                             )
                                         }
                                     }
@@ -407,7 +406,7 @@ fun MistakeBookScreen(
 
                         // Nút hành động Submit / Tiếp theo
                         if (!viewModel.isMistakeAnswerChecked) {
-                            KeycapButton(
+                            FriendlyButton(
                                 onClick = { viewModel.checkMistakeAnswer(mistake) },
                                 containerColor = CyberPrimary,
                                 accentColor = CyberPrimary,
@@ -418,21 +417,21 @@ fun MistakeBookScreen(
                                     text = "KIỂM TRA BẢN VÁ (SUBMIT)",
                                     color = if ((mistake.isTextInput() && viewModel.inputTextAnswer.isNotBlank()) || (!mistake.isTextInput() && viewModel.selectedMistakeOptionIdx != null)) CyberSurface else CyberMuted,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp
+                                    fontSize = 16.sp
                                 )
                             }
                         } else {
-                            KeycapButton(
+                            FriendlyButton(
                                 onClick = { viewModel.nextMistakePage(mistake, mistakes.size) },
                                 containerColor = CyberSecondary,
                                 accentColor = CyberSecondary,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = "TIẾP THEO ->",
+                                    text = "Tiếp theo",
                                     color = CyberSurface,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
+                                    fontSize = 14.sp
                                 )
                             }
                         }
@@ -442,7 +441,7 @@ fun MistakeBookScreen(
                 }
             } else {
                 // ==========================================
-                // TAB 1: BÍ KÍP AI ĐÃ LƯU (ROOM DATABASE)
+                // TAB 1: Ghi chú AI (ROOM DATABASE)
                 // ==========================================
                 if (aiNotes.isEmpty()) {
                     Column(
@@ -460,20 +459,20 @@ fun MistakeBookScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "[CHƯA CÓ BÍ KÍP AI NÀO]",
+                            text = "Chưa có ghi chú AI",
                             color = CyberYellow,
-                            fontFamily = JetBrainsMonoFont,
+                            fontFamily = AppFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.5.sp,
+                            fontSize = 16.sp,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Khi làm bài tập và hỏi Gia sư AI, hãy chạm vào nút \"⭐ Lưu bí kíp (+2 XP)\" để lưu lại những phân tích tư duy lập trình đắt giá tại đây nhé! 📖",
                             color = CyberText,
-                            fontSize = 12.sp,
+                            fontSize = 14.sp,
                             textAlign = TextAlign.Center,
-                            lineHeight = 18.sp
+                            lineHeight = 20.sp
                         )
                     }
                 } else {
@@ -512,10 +511,10 @@ fun AiNoteCard(
     onCopy: () -> Unit,
     onRunPlayground: (code: String, lang: String) -> Unit
 ) {
-    val isDark = CyberBlack == Color(0xFF0A0B0D)
-    val boldColor = if (isDark) CyberYellow else Color(0xFF4338CA)
-    val codeColor = if (isDark) CyberPrimary else Color(0xFF0284C7)
-    val codeBgColor = if (isDark) CyberSurfaceLight else Color(0xFFE2E8F0)
+    val isDark = IsDarkTheme
+    val boldColor = CyberPrimary
+    val codeColor = CyberSecondary
+    val codeBgColor = CyberSurfaceLight
 
 
     val formattedTime = remember(note.timestamp) {
@@ -533,12 +532,12 @@ fun AiNoteCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = CyberSurface,
         border = BorderStroke(1.2.dp, CyberYellow.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
-            .neonGlow(color = CyberYellow.copy(alpha = 0.12f), radius = 12.dp, shape = RoundedCornerShape(20.dp))
+            .neonGlow(color = CyberYellow.copy(alpha = 0.12f), radius = 12.dp, shape = RoundedCornerShape(24.dp))
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -552,7 +551,7 @@ fun AiNoteCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = CyberPrimary.copy(alpha = 0.15f),
                         border = BorderStroke(0.8.dp, CyberPrimary)
                     ) {
@@ -560,8 +559,8 @@ fun AiNoteCard(
                             text = note.language.uppercase(),
                             color = CyberPrimary,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 10.sp,
-                            fontFamily = JetBrainsMonoFont,
+                            fontSize = 12.sp,
+                            fontFamily = AppFont,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
@@ -569,14 +568,14 @@ fun AiNoteCard(
                     Text(
                         text = formattedTime,
                         color = CyberMuted,
-                        fontSize = 10.5.sp,
-                        fontFamily = JetBrainsMonoFont
+                        fontSize = 12.sp,
+                        fontFamily = AppFont
                     )
                 }
 
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
@@ -590,7 +589,7 @@ fun AiNoteCard(
             // Câu hỏi gốc
             if (note.questionText.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = CyberSurfaceLight.copy(alpha = 0.4f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -598,14 +597,14 @@ fun AiNoteCard(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("📌", fontSize = 12.sp)
+                        Text("📌", fontSize = 14.sp)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = note.questionText,
                             color = CyberText,
-                            fontSize = 12.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            lineHeight = 16.sp
+                            lineHeight = 20.sp
                         )
                     }
                 }
@@ -634,10 +633,10 @@ fun AiNoteCard(
             ) {
                 OutlinedButton(
                     onClick = onCopy,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, CyberMuted.copy(alpha = 0.6f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = CyberText),
-                    modifier = Modifier.weight(1f).height(36.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                 ) {
                     Icon(
@@ -646,7 +645,7 @@ fun AiNoteCard(
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = "Sao chép", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(text = "Sao chép", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
 
                 if (!extractedCode.isNullOrBlank()) {
@@ -654,8 +653,8 @@ fun AiNoteCard(
                         onClick = { onRunPlayground(extractedCode, note.language) },
                         colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary.copy(alpha = 0.2f)),
                         border = BorderStroke(1.dp, CyberPrimary),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1.3f).height(36.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1.3f).heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                     ) {
                         Icon(
@@ -669,8 +668,8 @@ fun AiNoteCard(
                             text = "▶ Sân chơi Code",
                             color = CyberPrimary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            fontFamily = JetBrainsMonoFont
+                            fontSize = 12.sp,
+                            fontFamily = AppFont
                         )
                     }
                 }

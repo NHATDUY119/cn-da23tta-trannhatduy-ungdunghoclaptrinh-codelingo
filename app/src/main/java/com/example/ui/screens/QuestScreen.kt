@@ -66,30 +66,7 @@ fun QuestScreen(viewModel: AppViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // ── HEADER BẢNG NHIỆM VỤ ──
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = CyberSurface,
-            border = BorderStroke(1.dp, CyberSurfaceLight)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "BẢNG NHIỆM VỤ HÀNG NGÀY",
-                    color = CyberYellow,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    fontFamily = JetBrainsMonoFont
-                )
-                Text(
-                    text = "Hoàn thành các mục tiêu trong ngày để nhận thêm Kinh nghiệm (XP) hoặc Mạng sống (Hearts). Nhiệm vụ sẽ làm mới vào ngày hôm sau! 🚀",
-                    color = CyberText,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        }
+        PageIntro("Nhiệm vụ", "Hoàn thành mục tiêu trong ngày để nhận thưởng. Nhiệm vụ làm mới mỗi ngày.")
 
         // ── VÒNG LẶP HIỂN THỊ TỪNG QUEST ──
         // forEach duyệt qua danh sách quest và render từng item
@@ -113,7 +90,7 @@ fun QuestScreen(viewModel: AppViewModel) {
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = CyberSurface,
                 border = BorderStroke(
                     if (isCompleted && !quest.isClaimed) 1.5.dp else 1.dp,
@@ -130,7 +107,7 @@ fun QuestScreen(viewModel: AppViewModel) {
                                 .size(32.dp)
                                 .background(
                                     color = if (isCompleted) iconTint.copy(alpha = 0.2f) else CyberSurfaceLight,
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = RoundedCornerShape(12.dp)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -146,7 +123,7 @@ fun QuestScreen(viewModel: AppViewModel) {
                             text = quest.title,
                             color = if (isCompleted && !quest.isClaimed) CyberPrimary else CyberText,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
+                            fontSize = 16.sp
                         )
                     }
 
@@ -156,8 +133,8 @@ fun QuestScreen(viewModel: AppViewModel) {
                     Text(
                         text = quest.description,
                         color = CyberMuted,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -171,7 +148,7 @@ fun QuestScreen(viewModel: AppViewModel) {
                         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                             LinearProgressIndicator(
                                 progress = (quest.progress.toFloat() / quest.target.toFloat()).coerceIn(0f, 1f),
-                                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(12.dp)),
                                 color = iconTint,
                                 trackColor = CyberSurfaceLight,
                             )
@@ -179,15 +156,15 @@ fun QuestScreen(viewModel: AppViewModel) {
                             Text(
                                 text = "${quest.progress} / ${quest.target}",
                                 color = if (isCompleted) iconTint else CyberMuted,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = JetBrainsMonoFont
+                                fontFamily = AppFont
                             )
                         }
 
                         // Cột bên phải: Nút Bấm Nhận Thưởng
-                        val isDark = CyberBlack == Color(0xFF0A0B0D)
-                        KeycapButton(
+                        val isDark = IsDarkTheme
+                        FriendlyButton(
                             modifier = Modifier.width(108.dp),
                             onClick = { viewModel.claimQuestReward(quest.id) },
                             containerColor = if (quest.isClaimed) CyberSurfaceLight else if (isCompleted) CyberPrimary else CyberSurfaceLight,
@@ -211,8 +188,8 @@ fun QuestScreen(viewModel: AppViewModel) {
                                        else if (isCompleted) (if (isDark) CyberBlack else Color.White) 
                                        else CyberMuted,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                fontFamily = JetBrainsMonoFont,
+                                fontSize = 12.sp,
+                                fontFamily = AppFont,
                                 maxLines = 1,
                                 softWrap = false
                             )

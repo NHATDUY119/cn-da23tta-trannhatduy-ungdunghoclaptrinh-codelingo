@@ -84,136 +84,20 @@ fun ShopScreen(
             val isBoosterActive = progress.doubleXpEndTimeMillis > now
             val boosterMinutes = if (isBoosterActive) ((progress.doubleXpEndTimeMillis - now) / 60000L + 1) else 0L
 
-            // ── HEADER CHÀO MỪNG & VÍ KIM CƯƠNG ──
+            PageIntro("Cửa hàng", "Dùng Gems để hồi tim và hỗ trợ việc học.")
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = CyberSurface,
-                border = BorderStroke(1.dp, CyberSurfaceLight)
+                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
+                color = CyberSurfaceLight
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "BƯU CỤC TIẾP TẾ & CỬA HÀNG GEMS",
-                            color = CyberYellow,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            fontFamily = JetBrainsMonoFont
-                        )
-                        // Ví hiển thị số dư Kim Cương hiện tại
-                        Surface(
-                            shape = RoundedCornerShape(50.dp),
-                            color = CyberPrimary.copy(alpha = 0.15f),
-                            border = BorderStroke(1.dp, CyberPrimary)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text("💎", fontSize = 12.sp)
-                                Text(
-                                    text = "${progress.gems} Gems",
-                                    color = CyberPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    fontFamily = JetBrainsMonoFont
-                                )
-                            }
-                        }
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("${progress.gems} Gems", style = MaterialTheme.typography.headlineSmall, color = CyberPrimary)
+                    Text("Tim: ${progress.hearts}/10 · Đóng băng streak: ${progress.streakFreezeCount}/2",
+                        style = MaterialTheme.typography.bodyMedium, color = CyberText)
+                    if (isBoosterActive) {
+                        Text("Nhân đôi XP còn $boosterMinutes phút", style = MaterialTheme.typography.bodyMedium, color = CyberYellow)
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    val isLowHearts = progress.hearts <= 1
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (isLowHearts) {
-                            Image(
-                                painter = painterResource(id = R.drawable.mascot_exhausted),
-                                contentDescription = "Mascot Exhausted",
-                                modifier = Modifier.size(64.dp),
-                                contentScale = ContentScale.Fit
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (isLowHearts) "CẢNH BÁO: LINGOBOT ĐANG KIỆT SỨC!" else "Trạm Tiếp Tế Sinh Lực & Nâng Cấp",
-                                color = if (isLowHearts) CyberAccent else CyberYellow,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                lineHeight = 16.sp
-                            )
-                            Text(
-                                text = if (isLowHearts) "Chỉ còn ${progress.hearts}/10 Tim! Hãy nạp nhanh mạng sống bên dưới để tiếp tục học tập mà không bị ngắt quãng! 💔"
-                                       else "Chào mừng bạn! Dùng Kim Cương (💎) để nạp mạng khẩn cấp, trang bị bảo hiểm streak hoặc gia tốc kinh nghiệm! 📡",
-                                color = CyberText,
-                                fontSize = 11.sp,
-                                lineHeight = 16.sp,
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Thanh hiển thị nhanh trạng thái túi đồ (Inventory Status)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Thẻ Streak Freeze đang có
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = CyberSecondary.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, CyberSecondary.copy(alpha = 0.4f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text("❄️", fontSize = 11.sp)
-                                Text(
-                                    text = "${progress.streakFreezeCount}/2 Đóng Băng",
-                                    color = CyberSecondary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    fontFamily = JetBrainsMonoFont
-                                )
-                            }
-                        }
-
-                        // Thẻ 2X XP Booster nếu đang bật
-                        if (isBoosterActive) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = CyberYellow.copy(alpha = 0.15f),
-                                border = BorderStroke(1.dp, CyberYellow)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text("⚡", fontSize = 11.sp)
-                                    Text(
-                                        text = "2X XP (${boosterMinutes}p)",
-                                        color = CyberYellow,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = JetBrainsMonoFont
-                                    )
-                                }
-                            }
-                        }
+                    if (progress.hearts <= 1) {
+                        Text("Bạn sắp hết tim. Hồi tim để tiếp tục bài học nhé.", style = MaterialTheme.typography.bodyMedium, color = CyberAccent)
                     }
                 }
             }
@@ -224,7 +108,7 @@ fun ShopScreen(
 
             // Sản phẩm 1: Mua 1 mạng sống (Hearts +1)
             ShopProductItem(
-                title = "Mua +1 Mạng Sống (Heart)",
+                title = "Hồi một tim",
                 description = "Nạp nhanh 1 mạng khẩn cấp giúp bạn tiếp tục hành trình trả lời câu hỏi.",
                 cost = "15 💎",
                 costMet = progress.gems >= 15,
@@ -235,7 +119,7 @@ fun ShopScreen(
 
             // Sản phẩm 2: Nạp đầy toàn bộ mạng sống (tối đa 10 Hearts)
             ShopProductItem(
-                title = "Nạp Đầy Bình Sinh Lực (10 Hearts)",
+                title = "Hồi đầy tim",
                 description = "Hồi phục toàn bộ bình mạng sống tối đa lập tức (Giới hạn tối đa 10 mạng).",
                 cost = "100 💎",
                 costMet = progress.gems >= 100,
@@ -246,7 +130,7 @@ fun ShopScreen(
 
             // Sản phẩm 3: Rương may mắn — kết quả ngẫu nhiên
             ShopProductItem(
-                title = "Rương Quà May Mắn",
+                title = "Rương may mắn",
                 description = "Chi 30 💎 để mở hộp rương ngẫu nhiên, cơ hội may mắn trúng lớn từ +15 đến +60 XP, nhận tới +50 💎, hoặc 1 - 3 mạng!",
                 cost = "30 💎",
                 costMet = progress.gems >= 30,
@@ -255,9 +139,9 @@ fun ShopScreen(
                 onPurchase = { viewModel.openLuckyChest() }
             )
 
-            // Sản phẩm 4: Đóng Băng Chuỗi Ngày (Streak Freeze)
+            // Sản phẩm 4: Đóng băng streak
             ShopProductItem(
-                title = "Đóng Băng Chuỗi Ngày (Streak Freeze)",
+                title = "Đóng băng streak",
                 description = "Tự động kích hoạt khi bạn lỡ quên học 1 ngày, giúp bảo toàn toàn bộ chuỗi Streak! (Tối đa dự trữ 2 lượt).",
                 cost = "50 💎",
                 costMet = progress.gems >= 50 && progress.streakFreezeCount < 2,
@@ -268,7 +152,7 @@ fun ShopScreen(
 
             // Sản phẩm 5: Kích hoạt 2X XP Booster 15 Phút
             ShopProductItem(
-                title = "Nhân Đôi Kinh Nghiệm (2X XP Booster)",
+                title = "Nhân đôi XP",
                 description = "Nhân đôi toàn bộ điểm XP kiếm được từ mọi bài học hoàn thành trong vòng 15 phút!",
                 cost = "45 💎",
                 costMet = progress.gems >= 45,
@@ -296,8 +180,8 @@ fun ShopScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .neonGlow(color = CyberSecondary.copy(alpha = 0.3f), radius = 12.dp, shape = RoundedCornerShape(16.dp))
-                        .glassmorphism(shape = RoundedCornerShape(16.dp), borderAlpha = 0.6f, backgroundAlpha = 0.6f)
+                        .neonGlow(color = CyberSecondary.copy(alpha = 0.3f), radius = 12.dp, shape = RoundedCornerShape(24.dp))
+                        .glassmorphism(shape = RoundedCornerShape(24.dp), borderAlpha = 0.6f, backgroundAlpha = 0.6f)
                 ) {
                     Row(
                         modifier = Modifier
@@ -317,13 +201,13 @@ fun ShopScreen(
                         Text(
                             text = shopMessage,
                             color = CyberText,
-                            fontSize = 12.sp,
+                            fontSize = 14.sp,
                             modifier = Modifier.weight(1f)
                         )
                         // Nút X để đóng thông báo thủ công (không cần đợi 3 giây)
                         IconButton(
                             onClick = { viewModel.clearShopMessage() },
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(imageVector = Icons.Default.Close, contentDescription = "Đóng", tint = CyberMuted)
                         }
@@ -355,69 +239,26 @@ fun ShopProductItem(
     onPurchase: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = CyberSurface,
-        border = BorderStroke(1.dp, iconTint.copy(alpha = 0.3f))
+        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
+        color = CyberSurface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // ── HỘP ICON SẢN PHẨM ──
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(iconTint.copy(alpha = 0.15f), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = iconTint,
-                    modifier = Modifier.size(24.dp)
-                )
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(48.dp).background(iconTint.copy(alpha = 0.1f), RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) { Icon(icon, contentDescription = null, tint = iconTint) }
+                Spacer(Modifier.width(12.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium, color = CyberText, modifier = Modifier.weight(1f))
             }
-            Spacer(modifier = Modifier.width(12.dp))
-
-            // ── PHẦN MÔ TẢ SẢN PHẨM ──
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    color = CyberText,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
+            Text(description, style = MaterialTheme.typography.bodyMedium, color = CyberMuted)
+            Button(
+                onClick = onPurchase, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (costMet) CyberPrimary else CyberSurfaceLight,
+                    contentColor = if (costMet) MaterialTheme.colorScheme.onPrimary else CyberMuted
                 )
-                Text(
-                    text = description,
-                    color = CyberMuted,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-
-            // ── NÚT MUA (hiển thị giá Gems) ──
-            KeycapButton(
-                onClick = onPurchase,
-                containerColor = if (costMet) CyberYellow else CyberSurfaceLight,
-                accentColor = if (costMet) CyberYellow else CyberSurfaceLight,
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                modifier = Modifier.width(84.dp)
-            ) {
-                Text(
-                    text = cost,
-                    color = if (costMet) CyberBlack else CyberMuted,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
+            ) { Text("Mua · $cost", style = MaterialTheme.typography.labelLarge) }
         }
     }
 }
