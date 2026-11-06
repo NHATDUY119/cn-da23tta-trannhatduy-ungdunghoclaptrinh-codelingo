@@ -35,9 +35,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LessonProgress::class,  // Bảng trạng thái bài học (đã hoàn thành, điểm...)
         MistakeEntity::class,   // Bảng sổ lỗi (câu hỏi trả lời sai)
         ActiveAccount::class, PendingAction::class, ConfirmedUser::class,
-        AiNoteEntity::class     // Bảng bí kíp cẩm nang do Gia sư AI giải thích
+        AiNoteEntity::class,    // Bảng bí kíp cẩm nang do Gia sư AI giải thích
+        GameCatalogEntity::class, // Bảng ngân hàng câu hỏi game OTA
+        GameSessionEntity::class  // Bảng lịch sử ván chơi game
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -48,8 +50,40 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun lessonProgressDao(): LessonProgressDao // DAO cho bảng lesson_progress
     abstract fun mistakeDao(): MistakeDao               // DAO cho bảng mistakes
     abstract fun aiNoteDao(): AiNoteDao                 // DAO cho bảng ai_notes
+    abstract fun gameDao(): GameDao                     // DAO cho minigame OTA & sessions
 
     companion object {
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `game_catalogs` (" +
+                    "`gameType` TEXT NOT NULL, " +
+                    "`language` TEXT NOT NULL, " +
+                    "`revision` INTEGER NOT NULL, " +
+                    "`payloadJson` TEXT NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`gameType`, `language`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `game_sessions` (" +
+                    "`id` TEXT NOT NULL, " +
+                    "`userId` TEXT NOT NULL, " +
+                    "`gameType` TEXT NOT NULL, " +
+                    "`language` TEXT NOT NULL, " +
+                    "`score` INTEGER NOT NULL, " +
+                    "`correctCount` INTEGER NOT NULL, " +
+                    "`wrongCount` INTEGER NOT NULL, " +
+                    "`bestStreak` INTEGER NOT NULL, " +
+                    "`endReason` TEXT NOT NULL, " +
+                    "`tierRank` INTEGER NOT NULL, " +
+                    "`commandsJson` TEXT NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`id`))"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_game_sessions_userId_createdAt` ON `game_sessions` (`userId`, `createdAt`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_game_sessions_gameType_language_score` ON `game_sessions` (`gameType`, `language`, `score`)")
+            }
+        }
         val MIGRATION_6_7=object:Migration(6,7) {
             override fun migrate(db:SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE confirmed_users(userId TEXT NOT NULL PRIMARY KEY,stateRevision INTEGER NOT NULL,payload TEXT NOT NULL)")
@@ -126,7 +160,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "codelingo_database"
                 )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, AccountMigration(legacyOwner),MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, AccountMigration(legacyOwner), MIGRATION_6_7, MIGRATION_7_8)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         db.execSQL("INSERT INTO active_account VALUES(1,?)", arrayOf(legacyOwner))

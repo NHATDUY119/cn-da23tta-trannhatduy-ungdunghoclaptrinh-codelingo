@@ -118,7 +118,8 @@ data class ProgressSummaryResponse(
     val user: UserDto? = null,
     val completedLessons: List<CompletedLessonSummaryDto> = emptyList(),
     val quests: QuestActivityDto? = null,
-    val defeatedBosses: List<String> = emptyList(),
+    val rushClaims: List<String> = emptyList(),
+    val bugHuntClaims: List<String> = emptyList(),
     val error: String? = null
 )
 
@@ -196,3 +197,48 @@ data class MistakeDto(
     fun toEntity(userId: String) = com.example.data.MistakeEntity(questionId,chapterId,lessonId,lessonTitle,prompt,codeSnippet,
         (if(questionType=="FILL_BLANK" && options.isEmpty()) listOf(correctAnswer?.toString().orEmpty()) else options).joinToString("||"),if(questionType=="FILL_BLANK")-1 else (correctAnswer as? Number)?.toInt() ?: 0,explanation,userId)
 }
+
+// ── 6. MINIGAME DTOS (OUTPUT RUSH & BUG HUNT) ──
+
+@JsonClass(generateAdapter = true)
+data class GameSessionDto(
+    val id: String = "",
+    val gameType: String = "",
+    val language: String = "",
+    val score: Int = 0,
+    val correctCount: Int = 0,
+    val wrongCount: Int = 0,
+    val bestStreak: Int = 0,
+    val endReason: String = "completed",
+    val tierRank: Int = 0,
+    val createdAt: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class GameSessionsResponse(
+    val success: Boolean,
+    val total: Int = 0,
+    val sessions: List<GameSessionDto> = emptyList(),
+    val error: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class GameLeaderboardEntryDto(
+    val userId: String = "",
+    val displayName: String = "",
+    val avatarUrl: String? = null,
+    val highScore: Int = 0,
+    val maxCorrect: Int = 0,
+    val maxStreak: Int = 0,
+    val rank: Int = 0
+)
+
+@JsonClass(generateAdapter = true)
+data class GameLeaderboardResponse(
+    val success: Boolean,
+    val gameType: String = "",
+    val language: String = "",
+    val totalUsers: Int = 0,
+    val leaderboard: List<GameLeaderboardEntryDto> = emptyList(),
+    val error: String? = null
+)

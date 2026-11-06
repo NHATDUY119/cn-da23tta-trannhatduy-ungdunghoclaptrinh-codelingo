@@ -206,25 +206,36 @@ fun HomeScreen(
                         color = CyberSecondary
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    LearningToolBentoCard(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        LearningToolBentoCard(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            title = "Output Rush",
+                            description = "Đoán output code, nối combo.",
+                            icon = Icons.Default.SportsEsports,
+                            isPrimaryNavy = true,
+                            onClick = { viewModel.navigateTo(AppScreen.OUTPUT_RUSH) }
+                        )
+                        LearningToolBentoCard(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            title = "Bug Hunt",
+                            description = "Chạm dòng code lỗi, bắt bug.",
+                            icon = Icons.Default.BugReport,
+                            isPrimaryNavy = false,
+                            onClick = { viewModel.navigateTo(AppScreen.BUG_HUNT) }
+                        )
+                    }
+                    LearningToolWideCard(
                         title = "Terminal",
-                        description = "Viết và chạy thử mã Python hoặc C.",
+                        description = "Trình chạy mã trực tuyến Python và C.",
                         icon = Icons.Default.Terminal,
-                        isPrimaryNavy = true,
                         onClick = { viewModel.navigateTo(AppScreen.PLAYGROUND) }
-                    )
-                    LearningToolBentoCard(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        title = "Boss battle",
-                        description = "Thử sức với các trùm lỗi code và nhận Gems.",
-                        icon = Icons.Default.SportsEsports,
-                        isPrimaryNavy = false,
-                        onClick = { viewModel.navigateTo(AppScreen.BOSS_BATTLE) }
                     )
                 }
             }
@@ -318,6 +329,58 @@ private fun LearningToolBentoCard(
                     color = descColor
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun LearningToolWideCard(
+    title: String,
+    description: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = IceBlueContainer
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                SoftIconBox(
+                    icon = icon,
+                    iconTint = CyberPrimary,
+                    containerColor = Color.White,
+                    size = 40.dp,
+                    cornerRadius = 12.dp
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = CyberText
+                    )
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CyberMuted,
+                        maxLines = 1
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            CircleArrowBadge(
+                containerColor = NavyHeroBg,
+                contentColor = NavyHeroText,
+                size = 30.dp
+            )
         }
     }
 }

@@ -14,6 +14,7 @@ const progressRoutes = require('./routes/progressRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const compilerRoutes = require('./routes/compilerRoutes');
+const gameRoutes = require('./routes/gameRoutes');
 
 // ============================================================================
 // FILE: server.js
@@ -75,6 +76,7 @@ app.use('/api/auth', rateLimit('auth', 20), authRoutes);
 app.use('/api', curriculumRoutes); // Phục vụ /api/courses và /api/curriculum/...
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/progress', progressRoutes);
+app.use('/api/games', gameRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/ai', rateLimit('ai', 15), aiRoutes);
 app.use('/api/compile', rateLimit('compile', 20), compilerRoutes);

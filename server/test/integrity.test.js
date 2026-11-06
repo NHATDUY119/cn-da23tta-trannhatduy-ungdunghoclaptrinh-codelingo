@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const { executeCode } = require('../services/compilerService');
 const { validateCurriculum, publishCurriculum } = require('../services/curriculumService');
-const { applyEvent, grade, lessonReward, dayOf, recover, validateBoss } = require('../services/progressService');
+const { applyEvent, grade, lessonReward, dayOf, recover, validateRush, validateBugHunt } = require('../services/progressService');
 
 const curriculum = [{id:'py_ch1',title:'Chương 1',lessons:[{id:'py_l1',title:'Bài 1',questions:[{id:'q1',questionText:'Chọn đáp án',options:['A','B'],correctAnswerIdx:0}]}]}];
 test('Chấm đầy đủ, giữ hoa/thường và khoảng trắng literal',()=>{
@@ -97,10 +97,59 @@ test('Mua sản phẩm sai không cập nhật số dư',async()=>{
   const client=eventClient();await assert.rejects(applyEvent(client,'u1',{...event,payload:{productId:'unknown'}},now));
   assert.equal(client.calls.some(q=>q.sql.startsWith('UPDATE users')),false);
 });
-test('Boss chỉ nhận lượt có lệnh đủ để thắng',()=>{
-  assert.throws(()=>validateBoss({bossId:'boss_syntax_goblin',language:'python',commands:[]}));
-  const commands=[1,2,3].map((_,i)=>({type:'answer',id:'sg_py_'+(i+1),index:i===0?0:1}));
-  assert.equal(validateBoss({bossId:'boss_syntax_goblin',language:'python',commands}).rewardXp,35);
+test('Output Rush chấm lại đáp án và chọn đúng mốc thưởng',()=>{
+  const answers=(language,count,wrongAt=[])=>require('../data/output_rush_catalog.json').questions.filter(q=>q.language===language).slice(0,count)
+    .map((q,i)=>({id:q.id,answer:wrongAt.includes(i)?q.answer+' (sai)':q.answer}));
+  assert.throws(()=>validateRush({language:'python',commands:[]}));
+  assert.equal(validateRush({language:'python',commands:answers('python',3)}).tier,null);
+  assert.equal(validateRush({language:'python',commands:answers('python',4)}).tier.rank,1);
+  assert.equal(validateRush({language:'c',commands:answers('c',12)}).tier.rank,3);
+  const mixed=validateRush({language:'python',commands:answers('python',10,[2,5])});
+  assert.deepEqual([mixed.correct,mixed.wrong,mixed.tier.rank],[8,2,2]);
+});
+test('Output Rush từ chối câu lặp, câu lạ và đáp án sau khi hết mạng',()=>{
+  const [a,b,c,d]=require('../data/output_rush_catalog.json').questions.filter(q=>q.language==='python');
+  const wrong=q=>({id:q.id,answer:'sai'});
+  assert.throws(()=>validateRush({language:'python',commands:[{id:a.id,answer:a.answer},{id:a.id,answer:a.answer}]}));
+  assert.throws(()=>validateRush({language:'python',commands:[{id:'khong_ton_tai',answer:'1'}]}));
+  assert.throws(()=>validateRush({language:'c',commands:[{id:a.id,answer:a.answer}]}));
+  assert.throws(()=>validateRush({language:'python',commands:[wrong(a),wrong(b),wrong(c),{id:d.id,answer:d.answer}]}));
+  assert.doesNotThrow(()=>validateRush({language:'python',commands:[wrong(a),wrong(b),wrong(c)]}));
+});
+test('Catalog Output Rush có id duy nhất, đủ câu cho cả hai ngôn ngữ và mốc thưởng tăng dần',()=>{
+  const catalog=require('../data/output_rush_catalog.json');
+  assert.equal(new Set(catalog.questions.map(q=>q.id)).size,catalog.questions.length);
+  for(const language of ['python','c'])assert.ok(catalog.questions.filter(q=>q.language===language).length>=24);
+  assert.deepEqual(catalog.tiers.map(t=>t.rank),[1,2,3]);
+  assert.ok(catalog.tiers.every((t,i,all)=>i===0||(t.minCorrect>all[i-1].minCorrect&&t.xp>all[i-1].xp)));
+});
+
+test('Bug Hunt chấm lại dòng code chọn và chọn đúng mốc thưởng',()=>{
+  const commands=(language,count,wrongAt=[])=>require('../data/bug_hunt_catalog.json').questions.filter(q=>q.language===language).slice(0,count)
+    .map((q,i)=>({id:q.id,selectedLine:wrongAt.includes(i)?(q.buggyLine===1?2:1):q.buggyLine}));
+  assert.throws(()=>validateBugHunt({language:'python',commands:[]}));
+  assert.equal(validateBugHunt({language:'python',commands:commands('python',3)}).tier,null);
+  assert.equal(validateBugHunt({language:'python',commands:commands('python',4)}).tier.rank,1);
+  assert.equal(validateBugHunt({language:'c',commands:commands('c',12)}).tier.rank,3);
+  const mixed=validateBugHunt({language:'python',commands:commands('python',10,[2,5])});
+  assert.deepEqual([mixed.correct,mixed.wrong,mixed.tier.rank],[8,2,2]);
+});
+test('Bug Hunt từ chối câu lặp, câu lạ, số dòng không hợp lệ và thao tác sau khi hết mạng',()=>{
+  const [a,b,c,d]=require('../data/bug_hunt_catalog.json').questions.filter(q=>q.language==='python');
+  const wrong=q=>({id:q.id,selectedLine:q.buggyLine===1?2:1});
+  assert.throws(()=>validateBugHunt({language:'python',commands:[{id:a.id,selectedLine:a.buggyLine},{id:a.id,selectedLine:a.buggyLine}]}));
+  assert.throws(()=>validateBugHunt({language:'python',commands:[{id:'khong_ton_tai',selectedLine:1}]}));
+  assert.throws(()=>validateBugHunt({language:'c',commands:[{id:a.id,selectedLine:a.buggyLine}]}));
+  assert.throws(()=>validateBugHunt({language:'python',commands:[{id:a.id,selectedLine:'1'}]}));
+  assert.throws(()=>validateBugHunt({language:'python',commands:[wrong(a),wrong(b),wrong(c),{id:d.id,selectedLine:d.buggyLine}]}));
+  assert.doesNotThrow(()=>validateBugHunt({language:'python',commands:[wrong(a),wrong(b),wrong(c)]}));
+});
+test('Catalog Bug Hunt có id duy nhất, đủ câu cho cả hai ngôn ngữ và mốc thưởng tăng dần',()=>{
+  const catalog=require('../data/bug_hunt_catalog.json');
+  assert.equal(new Set(catalog.questions.map(q=>q.id)).size,catalog.questions.length);
+  for(const language of ['python','c'])assert.ok(catalog.questions.filter(q=>q.language===language).length>=24);
+  assert.deepEqual(catalog.tiers.map(t=>t.rank),[1,2,3]);
+  assert.ok(catalog.tiers.every((t,i,all)=>i===0||(t.minCorrect>all[i-1].minCorrect&&t.xp>all[i-1].xp)));
 });
 
 function middlewareModule(query){

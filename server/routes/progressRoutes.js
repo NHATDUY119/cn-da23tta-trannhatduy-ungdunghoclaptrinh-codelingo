@@ -16,8 +16,9 @@ router.get('/summary',async(req,res,next)=>{
   recover(user,new Date());
   const completedLessons=(await client.query('SELECT lesson_id,is_completed,best_score,completed_at FROM user_lesson_progress WHERE user_id=$1',[req.user.id])).rows;
   const quests=(await client.query("SELECT * FROM quest_activity WHERE user_id=$1 AND day=(NOW() AT TIME ZONE 'Asia/Bangkok')::date",[req.user.id])).rows[0] || null;
-  const defeatedBosses=(await client.query("SELECT source FROM reward_sources WHERE user_id=$1 AND source LIKE 'boss:%'",[req.user.id])).rows.map(r=>r.source);
-  await client.query('COMMIT');res.json({success:true,user,completedLessons,quests,defeatedBosses});
+  const rushClaims=(await client.query("SELECT source FROM reward_sources WHERE user_id=$1 AND source LIKE 'rush:%:'||to_char(NOW() AT TIME ZONE 'Asia/Bangkok','YYYY-MM-DD')||':%'",[req.user.id])).rows.map(r=>r.source);
+  const bugHuntClaims=(await client.query("SELECT source FROM reward_sources WHERE user_id=$1 AND source LIKE 'bughunt:%:'||to_char(NOW() AT TIME ZONE 'Asia/Bangkok','YYYY-MM-DD')||':%'",[req.user.id])).rows.map(r=>r.source);
+  await client.query('COMMIT');res.json({success:true,user,completedLessons,quests,rushClaims,bugHuntClaims});
  }catch(e){if(client)await client.query('ROLLBACK');next(e);}finally{client?.release();}
 });
 router.get('/mistakes',async(req,res,next)=>{

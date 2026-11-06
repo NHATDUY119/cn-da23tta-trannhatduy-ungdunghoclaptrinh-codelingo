@@ -1,6 +1,7 @@
 const express = require('express');
 const { query } = require('../db');
 const { verifyToken, requireRole } = require('../middleware/authMiddleware');
+const { getGameCatalog, publishGameCatalog } = require('../services/gameService');
 
 const router = express.Router();
 
@@ -122,6 +123,38 @@ router.get('/analytics', async (req, res) => {
   } catch (err) {
     console.error('[Admin Error - Analytics]:', err);
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * 4. LẤY TOÀN BỘ NGÂN HÀNG CÂU HỎI MINIGAME ĐỂ BIÊN SOẠN (GET /api/admin/games/catalog)
+ */
+router.get('/games/catalog', async (req, res) => {
+  try {
+    const gameType = req.query.gameType || req.query.game || 'rush';
+    const language = req.query.language || req.query.lang || 'python';
+    const catalog = await getGameCatalog({ query }, gameType, language);
+    res.json({
+      success: true,
+      data: catalog
+    });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * 5. XUẤT BẢN NGÂN HÀNG CÂU HỎI MINIGAME OTA (POST /api/admin/games/publish)
+ */
+router.post('/games/publish', async (req, res) => {
+  try {
+    const { gameType, language } = req.body;
+    const result = await publishGameCatalog({ query }, gameType, language, req.body);
+    res.json(result);
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({ success: false, error: err.message });
   }
 });
 

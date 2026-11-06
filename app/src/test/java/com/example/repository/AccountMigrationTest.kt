@@ -42,7 +42,7 @@ class AccountMigrationTest {
             helper.writableDatabase
             helper.close()
             val db=Room.databaseBuilder(context,AppDatabase::class.java,name).allowMainThreadQueries()
-                .addMigrations(*migrations.toTypedArray(),AccountMigration("owner_A"),AppDatabase.MIGRATION_6_7).build()
+                .addMigrations(*migrations.toTypedArray(),AccountMigration("owner_A"),AppDatabase.MIGRATION_6_7,AppDatabase.MIGRATION_7_8).build()
             try {
                 val progress=db.userProgressDao().getUserProgressDirect()!!
                 assertEquals("owner_A",progress.userId)

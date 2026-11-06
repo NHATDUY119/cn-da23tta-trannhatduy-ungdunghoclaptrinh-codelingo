@@ -15,7 +15,8 @@ import com.example.ui.screens.*
 import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.AppScreen
 import com.example.viewmodel.AppViewModel
-import com.example.viewmodel.BossBattleViewModel
+import com.example.viewmodel.BugHuntViewModel
+import com.example.viewmodel.OutputRushViewModel
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import java.io.File
@@ -36,7 +37,8 @@ class FullAppAppearanceTest {
     @Test fun `tat ca man hinh render o ca hai giao dien`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val model = AppViewModel(app, enableBackgroundWork = false)
-        val battle = BossBattleViewModel(app)
+        val rush = OutputRushViewModel(app)
+        val bugHunt = BugHuntViewModel(app)
         model.loadDailyQuests()
         val screen = mutableStateOf(AppScreen.HOME)
         val dark = mutableStateOf(false)
@@ -49,7 +51,7 @@ class FullAppAppearanceTest {
             compose.setContent {
                 key(screen.value, dark.value) {
                 MyApplicationTheme(dark.value) {
-                    val bars = screen.value !in setOf(AppScreen.LESSON, AppScreen.LOGIN, AppScreen.PLAYGROUND, AppScreen.BOSS_BATTLE)
+                    val bars = screen.value !in setOf(AppScreen.LESSON, AppScreen.LOGIN, AppScreen.PLAYGROUND, AppScreen.OUTPUT_RUSH, AppScreen.BUG_HUNT)
                     Scaffold(
                         containerColor = MaterialTheme.colorScheme.background,
                         topBar = { if (bars) LingoHeader(120, 5, 3, "Python", {}, {}, gems = 120) },
@@ -66,7 +68,8 @@ class FullAppAppearanceTest {
                                 AppScreen.LEADERBOARD -> LeaderboardScreen(model, {})
                                 AppScreen.SETTINGS -> SettingsScreen(model)
                                 AppScreen.PLAYGROUND -> PlaygroundScreen(model, {})
-                                AppScreen.BOSS_BATTLE -> BossBattleScreen(model, {}, battle)
+                                AppScreen.OUTPUT_RUSH -> OutputRushScreen(model, {}, rush)
+                                AppScreen.BUG_HUNT -> BugHuntScreen(model, {}, bugHunt)
                             }
                         }
                     }
@@ -122,7 +125,7 @@ class FullAppAppearanceTest {
                 File(directory, "lesson-wrong-light.png").absolutePath
             )
         } finally {
-            ViewModelStore().apply { put("app", model); put("battle", battle); clear() }
+            ViewModelStore().apply { put("app", model); put("rush", rush); clear() }
         }
     }
 }

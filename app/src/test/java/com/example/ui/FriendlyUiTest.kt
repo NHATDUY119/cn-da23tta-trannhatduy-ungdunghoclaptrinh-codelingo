@@ -79,7 +79,7 @@ class FriendlyUiTest {
         }
         listOf(
             "Nhiệm vụ" to AppScreen.QUEST, "Terminal" to AppScreen.PLAYGROUND,
-            "Boss battle" to AppScreen.BOSS_BATTLE,
+            "Output Rush" to AppScreen.OUTPUT_RUSH, "Bug Hunt" to AppScreen.BUG_HUNT,
             "Cài đặt" to AppScreen.SETTINGS
         ).forEach { (label, screen) ->
             compose.onNodeWithContentDescription("Khác").performClick()

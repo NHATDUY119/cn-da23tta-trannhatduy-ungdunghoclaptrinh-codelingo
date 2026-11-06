@@ -1,0 +1,318 @@
+{
+  "maxLives": 3,
+  "maxAnswers": 30,
+  "roundSeconds": 75,
+  "tiers": [
+    {
+      "rank": 1,
+      "label": "Đồng",
+      "minCorrect": 4,
+      "xp": 10,
+      "gems": 5
+    },
+    {
+      "rank": 2,
+      "label": "Bạc",
+      "minCorrect": 8,
+      "xp": 20,
+      "gems": 10
+    },
+    {
+      "rank": 3,
+      "label": "Vàng",
+      "minCorrect": 12,
+      "xp": 35,
+      "gems": 20
+    }
+  ],
+  "questions": [
+    {
+      "id": "bh_py_01",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Thiếu dấu hai chấm ':'"
+    },
+    {
+      "id": "bh_py_02",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Thiếu dấu hai chấm ':'"
+    },
+    {
+      "id": "bh_py_03",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Dấu nháy đóng mở không khớp"
+    },
+    {
+      "id": "bh_py_04",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Thiếu dấu hai chấm ':'"
+    },
+    {
+      "id": "bh_py_05",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Tên biến bắt đầu bằng số"
+    },
+    {
+      "id": "bh_py_06",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Cộng chuỗi với số nguyên (TypeError)"
+    },
+    {
+      "id": "bh_py_07",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Thiếu dấu ngoặc đóng ')'"
+    },
+    {
+      "id": "bh_py_08",
+      "language": "python",
+      "buggyLine": 3,
+      "bugName": "Lỗi thụt lề (IndentationError)"
+    },
+    {
+      "id": "bh_py_09",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Truy cập ngoài phạm vi (IndexError)"
+    },
+    {
+      "id": "bh_py_10",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Khóa không tồn tại (KeyError)"
+    },
+    {
+      "id": "bh_py_11",
+      "language": "python",
+      "buggyLine": 3,
+      "bugName": "Chia cho số 0 (ZeroDivisionError)"
+    },
+    {
+      "id": "bh_py_12",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Chuỗi không phải số (ValueError)"
+    },
+    {
+      "id": "bh_py_13",
+      "language": "python",
+      "buggyLine": 3,
+      "bugName": "Thiếu đối số bắt buộc (TypeError)"
+    },
+    {
+      "id": "bh_py_14",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Gọi thuộc tính trên None (AttributeError)"
+    },
+    {
+      "id": "bh_py_15",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Phương thức không tồn tại (AttributeError)"
+    },
+    {
+      "id": "bh_py_16",
+      "language": "python",
+      "buggyLine": 4,
+      "bugName": "Tăng biến đếm sai hướng (Loop vô hạn)"
+    },
+    {
+      "id": "bh_py_17",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Thiếu điều kiện dừng (RecursionError)"
+    },
+    {
+      "id": "bh_py_18",
+      "language": "python",
+      "buggyLine": 3,
+      "bugName": "Sửa biến toàn cục (UnboundLocalError)"
+    },
+    {
+      "id": "bh_py_19",
+      "language": "python",
+      "buggyLine": 3,
+      "bugName": "Xóa phần tử khi đang lặp for"
+    },
+    {
+      "id": "bh_py_20",
+      "language": "python",
+      "buggyLine": 3,
+      "bugName": "Căn bậc hai số âm (ValueError)"
+    },
+    {
+      "id": "bh_py_21",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Gán phần tử Tuple (TypeError)"
+    },
+    {
+      "id": "bh_py_22",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Chuỗi JSON sai chuẩn (JSONDecodeError)"
+    },
+    {
+      "id": "bh_py_23",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Truy cập index trên Set (TypeError)"
+    },
+    {
+      "id": "bh_py_24",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "File không tồn tại (FileNotFoundError)"
+    },
+    {
+      "id": "bh_c_01",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Thiếu dấu chấm phẩy ';'"
+    },
+    {
+      "id": "bh_c_02",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Gán chuỗi vào biến int (Type clash)"
+    },
+    {
+      "id": "bh_c_03",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Tên biến bắt đầu bằng số"
+    },
+    {
+      "id": "bh_c_04",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Gán nhiều ký tự vào char"
+    },
+    {
+      "id": "bh_c_05",
+      "language": "c",
+      "buggyLine": 2,
+      "bugName": "Thiếu header thư viện stdio.h"
+    },
+    {
+      "id": "bh_c_06",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Thiếu dấu chấm phẩy ';'"
+    },
+    {
+      "id": "bh_c_07",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Hàm void trả về giá trị"
+    },
+    {
+      "id": "bh_c_08",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Chia cho số 0 (Division by zero)"
+    },
+    {
+      "id": "bh_c_09",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Thiếu toán tử địa chỉ '&'"
+    },
+    {
+      "id": "bh_c_10",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Ghi vào con trỏ NULL (Segfault)"
+    },
+    {
+      "id": "bh_c_11",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Truy cập mảng ngoài phạm vi"
+    },
+    {
+      "id": "bh_c_12",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Dùng nhầm '=' thay vì '=='"
+    },
+    {
+      "id": "bh_c_13",
+      "language": "c",
+      "buggyLine": 5,
+      "bugName": "Tràn bộ đệm (Buffer Overflow)"
+    },
+    {
+      "id": "bh_c_14",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Dấu ';' sau while gây loop vô hạn"
+    },
+    {
+      "id": "bh_c_15",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Gán lại giá trị biến const"
+    },
+    {
+      "id": "bh_c_16",
+      "language": "c",
+      "buggyLine": 5,
+      "bugName": "Lỗi giải phóng 2 lần (Double Free)"
+    },
+    {
+      "id": "bh_c_17",
+      "language": "c",
+      "buggyLine": 5,
+      "bugName": "Truy cập sau khi giải phóng (Use-After-Free)"
+    },
+    {
+      "id": "bh_c_18",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Trả về địa chỉ biến cục bộ (Dangling pointer)"
+    },
+    {
+      "id": "bh_c_19",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Ghi vào hằng chuỗi chỉ đọc"
+    },
+    {
+      "id": "bh_c_20",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "unsigned int luôn >= 0 (Loop vô tận)"
+    },
+    {
+      "id": "bh_c_21",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "So sánh chính xác số float (Loop vô tận)"
+    },
+    {
+      "id": "bh_c_22",
+      "language": "c",
+      "buggyLine": 5,
+      "bugName": "Dereference con trỏ ngoài biên mảng"
+    },
+    {
+      "id": "bh_c_23",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Đọc biến cục bộ chưa khởi tạo"
+    },
+    {
+      "id": "bh_c_24",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Đệ quy thiếu điều kiện dừng cơ sở"
+    }
+  ]
+}

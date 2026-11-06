@@ -120,7 +120,8 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
             "leaderboard" -> AppScreen.LEADERBOARD
             "settings" -> AppScreen.SETTINGS
             "playground" -> AppScreen.PLAYGROUND
-            "boss_battle" -> AppScreen.BOSS_BATTLE
+            "output_rush" -> AppScreen.OUTPUT_RUSH
+            "bughunt" -> AppScreen.BUG_HUNT
             else -> null
         }
         if (targetScreen != null) {
@@ -140,7 +141,8 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
             AppScreen.LEADERBOARD -> "leaderboard"
             AppScreen.SETTINGS -> "settings"
             AppScreen.PLAYGROUND -> "playground"
-            AppScreen.BOSS_BATTLE -> "boss_battle"
+            AppScreen.OUTPUT_RUSH -> "output_rush"
+            AppScreen.BUG_HUNT -> "bughunt"
         }
         if (navController.currentDestination?.route != targetRoute) {
             navController.navigate(targetRoute) {
@@ -156,7 +158,8 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
     val showBars = currentRoute != "lesson" && 
                    currentRoute != "login" && 
                    currentRoute != "playground" && 
-                   currentRoute != "boss_battle"
+                   currentRoute != "output_rush" &&
+                   currentRoute != "bughunt"
 
     Scaffold(
         modifier = Modifier
@@ -230,10 +233,16 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                         onBack = { viewModel.navigateTo(viewModel.playgroundPreviousScreen) }
                     )
                 }
-                composable("boss_battle") {
-                    BossBattleScreen(
+                composable("output_rush") {
+                    OutputRushScreen(
                         appViewModel = viewModel,
-                        onBackToHome = { viewModel.navigateTo(AppScreen.HOME) }
+                        onBack = { viewModel.navigateTo(AppScreen.HOME) }
+                    )
+                }
+                composable("bughunt") {
+                    BugHuntScreen(
+                        appViewModel = viewModel,
+                        onBack = { viewModel.navigateTo(AppScreen.HOME) }
                     )
                 }
             }
@@ -282,7 +291,7 @@ fun BottomNavigationBar(
     hasMistakes: Boolean
 ) {
     var showMore by remember { mutableStateOf(false) }
-    val moreScreens = setOf(AppScreen.PLAYGROUND, AppScreen.QUEST, AppScreen.SETTINGS, AppScreen.BOSS_BATTLE)
+    val moreScreens = setOf(AppScreen.PLAYGROUND, AppScreen.QUEST, AppScreen.SETTINGS, AppScreen.OUTPUT_RUSH, AppScreen.BUG_HUNT)
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Surface(
             shape = RoundedCornerShape(32.dp),
@@ -320,7 +329,8 @@ fun BottomNavigationBar(
                 listOf(
                     MoreDestination(AppScreen.QUEST, "Nhiệm vụ", "Xem tiến độ và nhận thưởng", Icons.Default.EmojiEvents),
                     MoreDestination(AppScreen.PLAYGROUND, "Terminal", "Viết và chạy Python hoặc C", Icons.Default.Terminal),
-                    MoreDestination(AppScreen.BOSS_BATTLE, "Boss battle", "Thử sức với thử thách code", Icons.Default.SportsEsports),
+                    MoreDestination(AppScreen.OUTPUT_RUSH, "Output Rush", "Đoán output code, nối combo", Icons.Default.SportsEsports),
+                    MoreDestination(AppScreen.BUG_HUNT, "Bug Hunt", "Chạm dòng code lỗi, bắt bug", Icons.Default.BugReport),
                     MoreDestination(AppScreen.SETTINGS, "Cài đặt", "Tài khoản, giao diện và âm thanh", Icons.Default.Settings)
                 ).forEach { (screen, label, description, icon) ->
                     val selected = currentScreen == screen

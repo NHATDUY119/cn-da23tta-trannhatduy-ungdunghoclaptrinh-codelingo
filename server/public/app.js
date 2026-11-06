@@ -1,4 +1,4 @@
-﻿// REST API hiện có; bản nháp chỉ được xuất bản khi người dùng lưu.
+// REST API hiện có; bản nháp chỉ được xuất bản khi người dùng lưu.
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const formatNumber = value => Number(value || 0).toLocaleString('vi-VN');
@@ -344,16 +344,18 @@ function switchMainView(view) {
   const definitions = {
     curriculum:['viewCurriculum','btnNavCurriculum','Giáo trình','NỘI DUNG HỌC TẬP','Chọn bài học để biên soạn câu hỏi.'],
     analytics:['viewAnalytics','btnNavAnalytics','Học viên','THEO DÕI HỌC TẬP','Xem tiến trình và quản lý trạng thái tài khoản.'],
-    ai:['viewAiStudio','btnNavAi','Soạn câu hỏi AI','BIÊN SOẠN NỘI DUNG','Tạo bản nháp, kiểm tra và thêm vào giáo trình.']
+    ai:['viewAiStudio','btnNavAi','Soạn câu hỏi AI','BIÊN SOẠN NỘI DUNG','Tạo bản nháp, kiểm tra và thêm vào giáo trình.'],
+    games:['viewGames','btnNavGames','Minigame OTA','NGÂN HÀNG CÂU HỎI TRÒ CHƠI','Quản lý đề Output Rush & Bug Hunt, xuất bản OTA cho học viên.']
   };
   for (const [name,d] of Object.entries(definitions)) {
     $(d[0]).hidden = name !== view; $(d[1]).classList.toggle('active',name === view);
     if (name === view) $(d[1]).setAttribute('aria-current','page'); else $(d[1]).removeAttribute('aria-current');
   }
   const d = definitions[view]; $('pageTitle').textContent = d[2]; $('pageEyebrow').textContent = d[3]; $('pageDescription').textContent = d[4];
-  $('publishActions').hidden = view === 'analytics';
+  $('publishActions').hidden = view === 'analytics' || view === 'games';
   if (view === 'analytics' && adminToken) refreshStudents();
   if (view === 'ai') { $('aiLangSelect').value = currentLanguage === 'c' ? 'C' : 'Python'; populateAiTargetLessons(selectedLessonId); }
+  if (view === 'games' && adminToken) loadGameCatalog();
 }
 function initials(name) { return String(name || 'HV').trim().split(/\s+/).slice(-2).map(part=>part[0]).join('').toLocaleUpperCase('vi'); }
 async function refreshStudents() { await Promise.allSettled([fetchAnalytics(),fetchStudentsList()]); }
@@ -443,4 +445,354 @@ function insertAiQuestionToLesson() {
 function showToast(message,type = '') {
   const toast = document.createElement('div'); toast.className = 'toast ' + type; toast.textContent = message;
   $('toastContainer').appendChild(toast); setTimeout(()=>toast.remove(),type === 'error' ? 8500 : 4500);
+}
+
+// ── QUẢN LÝ MINIGAMES OTA TRÊN WEB ADMIN CMS ──
+let currentGameType = 'rush';
+let currentGameLang = 'python';
+let currentGameCatalog = null;
+let editingGameQuestionIndex = -1;
+let hasGameUnsavedChanges = false;
+
+function switchGameType(type) {
+  if (currentGameType === type) return;
+  currentGameType = type;
+  $('tabGameRush').classList.toggle('active', type === 'rush');
+  $('tabGameBugHunt').classList.toggle('active', type === 'bughunt');
+  loadGameCatalog();
+}
+
+function switchGameLang(lang) {
+  if (currentGameLang === lang) return;
+  currentGameLang = lang;
+  $('tabGameLangPython').classList.toggle('active', lang === 'python');
+  $('tabGameLangC').classList.toggle('active', lang === 'c');
+  loadGameCatalog();
+}
+
+function markGameUnsaved() {
+  hasGameUnsavedChanges = true;
+  $('btnPublishGameOta').textContent = 'Xuất bản OTA (Chưa lưu)';
+  $('btnPublishGameOta').classList.add('pulse');
+}
+
+function resetGameUnsaved() {
+  hasGameUnsavedChanges = false;
+  $('btnPublishGameOta').textContent = 'Xuất bản OTA';
+  $('btnPublishGameOta').classList.remove('pulse');
+}
+
+async function loadGameCatalog() {
+  $('gameQuestionsSubheading').textContent = 'Đang tải câu hỏi từ máy chủ…';
+  $('gameQuestionsContainer').innerHTML = '<div class="table-message">Đang nạp ngân hàng câu hỏi…</div>';
+  try {
+    const res = await apiRequest(`/api/admin/games/catalog?gameType=${currentGameType}&language=${currentGameLang}`);
+    currentGameCatalog = res.data;
+    resetGameUnsaved();
+
+    $('gameRevisionBadge').textContent = `v${currentGameCatalog.revision || 1}`;
+    $('gameLastUpdated').textContent = currentGameCatalog.updatedAt
+      ? `Cập nhật: ${new Date(currentGameCatalog.updatedAt).toLocaleString('vi-VN')}`
+      : 'Bản tĩnh mặc định';
+
+    $('cfgRoundSeconds').value = currentGameCatalog.roundSeconds || 75;
+    $('cfgMaxLives').value = currentGameCatalog.maxLives || 3;
+    $('cfgMaxAnswers').value = currentGameCatalog.maxAnswers || 30;
+
+    const tiers = currentGameCatalog.tiers || [];
+    if (tiers[0]) $('tierBronzeCount').textContent = tiers[0].minCorrect;
+    if (tiers[1]) $('tierSilverCount').textContent = tiers[1].minCorrect;
+    if (tiers[2]) $('tierGoldCount').textContent = tiers[2].minCorrect;
+
+    renderGameQuestions();
+  } catch (err) {
+    showToast(`Lỗi tải catalog minigame: ${err.message}`, 'error');
+    $('gameQuestionsSubheading').textContent = 'Không thể tải câu hỏi';
+    $('gameQuestionsContainer').innerHTML = `<div class="table-message">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function renderGameQuestions() {
+  if (!currentGameCatalog || !Array.isArray(currentGameCatalog.questions)) return;
+  const query = ($('gameQuestionSearch').value || '').trim().toLowerCase();
+  const isRush = currentGameType === 'rush';
+
+  const filtered = currentGameCatalog.questions.filter(q => {
+    if (!query) return true;
+    const matchId = String(q.id || '').toLowerCase().includes(query);
+    const matchCode = String(q.code || '').toLowerCase().includes(query);
+    const matchAnswer = isRush
+      ? String(q.answer || '').toLowerCase().includes(query)
+      : String(q.bugName || '').toLowerCase().includes(query);
+    return matchId || matchCode || matchAnswer;
+  });
+
+  $('gameQuestionsHeading').textContent = `${isRush ? 'Output Rush' : 'Bug Hunt'} · ${currentGameLang.toUpperCase()}`;
+  $('gameQuestionsSubheading').textContent = `Tổng cộng: ${currentGameCatalog.questions.length} câu (${filtered.length} câu hiển thị)`;
+
+  const container = $('gameQuestionsContainer');
+  container.replaceChildren();
+
+  if (!filtered.length) {
+    container.innerHTML = '<div class="table-message" style="grid-column: 1/-1;">Không tìm thấy câu hỏi phù hợp.</div>';
+    return;
+  }
+
+  filtered.forEach((q) => {
+    const originalIndex = currentGameCatalog.questions.indexOf(q);
+    const card = document.createElement('article');
+    card.className = 'game-q-card';
+
+    const lvlClass = q.level === 3 ? 'lvl-3' : q.level === 2 ? 'lvl-2' : 'lvl-1';
+    const lvlText = q.level === 3 ? 'Khó' : q.level === 2 ? 'Vừa' : 'Dễ';
+
+    let detailsHtml = '';
+    if (isRush) {
+      const wrongItems = (q.wrongAnswers || []).map(w => `<span class="game-q-wrong-item">${escapeHtml(w)}</span>`).join('');
+      detailsHtml = `
+        <div class="game-q-details">
+          <div class="game-q-meta-row"><span class="game-q-meta-label">Output đúng:</span><span class="game-q-correct">${escapeHtml(q.answer)}</span></div>
+          <div class="game-q-meta-row"><span class="game-q-meta-label">Lựa chọn sai:</span><div class="game-q-wrong-list">${wrongItems}</div></div>
+          ${q.explanation ? `<div class="game-q-meta-row"><span class="game-q-meta-label">Giải thích:</span><span class="muted">${escapeHtml(q.explanation)}</span></div>` : ''}
+        </div>
+      `;
+    } else {
+      detailsHtml = `
+        <div class="game-q-details">
+          <div class="game-q-meta-row"><span class="game-q-meta-label">Chủ đề:</span><strong>${escapeHtml(q.title || 'Tìm lỗi')}</strong></div>
+          <div class="game-q-meta-row"><span class="game-q-meta-label">Dòng gây lỗi:</span><span class="game-q-bugline">Dòng ${q.buggyLine}</span></div>
+          <div class="game-q-meta-row"><span class="game-q-meta-label">Tên lỗi:</span><span class="game-q-correct">${escapeHtml(q.bugName || '')}</span></div>
+          ${q.explanation ? `<div class="game-q-meta-row"><span class="game-q-meta-label">Giải thích:</span><span class="muted">${escapeHtml(q.explanation)}</span></div>` : ''}
+        </div>
+      `;
+    }
+
+    card.innerHTML = `
+      <div class="game-q-header">
+        <span class="game-q-id">${escapeHtml(q.id)}</span>
+        <span class="game-q-level ${lvlClass}">${lvlText} (Cấp ${q.level || 1})</span>
+      </div>
+      <pre class="game-q-code"><code>${escapeHtml(q.code)}</code></pre>
+      ${detailsHtml}
+      <div class="game-q-footer">
+        <button class="btn" onclick="openEditGameQuestionModal(${originalIndex})">Sửa</button>
+        <button class="btn" style="color: var(--rose);" onclick="deleteGameQuestion(${originalIndex})">Xóa</button>
+      </div>
+    `;
+
+    container.appendChild(card);
+  });
+}
+
+function openAddGameQuestionModal() {
+  editingGameQuestionIndex = -1;
+  const isRush = currentGameType === 'rush';
+  $('gameModalTitle').textContent = `Thêm câu hỏi ${isRush ? 'Output Rush' : 'Bug Hunt'}`;
+  $('gameModalDescription').textContent = `Soạn câu hỏi mới cho ngôn ngữ ${currentGameLang.toUpperCase()}.`;
+  $('gameModalError').hidden = true;
+
+  const defaultId = (isRush ? (currentGameLang === 'c' ? 'c_' : 'py_') : (currentGameLang === 'c' ? 'bh_c_' : 'bh_py_')) + Date.now().toString().slice(-4);
+
+  renderGameModalFields({
+    id: defaultId,
+    level: 1,
+    code: '',
+    answer: '',
+    wrongAnswers: ['', '', ''],
+    title: '',
+    buggyLine: 1,
+    bugName: '',
+    explanation: ''
+  });
+
+  $('gameQuestionModal').showModal();
+}
+
+function openEditGameQuestionModal(index) {
+  if (!currentGameCatalog?.questions[index]) return;
+  editingGameQuestionIndex = index;
+  const q = currentGameCatalog.questions[index];
+  const isRush = currentGameType === 'rush';
+
+  $('gameModalTitle').textContent = `Chỉnh sửa câu ${q.id}`;
+  $('gameModalDescription').textContent = `Cập nhật nội dung mã nguồn và đáp án.`;
+  $('gameModalError').hidden = true;
+
+  renderGameModalFields(q);
+  $('gameQuestionModal').showModal();
+}
+
+function renderGameModalFields(data) {
+  const isRush = currentGameType === 'rush';
+  const container = $('gameModalFields');
+
+  let specificFields = '';
+  if (isRush) {
+    const wrong = data.wrongAnswers || ['', '', ''];
+    specificFields = `
+      <label for="gqAnswer">Đáp án đúng (Output in ra màn hình)</label>
+      <input id="gqAnswer" value="${escapeHtml(data.answer || '')}" required placeholder="Ví dụ: 14">
+      <label>3 Lựa chọn gây nhiễu (Đáp án sai)</label>
+      <div class="form-row">
+        <input id="gqWrong1" value="${escapeHtml(wrong[0] || '')}" required placeholder="Sai 1">
+        <input id="gqWrong2" value="${escapeHtml(wrong[1] || '')}" required placeholder="Sai 2">
+        <input id="gqWrong3" value="${escapeHtml(wrong[2] || '')}" required placeholder="Sai 3">
+      </div>
+    `;
+  } else {
+    specificFields = `
+      <div class="form-row">
+        <div>
+          <label for="gqTitle">Chủ đề câu hỏi</label>
+          <input id="gqTitle" value="${escapeHtml(data.title || '')}" required placeholder="Ví dụ: Khai báo biến, Dấu hai chấm">
+        </div>
+        <div>
+          <label for="gqBuggyLine">Dòng bị lỗi (Bắt đầu từ 1)</label>
+          <input id="gqBuggyLine" type="number" min="1" max="100" value="${data.buggyLine || 1}" required>
+        </div>
+      </div>
+      <label for="gqBugName">Tên lỗi ngắn gọn</label>
+      <input id="gqBugName" value="${escapeHtml(data.bugName || '')}" required placeholder="Ví dụ: Thiếu dấu chấm phẩy ';'">
+    `;
+  }
+
+  container.innerHTML = `
+    <div class="form-row">
+      <div>
+        <label for="gqId">Mã câu hỏi (ID duy nhất)</label>
+        <input id="gqId" value="${escapeHtml(data.id || '')}" required ${editingGameQuestionIndex !== -1 ? 'readonly' : ''}>
+      </div>
+      <div>
+        <label for="gqLevel">Độ khó</label>
+        <select id="gqLevel">
+          <option value="1" ${data.level === 1 ? 'selected' : ''}>Cấp 1 - Dễ</option>
+          <option value="2" ${data.level === 2 ? 'selected' : ''}>Cấp 2 - Vừa</option>
+          <option value="3" ${data.level === 3 ? 'selected' : ''}>Cấp 3 - Khó</option>
+        </select>
+      </div>
+    </div>
+    <label for="gqCode">Đoạn mã nguồn (Code snippet)</label>
+    <textarea id="gqCode" rows="6" style="font-family: monospace; white-space: pre; line-height: 1.4;" required placeholder="Nhập code...">${escapeHtml(data.code || '')}</textarea>
+    ${specificFields}
+    <label for="gqExplanation">Giải thích chi tiết (Hiển thị sau khi người học làm xong)</label>
+    <input id="gqExplanation" value="${escapeHtml(data.explanation || '')}" placeholder="Giải thích lý do đúng/sai...">
+  `;
+}
+
+function saveGameQuestion(event) {
+  event?.preventDefault();
+  const isRush = currentGameType === 'rush';
+  const id = $('gqId').value.trim();
+  const level = parseInt($('gqLevel').value, 10);
+  const code = $('gqCode').value;
+  const explanation = $('gqExplanation').value.trim();
+
+  if (!id || !code.trim()) {
+    $('gameModalError').textContent = 'Vui lòng điền mã câu hỏi và mã nguồn.';
+    $('gameModalError').hidden = false;
+    return;
+  }
+
+  let newQ = { id, language: currentGameLang, level, code, explanation };
+
+  if (isRush) {
+    const answer = $('gqAnswer').value.trim();
+    const wrong1 = $('gqWrong1').value.trim();
+    const wrong2 = $('gqWrong2').value.trim();
+    const wrong3 = $('gqWrong3').value.trim();
+    if (!answer || !wrong1 || !wrong2 || !wrong3) {
+      $('gameModalError').textContent = 'Vui lòng nhập đầy đủ đáp án đúng và 3 lựa chọn sai.';
+      $('gameModalError').hidden = false;
+      return;
+    }
+    newQ.answer = answer;
+    newQ.wrongAnswers = [wrong1, wrong2, wrong3];
+  } else {
+    const title = $('gqTitle').value.trim();
+    const buggyLine = parseInt($('gqBuggyLine').value, 10);
+    const bugName = $('gqBugName').value.trim();
+    const lineCount = code.split('\n').length;
+    if (buggyLine < 1 || buggyLine > lineCount) {
+      $('gameModalError').textContent = `Dòng lỗi phải nằm trong khoảng từ 1 đến ${lineCount} (tổng số dòng của code).`;
+      $('gameModalError').hidden = false;
+      return;
+    }
+    if (!title || !bugName) {
+      $('gameModalError').textContent = 'Vui lòng nhập đầy đủ chủ đề và tên lỗi.';
+      $('gameModalError').hidden = false;
+      return;
+    }
+    newQ.title = title;
+    newQ.buggyLine = buggyLine;
+    newQ.bugName = bugName;
+  }
+
+  if (editingGameQuestionIndex === -1) {
+    if (currentGameCatalog.questions.some(q => q.id === id)) {
+      $('gameModalError').textContent = `Mã câu hỏi "${id}" đã tồn tại. Vui lòng chọn mã khác.`;
+      $('gameModalError').hidden = false;
+      return;
+    }
+    currentGameCatalog.questions.push(newQ);
+    showToast(`Đã thêm câu ${id}`);
+  } else {
+    currentGameCatalog.questions[editingGameQuestionIndex] = newQ;
+    showToast(`Đã cập nhật câu ${id}`);
+  }
+
+  $('gameQuestionModal').close();
+  markGameUnsaved();
+  renderGameQuestions();
+}
+
+async function deleteGameQuestion(index) {
+  const q = currentGameCatalog?.questions[index];
+  if (!q) return;
+  if (!await askConfirmation(`Xóa câu hỏi ${q.id}?`, 'Câu hỏi này sẽ bị gỡ khỏi danh sách ván chơi.', 'Xóa câu')) return;
+  currentGameCatalog.questions.splice(index, 1);
+  markGameUnsaved();
+  renderGameQuestions();
+  showToast(`Đã xóa câu ${q.id}`);
+}
+
+async function publishGameOta() {
+  if (!currentGameCatalog || !Array.isArray(currentGameCatalog.questions)) return;
+  const button = $('btnPublishGameOta');
+  button.disabled = true;
+  button.textContent = 'Đang xuất bản OTA…';
+
+  try {
+    const roundSeconds = parseInt($('cfgRoundSeconds').value, 10) || 75;
+    const maxLives = parseInt($('cfgMaxLives').value, 10) || 3;
+    const maxAnswers = parseInt($('cfgMaxAnswers').value, 10) || 30;
+
+    const payload = {
+      gameType: currentGameType,
+      language: currentGameLang,
+      roundSeconds,
+      maxLives,
+      maxAnswers,
+      tiers: currentGameCatalog.tiers || [],
+      questions: currentGameCatalog.questions
+    };
+
+    const res = await apiRequest('/api/admin/games/publish', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+
+    currentGameCatalog.revision = res.revision;
+    currentGameCatalog.updatedAt = res.updatedAt;
+
+    $('gameRevisionBadge').textContent = `v${res.revision}`;
+    $('gameLastUpdated').textContent = `Cập nhật: ${new Date(res.updatedAt).toLocaleString('vi-VN')}`;
+    resetGameUnsaved();
+
+    showToast(`Xuất bản OTA thành công! Phiên bản mới: v${res.revision} (${res.totalQuestions} câu hỏi)`);
+  } catch (err) {
+    showToast(`Lỗi xuất bản OTA: ${err.message}`, 'error');
+  } finally {
+    button.disabled = false;
+    if (!hasGameUnsavedChanges) resetGameUnsaved();
+  }
 }

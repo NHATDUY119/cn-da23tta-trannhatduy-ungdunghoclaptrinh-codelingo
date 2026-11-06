@@ -42,3 +42,31 @@ test('HTTP seed và API cũ chặn token thiếu, role cũ và tài khoản bị
     assert.equal(connections,0);
   }finally { await new Promise(resolve=>server.close(resolve)); }
 });
+
+test('Admin minigame routes chặn token thiếu hoặc vai trò không phải ADMIN',async()=>{
+  let role='STUDENT',active=true;
+  const db={query:async()=>({rows:[{id:'u1',role,is_active:active}]})};
+  const middleware=load('middleware/authMiddleware.js',{'../config':{jwtSecret:secret},'../db':db});
+  const app=express();app.use(express.json());
+  app.use('/api/admin',load('routes/adminRoutes.js',{'../db':db,'../middleware/authMiddleware':middleware}));
+  const server=app.listen(0,'127.0.0.1');
+  await new Promise(resolve=>server.once('listening',resolve));
+  const base='http://127.0.0.1:'+server.address().port;
+  const studentToken=jwt.sign({id:'u1',role:'STUDENT'},secret,{algorithm:'HS256'});
+  const adminToken=jwt.sign({id:'u1',role:'ADMIN'},secret,{algorithm:'HS256'});
+
+  try {
+    // Không có token -> 401
+    const unauth=await fetch(base+'/api/admin/games/catalog?gameType=rush&language=python');
+    assert.equal(unauth.status,401);
+
+    // Có token nhưng role STUDENT -> 403
+    const forbidden=await fetch(base+'/api/admin/games/catalog?gameType=rush&language=python',{headers:{Authorization:'Bearer '+studentToken}});
+    assert.equal(forbidden.status,403);
+
+    // Có token role ADMIN nhưng tài khoản bị khóa -> 403
+    role='ADMIN';active=false;
+    const locked=await fetch(base+'/api/admin/games/catalog?gameType=rush&language=python',{headers:{Authorization:'Bearer '+adminToken}});
+    assert.equal(locked.status,403);
+  }finally { await new Promise(resolve=>server.close(resolve)); }
+});

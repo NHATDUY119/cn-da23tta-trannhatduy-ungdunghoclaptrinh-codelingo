@@ -6,6 +6,7 @@ const { PGlite } = require('@electric-sql/pglite');
 const { randomUUID } = require('node:crypto');
 const { applyEvent } = require('../services/progressService');
 const { publishCurriculum, readCurriculum } = require('../services/curriculumService');
+const { getGameCatalog, getGameSessions, getGameLeaderboard, publishGameCatalog } = require('../services/gameService');
 
 test('Migration, giao dịch, retry, CMS và lịch sử trên PostgreSQL trong bộ nhớ',async t=>{
   const db = new PGlite();
@@ -19,6 +20,8 @@ test('Migration, giao dịch, retry, CMS và lịch sử trên PostgreSQL trong 
     await db.exec(migration); // Migration phải chạy lại được.
     const demoMigration=fs.readFileSync(path.join(__dirname,'../database/migrations/002_demo_accounts.sql'),'utf8');
     await db.exec(demoMigration);await db.exec(demoMigration);
+    const gameMigration=fs.readFileSync(path.join(__dirname,'../database/migrations/003_game_catalogs_and_sessions.sql'),'utf8');
+    await db.exec(gameMigration);await db.exec(gameMigration);
     const user=(await db.query("INSERT INTO users(email,password_hash,full_name) VALUES('test@example.invalid','test-only','Kiểm thử') RETURNING id")).rows[0];
     const now=new Date(),event={eventId:randomUUID(),kind:'purchase',payload:{productId:'freeze'},occurredAt:now.toISOString()};
     async function transact(event){return db.transaction(client=>applyEvent(client,user.id,event,now));}
@@ -86,6 +89,88 @@ test('Migration, giao dịch, retry, CMS và lịch sử trên PostgreSQL trong 
       const before=(await db.query("SELECT revision FROM courses WHERE id='python'")).rows[0].revision;
       await assert.rejects(db.transaction(client=>publishCurriculum(client,'python',next,before)));
       assert.equal((await db.query("SELECT revision FROM courses WHERE id='python'")).rows[0].revision,before);
+    });
+    await t.test('Output Rush và Bug Hunt lưu ván chơi vào game_sessions và hiển thị trên leaderboard',async()=>{
+      const rushEventId=randomUUID();
+      const rushResult=await transact({
+        eventId:rushEventId,
+        kind:'rush',
+        payload:{
+          language:'python',
+          commands:[{id:'py_01',answer:'14'},{id:'py_02',answer:'3'},{id:'py_03',answer:'HiHiHi'},{id:'py_04',answer:'o'}],
+          score:40,
+          bestStreak:4,
+          endReason:'completed'
+        },
+        occurredAt:now.toISOString()
+      });
+      assert.equal(rushResult.data.correct,4);
+      assert.equal(rushResult.data.tier,1);
+
+      const sessions=await getGameSessions(db,user.id,{limit:10});
+      assert.equal(sessions.length,1);
+      assert.equal(sessions[0].id,rushEventId);
+      assert.equal(sessions[0].gameType,'rush');
+      assert.equal(sessions[0].score,40);
+      assert.equal(sessions[0].correctCount,4);
+
+      const leaderboard=await getGameLeaderboard(db,{gameType:'rush',language:'python'});
+      assert.equal(leaderboard.length,1);
+      assert.equal(leaderboard[0].userId,user.id);
+      assert.equal(leaderboard[0].highScore,40);
+
+      const catalog=await getGameCatalog(db,'rush','python');
+      assert.equal(catalog.gameType,'rush');
+      assert.equal(catalog.language,'python');
+      assert.ok(catalog.questions.length>=10);
+    });
+    await t.test('Admin xuất bản ngân hàng câu hỏi Minigame OTA thành công và tăng revision',async()=>{
+      const initialCatalog=await getGameCatalog(db,'bughunt','python');
+      assert.equal(initialCatalog.revision,1);
+
+      const updatedQuestions=[
+        {id:'bh_new_01',code:'def test():\n  x=1',buggyLine:1,bugName:'Lỗi cú pháp',title:'Cú pháp',explanation:'Thiếu hai chấm'},
+        {id:'bh_new_02',code:'def test():\n  x=2',buggyLine:2,bugName:'Lỗi gán',title:'Biến',explanation:'Biến sai'},
+        {id:'bh_new_03',code:'def test():\n  x=3',buggyLine:1,bugName:'Lỗi kiểu',title:'Kiểu dữ liệu',explanation:'Sai kiểu'},
+        {id:'bh_new_04',code:'def test():\n  x=4',buggyLine:2,bugName:'Lỗi logic',title:'Logic',explanation:'Logic sai'}
+      ];
+
+      const publishResult=await publishGameCatalog(db,'bughunt','python',{
+        roundSeconds:80,
+        maxLives:3,
+        maxAnswers:30,
+        tiers:initialCatalog.tiers,
+        questions:updatedQuestions
+      });
+
+      assert.equal(publishResult.success,true);
+      assert.equal(publishResult.revision,1);
+      assert.equal(publishResult.totalQuestions,4);
+
+      // Lần xuất bản thứ 2 sẽ tăng revision lên 2
+      const secondPublish=await publishGameCatalog(db,'bughunt','python',{
+        roundSeconds:80,
+        maxLives:3,
+        maxAnswers:30,
+        tiers:initialCatalog.tiers,
+        questions:updatedQuestions
+      });
+      assert.equal(secondPublish.revision,2);
+
+      const latest=await getGameCatalog(db,'bughunt','python');
+      assert.equal(latest.revision,2);
+      assert.equal(latest.roundSeconds,80);
+      assert.equal(latest.questions.length,4);
+      assert.equal(latest.questions[0].id,'bh_new_01');
+
+      // Validation từ chối câu hỏi thiếu code hoặc dòng lỗi sai
+      await assert.rejects(
+        publishGameCatalog(db,'bughunt','python',{
+          tiers:initialCatalog.tiers,
+          questions:[{id:'bad_q',code:'print(1)',buggyLine:99,bugName:'Lỗi'}]
+        }),
+        e=>e.statusCode===400
+      );
     });
   } finally { await db.close(); }
 });

@@ -1,0 +1,270 @@
+{
+  "maxLives": 3,
+  "maxAnswers": 30,
+  "roundSeconds": 75,
+  "tiers": [
+    {
+      "rank": 1,
+      "label": "Đồng",
+      "minCorrect": 4,
+      "xp": 10,
+      "gems": 5
+    },
+    {
+      "rank": 2,
+      "label": "Bạc",
+      "minCorrect": 8,
+      "xp": 20,
+      "gems": 10
+    },
+    {
+      "rank": 3,
+      "label": "Vàng",
+      "minCorrect": 12,
+      "xp": 35,
+      "gems": 20
+    }
+  ],
+  "questions": [
+    {
+      "id": "py_01",
+      "language": "python",
+      "answer": "14"
+    },
+    {
+      "id": "py_02",
+      "language": "python",
+      "answer": "3"
+    },
+    {
+      "id": "py_03",
+      "language": "python",
+      "answer": "HiHiHi"
+    },
+    {
+      "id": "py_04",
+      "language": "python",
+      "answer": "o"
+    },
+    {
+      "id": "py_05",
+      "language": "python",
+      "answer": "4"
+    },
+    {
+      "id": "py_06",
+      "language": "python",
+      "answer": "1"
+    },
+    {
+      "id": "py_07",
+      "language": "python",
+      "answer": "False"
+    },
+    {
+      "id": "py_08",
+      "language": "python",
+      "answer": "7"
+    },
+    {
+      "id": "py_09",
+      "language": "python",
+      "answer": "[1, 2, 3, 4]"
+    },
+    {
+      "id": "py_10",
+      "language": "python",
+      "answer": "['a', 'b', 'c']"
+    },
+    {
+      "id": "py_11",
+      "language": "python",
+      "answer": "0 1 2"
+    },
+    {
+      "id": "py_12",
+      "language": "python",
+      "answer": "0"
+    },
+    {
+      "id": "py_13",
+      "language": "python",
+      "answer": "[0, 1, 4, 9]"
+    },
+    {
+      "id": "py_14",
+      "language": "python",
+      "answer": "[1, 2, 3]"
+    },
+    {
+      "id": "py_15",
+      "language": "python",
+      "answer": "PYT"
+    },
+    {
+      "id": "py_16",
+      "language": "python",
+      "answer": "12"
+    },
+    {
+      "id": "py_17",
+      "language": "python",
+      "answer": "10"
+    },
+    {
+      "id": "py_18",
+      "language": "python",
+      "answer": "False"
+    },
+    {
+      "id": "py_19",
+      "language": "python",
+      "answer": "[1, 2]"
+    },
+    {
+      "id": "py_20",
+      "language": "python",
+      "answer": "4"
+    },
+    {
+      "id": "py_21",
+      "language": "python",
+      "answer": "empty"
+    },
+    {
+      "id": "py_22",
+      "language": "python",
+      "answer": "4"
+    },
+    {
+      "id": "py_23",
+      "language": "python",
+      "answer": "cba"
+    },
+    {
+      "id": "py_24",
+      "language": "python",
+      "answer": "[1, 2, 3] [3, 1, 2]"
+    },
+    {
+      "id": "c_01",
+      "language": "c",
+      "answer": "14"
+    },
+    {
+      "id": "c_02",
+      "language": "c",
+      "answer": "3"
+    },
+    {
+      "id": "c_03",
+      "language": "c",
+      "answer": "1"
+    },
+    {
+      "id": "c_04",
+      "language": "c",
+      "answer": "7"
+    },
+    {
+      "id": "c_05",
+      "language": "c",
+      "answer": "B"
+    },
+    {
+      "id": "c_06",
+      "language": "c",
+      "answer": "0"
+    },
+    {
+      "id": "c_07",
+      "language": "c",
+      "answer": "12"
+    },
+    {
+      "id": "c_08",
+      "language": "c",
+      "answer": "5"
+    },
+    {
+      "id": "c_09",
+      "language": "c",
+      "answer": "6"
+    },
+    {
+      "id": "c_10",
+      "language": "c",
+      "answer": "5"
+    },
+    {
+      "id": "c_11",
+      "language": "c",
+      "answer": "0 1 2"
+    },
+    {
+      "id": "c_12",
+      "language": "c",
+      "answer": "6"
+    },
+    {
+      "id": "c_13",
+      "language": "c",
+      "answer": "3.5"
+    },
+    {
+      "id": "c_14",
+      "language": "c",
+      "answer": "d"
+    },
+    {
+      "id": "c_15",
+      "language": "c",
+      "answer": "20"
+    },
+    {
+      "id": "c_16",
+      "language": "c",
+      "answer": "6"
+    },
+    {
+      "id": "c_17",
+      "language": "c",
+      "answer": "10"
+    },
+    {
+      "id": "c_18",
+      "language": "c",
+      "answer": "0"
+    },
+    {
+      "id": "c_19",
+      "language": "c",
+      "answer": "3"
+    },
+    {
+      "id": "c_20",
+      "language": "c",
+      "answer": "3"
+    },
+    {
+      "id": "c_21",
+      "language": "c",
+      "answer": "3"
+    },
+    {
+      "id": "c_22",
+      "language": "c",
+      "answer": "4"
+    },
+    {
+      "id": "c_23",
+      "language": "c",
+      "answer": "6"
+    },
+    {
+      "id": "c_24",
+      "language": "c",
+      "answer": "2"
+    }
+  ]
+}

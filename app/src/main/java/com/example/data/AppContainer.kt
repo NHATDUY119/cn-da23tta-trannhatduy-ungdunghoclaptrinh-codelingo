@@ -15,4 +15,5 @@ class AppContainer(context:Context) {
     val curriculum=CurriculumRepository(context)
     val leaderboard=LeaderboardRepository(context)
     val quests=QuestRepository(context)
+    val games=GameRepository(context,database)
 }

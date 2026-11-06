@@ -1,6 +1,8 @@
 const { randomInt } = require('node:crypto');
 const { readCurriculum } = require('./curriculumService');
-const bosses = require('../data/boss_catalog.json');
+const { saveGameSession } = require('./gameService');
+const rush = require('../data/output_rush_catalog.json');
+const bugHunt = require('../data/bug_hunt_catalog.json');
 function fail(message, statusCode = 400) { throw Object.assign(new Error(message), { statusCode }); }
 function dayOf(date) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year:'numeric',month:'2-digit',day:'2-digit' }).format(date); }
 function grade(question, answer) {
@@ -51,28 +53,70 @@ async function activity(client, uid, day, changes) {
 async function once(client,uid,source) {
   return (await client.query('INSERT INTO reward_sources(user_id,source) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING source',[uid,source])).rows.length > 0;
 }
-function validateBoss(payload) {
-  const boss = bosses.find(b => b.id === payload.bossId);
-  if (!boss || !['python','c'].includes(payload.language) || !Array.isArray(payload.commands) || payload.commands.length > 100) fail('Trận Boss không hợp lệ.');
-  let hp=100,bossHp=boss.maxHp,energy=0,shield=false,healed=false;
-  const pool=boss.quizzes.filter(q=>q.language===payload.language),seen=new Set();
-  for(const command of payload.commands){
-    if(hp<=0 || bossHp<=0) fail('Trận Boss chứa thao tác sau khi kết thúc.');
-    if(command.type==='shield') { if(shield) fail('Khiên đã bật.');shield=true; }
-    else if(command.type==='heal'){if(healed)fail('Đã dùng hồi máu.');healed=true;hp=Math.min(100,hp+40);}
-    else if(command.type==='ultimate'){if(energy<100)fail('Chưa đủ năng lượng.');energy=0;bossHp-=100;}
-    else if(command.type==='answer'){
-      const quiz=boss.quizzes.find(q=>q.id===command.id && q.language===payload.language);
-      if(!quiz || !Number.isInteger(command.index) || command.index < -1 || command.index > 3)fail('Câu trả lời Boss không hợp lệ.');
-      if(seen.size===pool.length)seen.clear();
-      if(seen.has(quiz.id))fail('Câu hỏi Boss bị lặp trước khi hết vòng.');
-      seen.add(quiz.id);
-      if(command.index===quiz.correctIndex){bossHp-=45;energy=Math.min(100,energy+35);}
-      else if(shield)shield=false;else hp-=boss.baseDamage;
-    }else fail('Thao tác Boss không hợp lệ.');
+/**
+ * Chấm lại một ván Output Rush từ danh sách đáp án client gửi lên.
+ * Quy tắc: mỗi câu tối đa một lần, dừng sau khi hết số mạng, không quá maxAnswers câu.
+ * Tính toán độc lập số câu đúng/sai, hệ số nhân chuỗi combo (streak multiplier) và điểm số (Anti-Cheat).
+ * Trả về: { correct, wrong, tier, score, bestStreak }.
+ */
+function validateRush(payload, customCatalog = null) {
+  const language = payload?.language, commands = payload?.commands;
+  const cat = customCatalog || rush;
+  if (!['python','c'].includes(language) || !Array.isArray(commands) || commands.length < 1 || commands.length > cat.maxAnswers) fail('Lượt Output Rush không hợp lệ.');
+  const pool = new Map(cat.questions.filter(q => q.language === language).map(q => [q.id, q]));
+  const seen = new Set();
+  let correct = 0, wrong = 0, streak = 0, bestStreak = 0, score = 0;
+  for (const command of commands) {
+    if (wrong >= cat.maxLives) fail('Lượt Output Rush chứa đáp án sau khi hết mạng.');
+    const question = pool.get(command?.id);
+    if (!question || typeof command.answer !== 'string' || seen.has(question.id)) fail('Đáp án Output Rush không hợp lệ.');
+    seen.add(question.id);
+    if (command.answer === question.answer) {
+      correct++;
+      streak++;
+      if (streak > bestStreak) bestStreak = streak;
+      const multiplier = streak >= 5 ? 3 : (streak >= 3 ? 2 : 1);
+      score += 10 * multiplier;
+    } else {
+      wrong++;
+      streak = 0;
+    }
   }
-  if(bossHp>0 || hp<=0)fail('Trận Boss chưa thắng.');
-  return boss;
+  const tier = cat.tiers.filter(t => correct >= t.minCorrect).pop() || null;
+  return { correct, wrong, tier, score, bestStreak };
+}
+
+/**
+ * Chấm lại một ván Bug Hunt từ danh sách dòng code client chọn.
+ * Quy tắc: mỗi câu tối đa một lần, dừng sau khi hết số mạng, không quá maxAnswers câu.
+ * Tính toán độc lập số câu đúng/sai, hệ số nhân chuỗi combo (streak multiplier) và điểm số (Anti-Cheat).
+ * Trả về: { correct, wrong, tier, score, bestStreak }.
+ */
+function validateBugHunt(payload, customCatalog = null) {
+  const language = payload?.language, commands = payload?.commands;
+  const cat = customCatalog || bugHunt;
+  if (!['python','c'].includes(language) || !Array.isArray(commands) || commands.length < 1 || commands.length > cat.maxAnswers) fail('Lượt Bug Hunt không hợp lệ.');
+  const pool = new Map(cat.questions.filter(q => q.language === language).map(q => [q.id, q]));
+  const seen = new Set();
+  let correct = 0, wrong = 0, streak = 0, bestStreak = 0, score = 0;
+  for (const command of commands) {
+    if (wrong >= cat.maxLives) fail('Lượt Bug Hunt chứa thao tác sau khi hết mạng.');
+    const question = pool.get(command?.id);
+    if (!question || typeof command.selectedLine !== 'number' || !Number.isInteger(command.selectedLine) || seen.has(question.id)) fail('Thao tác Bug Hunt không hợp lệ.');
+    seen.add(question.id);
+    if (command.selectedLine === question.buggyLine) {
+      correct++;
+      streak++;
+      if (streak > bestStreak) bestStreak = streak;
+      const multiplier = streak >= 5 ? 3 : (streak >= 3 ? 2 : 1);
+      score += 10 * multiplier;
+    } else {
+      wrong++;
+      streak = 0;
+    }
+  }
+  const tier = cat.tiers.filter(t => correct >= t.minCorrect).pop() || null;
+  return { correct, wrong, tier, score, bestStreak };
 }
 
 async function applyEvent(client,uid,event,now = new Date()) {
@@ -170,9 +214,129 @@ async function applyEvent(client,uid,event,now = new Date()) {
     if(!rule || !a || a[rule[0]]<rule[1] || a.claimed.includes(p.questId))fail('Nhiệm vụ chưa hoàn thành hoặc đã nhận thưởng.',409);
     user[rule[2]]=Math.min(rule[2]==='hearts'?10:2147483647,user[rule[2]]+rule[3]);
     await client.query('UPDATE quest_activity SET claimed=array_append(claimed,$3) WHERE user_id=$1 AND day=$2',[uid,day,p.questId]);
+  }else if(event.kind==='rush'){
+    let catalog = null;
+    try {
+      const row = (await client.query('SELECT catalog FROM game_catalogs WHERE game_type=$1 AND language=$2', ['rush', p.language])).rows[0];
+      if (row?.catalog) catalog = row.catalog;
+    } catch {}
+    const isManual = p.endReason === 'manual_claim' && (!Array.isArray(p.commands) || p.commands.length === 0);
+    if (isManual) {
+      const cat = catalog || rush;
+      const rank = Number(p.tierRank) || 1;
+      const tier = cat.tiers.find(t => t.rank === rank);
+      if (!tier) fail('Mốc thưởng không hợp lệ.');
+      const newlyClaimedRanks = [];
+      let totalXpGained = 0, totalGemsGained = 0;
+      if (await once(client, uid, 'rush:' + p.language + ':' + day + ':' + tier.rank)) {
+        totalXpGained += tier.xp;
+        totalGemsGained += tier.gems;
+        newlyClaimedRanks.push(tier.rank);
+      }
+      user.xp += totalXpGained;
+      user.gems += totalGemsGained;
+      Object.assign(data,{correct:tier.minCorrect,tier:tier.rank,newlyClaimedRanks,xpGained:totalXpGained,gemsGained:totalGemsGained,score:p.score || 0,bestStreak:p.bestStreak || 0});
+    } else {
+      const result = validateRush(p, catalog);
+      // Trao thưởng tích lũy cho tất cả các mốc học viên đã vượt qua hôm nay chưa nhận.
+      const eligibleTiers = (catalog?.tiers || rush.tiers).filter(t => result.correct >= t.minCorrect);
+      let totalXpGained = 0, totalGemsGained = 0;
+      const newlyClaimedRanks = [];
+      for (const t of eligibleTiers) {
+        if (await once(client, uid, 'rush:' + p.language + ':' + day + ':' + t.rank)) {
+          totalXpGained += t.xp;
+          totalGemsGained += t.gems;
+          newlyClaimedRanks.push(t.rank);
+        }
+      }
+      user.xp += totalXpGained;
+      user.gems += totalGemsGained;
+      const verifiedScore = (typeof p.score === 'number' && p.score >= 0 && p.score <= result.score) ? p.score : result.score;
+      const verifiedReason = typeof p.endReason === 'string' && p.endReason.trim() ? p.endReason.trim() : (result.wrong >= (catalog?.maxLives || rush.maxLives) ? 'out_of_lives' : 'completed');
+      Object.assign(data,{correct:result.correct,tier:result.tier?.rank ?? 0,newlyClaimedRanks,xpGained:totalXpGained,gemsGained:totalGemsGained,score:verifiedScore,bestStreak:result.bestStreak});
+      await saveGameSession(client, uid, {
+        id: event.eventId,
+        gameType: 'rush',
+        language: p.language,
+        score: verifiedScore,
+        correctCount: result.correct,
+        wrongCount: result.wrong,
+        bestStreak: result.bestStreak,
+        endReason: verifiedReason,
+        tierRank: result.tier?.rank ?? 0,
+        commands: p.commands || [],
+        occurredAt: when
+      });
+    }
+  }else if(event.kind==='bughunt'){
+    let catalog = null;
+    try {
+      const row = (await client.query('SELECT catalog FROM game_catalogs WHERE game_type=$1 AND language=$2', ['bughunt', p.language])).rows[0];
+      if (row?.catalog) catalog = row.catalog;
+    } catch {}
+    const isManual = p.endReason === 'manual_claim' && (!Array.isArray(p.commands) || p.commands.length === 0);
+    if (isManual) {
+      const cat = catalog || bugHunt;
+      const rank = Number(p.tierRank) || 1;
+      const tier = cat.tiers.find(t => t.rank === rank);
+      if (!tier) fail('Mốc thưởng không hợp lệ.');
+      const newlyClaimedRanks = [];
+      let totalXpGained = 0, totalGemsGained = 0;
+      if (await once(client, uid, 'bughunt:' + p.language + ':' + day + ':' + tier.rank)) {
+        totalXpGained += tier.xp;
+        totalGemsGained += tier.gems;
+        newlyClaimedRanks.push(tier.rank);
+      }
+      user.xp += totalXpGained;
+      user.gems += totalGemsGained;
+      Object.assign(data,{correct:tier.minCorrect,tier:tier.rank,newlyClaimedRanks,xpGained:totalXpGained,gemsGained:totalGemsGained,score:p.score || 0,bestStreak:p.bestStreak || 0});
+    } else {
+      const result = validateBugHunt(p, catalog);
+      // Trao thưởng tích lũy cho tất cả các mốc học viên đã vượt qua hôm nay chưa nhận.
+      const eligibleTiers = (catalog?.tiers || bugHunt.tiers).filter(t => result.correct >= t.minCorrect);
+      let totalXpGained = 0, totalGemsGained = 0;
+      const newlyClaimedRanks = [];
+      for (const t of eligibleTiers) {
+        if (await once(client, uid, 'bughunt:' + p.language + ':' + day + ':' + t.rank)) {
+          totalXpGained += t.xp;
+          totalGemsGained += t.gems;
+          newlyClaimedRanks.push(t.rank);
+        }
+      }
+      user.xp += totalXpGained;
+      user.gems += totalGemsGained;
+      const verifiedScore = (typeof p.score === 'number' && p.score >= 0 && p.score <= result.score) ? p.score : result.score;
+      const verifiedReason = typeof p.endReason === 'string' && p.endReason.trim() ? p.endReason.trim() : (result.wrong >= (catalog?.maxLives || bugHunt.maxLives) ? 'out_of_lives' : 'completed');
+      Object.assign(data,{correct:result.correct,tier:result.tier?.rank ?? 0,newlyClaimedRanks,xpGained:totalXpGained,gemsGained:totalGemsGained,score:verifiedScore,bestStreak:result.bestStreak});
+      await saveGameSession(client, uid, {
+        id: event.eventId,
+        gameType: 'bughunt',
+        language: p.language,
+        score: verifiedScore,
+        correctCount: result.correct,
+        wrongCount: result.wrong,
+        bestStreak: result.bestStreak,
+        endReason: verifiedReason,
+        tierRank: result.tier?.rank ?? 0,
+        commands: p.commands || [],
+        occurredAt: when
+      });
+    }
+    await saveGameSession(client, uid, {
+      id: event.eventId,
+      gameType: 'bughunt',
+      language: p.language,
+      score: verifiedScore,
+      correctCount: result.correct,
+      wrongCount: result.wrong,
+      bestStreak: result.bestStreak,
+      endReason: verifiedReason,
+      tierRank: result.tier?.rank ?? 0,
+      commands: p.commands || [],
+      occurredAt: when
+    });
   }else if(event.kind==='boss'){
-    const boss=validateBoss(p);
-    if(await once(client,uid,'boss:'+p.language+':'+boss.id)){user.xp+=boss.rewardXp;user.gems+=boss.rewardGems;}
+    // Boss Battle đã được thay bằng Output Rush; bỏ qua thao tác cũ còn tồn trong hàng đợi của APK trước đó.
   }else if(event.kind==='study'){
     if(typeof p.sourceId!=='string' || !/^[a-f0-9]{64}$/.test(p.sourceId))fail('Nguồn tự học không hợp lệ.');
     const count=(await client.query("SELECT COUNT(*)::int AS count FROM progress_events WHERE user_id=$1 AND kind='study' AND (occurred_at AT TIME ZONE 'Asia/Bangkok')::date=$2::date",[uid,day])).rows[0].count;
@@ -189,4 +353,4 @@ async function applyEvent(client,uid,event,now = new Date()) {
   await client.query('INSERT INTO progress_events(user_id,event_id,kind,payload,result,occurred_at) VALUES($1,$2,$3,$4,$5,$6)',[uid,event.eventId,event.kind,JSON.stringify(p),JSON.stringify(result),when]);
   return result;
 }
-module.exports = { applyEvent, grade, lessonReward, dayOf, recover, validateBoss };
+module.exports = { applyEvent, grade, lessonReward, dayOf, recover, validateRush, validateBugHunt };

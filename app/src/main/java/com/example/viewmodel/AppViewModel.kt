@@ -36,7 +36,8 @@ enum class AppScreen {
     LEADERBOARD,    // Bảng xếp hạng toàn cầu Realtime
     SETTINGS,       // Màn hình Cài đặt hệ thống & Tài khoản
     PLAYGROUND,     // Sân chơi lập trình tự do (Interactive Code Playground)
-    BOSS_BATTLE     // Đấu trường Diệt Trùm Bug Monster (Cyber RPG Boss Fight)
+    OUTPUT_RUSH,    // Mini-game đoán output code trong 75 giây (Output Rush)
+    BUG_HUNT        // Mini-game chạm dòng code gây lỗi trong 75 giây (Bug Hunt)
 }
 
 class AppViewModel @JvmOverloads constructor(application: Application, private val enableBackgroundWork:Boolean=true) : AndroidViewModel(application) {
@@ -63,6 +64,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     private val learningTools = LearningToolsViewModel(application,authRepo) { awardStudyXp(2) }
     val leaderboardRepo = container.leaderboard
     val curriculumRepo = container.curriculum
+    val gameRepo = container.games
     private val guestDataManager = com.example.utils.GuestDataManager(application)
     private val authModel = AuthViewModel(authRepo, {
         if(isGuestUser) userProgressRepo.getUserProgressDirect()?.let { guestDataManager.saveGuestSnapshot(it,lessonProgressList.value) }
@@ -764,13 +766,56 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     fun claimQuestReward(questId:Int)=questModel.claim(questId)
 
     /**
-     * Trao thưởng Kim Cương (Gems) và XP khi người chơi chiến thắng Trùm Bug Monster.
-     * Tự động đồng bộ vào Room DB và sao lưu snapshot cho tài khoản Khách nếu đang dùng Guest Mode.
+     * Ghi nhận thưởng Output Rush. Tài khoản Khách được cộng trực tiếp trên máy;
+     * tài khoản đăng nhập gửi danh sách đáp án để server chấm lại và cộng thưởng.
      */
-    fun awardBossReward(xpEarned: Int, gemsEarned: Int, bossId: String = "", language: String = "python", commands: org.json.JSONArray = org.json.JSONArray()) {
-        val guest=isGuestUser
-        recordAction("boss",org.json.JSONObject().put("bossId",bossId).put("language",language.lowercase()).put("commands",commands)) { p ->
-            if(guest)p.copy(xp=p.xp+xpEarned,gems=p.gems+gemsEarned) else p
+    fun awardRushReward(
+        tier: RushTier,
+        language: String,
+        commands: org.json.JSONArray,
+        score: Int = 0,
+        bestStreak: Int = 0,
+        endReason: String = "completed",
+        earnedXp: Int = tier.rewardXp,
+        earnedGems: Int = tier.rewardGems
+    ) {
+        val guest = isGuestUser
+        val payload = org.json.JSONObject()
+            .put("language", language.lowercase())
+            .put("commands", commands)
+            .put("score", score)
+            .put("bestStreak", bestStreak)
+            .put("endReason", endReason)
+            .put("tierRank", tier.rank)
+        recordAction("rush", payload) { p ->
+            if (guest) p.copy(xp = p.xp + earnedXp, gems = p.gems + earnedGems) else p
+        }
+    }
+
+    /**
+     * Ghi nhận thưởng Bug Hunt. Khách được cộng điểm trên máy;
+     * tài khoản đăng nhập gửi danh sách dòng chọn để server xác thực và cộng thưởng.
+     */
+    fun awardBugHuntReward(
+        tier: BugHuntTier,
+        language: String,
+        commands: org.json.JSONArray,
+        score: Int = 0,
+        bestStreak: Int = 0,
+        endReason: String = "completed",
+        earnedXp: Int = tier.rewardXp,
+        earnedGems: Int = tier.rewardGems
+    ) {
+        val guest = isGuestUser
+        val payload = org.json.JSONObject()
+            .put("language", language.lowercase())
+            .put("commands", commands)
+            .put("score", score)
+            .put("bestStreak", bestStreak)
+            .put("endReason", endReason)
+            .put("tierRank", tier.rank)
+        recordAction("bughunt", payload) { p ->
+            if (guest) p.copy(xp = p.xp + earnedXp, gems = p.gems + earnedGems) else p
         }
     }
     override fun onCleared() { learningTools.close(); lessonModel.close(); authModel.close(); shopModel.close(); questModel.close(); reviewModel.close(); leaderboardModel.close(); super.onCleared() }

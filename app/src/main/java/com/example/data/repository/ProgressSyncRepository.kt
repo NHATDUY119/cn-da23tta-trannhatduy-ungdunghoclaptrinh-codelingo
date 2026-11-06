@@ -146,9 +146,16 @@ class ProgressSyncRepository(private val context: Context, private val database:
             values.forEachIndexed { i,value -> putInt("${prefix}_quest_${i+1}_prog",value);putBoolean("${prefix}_quest_${i+1}_claimed",q?.claimed?.contains(i+1)==true) }
             putLong("cloud_summary_$userId",System.currentTimeMillis())
         }.apply()
-        context.getSharedPreferences("boss_battle_prefs",Context.MODE_PRIVATE).edit().apply {
-            for(language in listOf("python","c")) putStringSet("${userId}:defeated_bosses_$language",data.defeatedBosses.filter { it.startsWith("boss:$language:") }.map { it.removePrefix("boss:$language:") }.toSet())
-        }.apply()
+        // Hợp nhất mốc thưởng Server với mốc đã nhận trên thiết bị (tránh ghi đè làm mất mốc local đã nhận)
+        val rushPrefs = context.getSharedPreferences("output_rush_prefs", Context.MODE_PRIVATE)
+        val localRush = rushPrefs.getStringSet("$userId:claims", null) ?: emptySet()
+        val serverRush = data.rushClaims.filter { it.startsWith("rush:") }.map { it.removePrefix("rush:") }.toSet()
+        rushPrefs.edit().putStringSet("$userId:claims", HashSet(localRush + serverRush)).apply()
+
+        val bugHuntPrefs = context.getSharedPreferences("bug_hunt_prefs", Context.MODE_PRIVATE)
+        val localBug = bugHuntPrefs.getStringSet("$userId:claims", null) ?: emptySet()
+        val serverBug = data.bugHuntClaims.filter { it.startsWith("bughunt:") }.map { it.removePrefix("bughunt:") }.toSet()
+        bugHuntPrefs.edit().putStringSet("$userId:claims", HashSet(localBug + serverBug)).apply()
     }
 
     suspend fun discardRejected(userId: String) = SessionTransactions.mutex.withLock {

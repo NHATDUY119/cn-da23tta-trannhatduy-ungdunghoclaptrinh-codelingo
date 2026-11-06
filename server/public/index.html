@@ -32,6 +32,7 @@
         <button id="btnNavCurriculum" class="nav-item active" onclick="switchMainView('curriculum')" aria-current="page"><span aria-hidden="true">▤</span>Giáo trình</button>
         <button id="btnNavAnalytics" class="nav-item" onclick="switchMainView('analytics')"><span aria-hidden="true">♙</span>Học viên</button>
         <button id="btnNavAi" class="nav-item" onclick="switchMainView('ai')"><span aria-hidden="true">✦</span>Soạn câu hỏi AI</button>
+        <button id="btnNavGames" class="nav-item" onclick="switchMainView('games')"><span aria-hidden="true">🎮</span>Minigames (OTA)</button>
       </nav>
       <div class="sidebar-bottom">
         <button id="btnThemeToggle" class="theme-button" onclick="toggleTheme()"><span id="themeIcon" aria-hidden="true">◐</span><span id="themeText">Giao diện tối</span></button>
@@ -79,9 +80,88 @@
         </form>
         <section class="panel ai-preview"><div class="panel-heading"><span class="step-number">2</span><div><h2>Kiểm tra kết quả</h2><p id="previewStatusBadge" class="muted" role="status">Chưa có câu hỏi</p></div></div><div id="aiPreviewContent" class="preview-body"><div class="empty-state"><span class="empty-symbol" aria-hidden="true">✦</span><h3>Xem trước câu hỏi AI</h3><p>Điền yêu cầu, chọn “Tạo câu hỏi” và kiểm tra kết quả tại đây.</p></div></div><div id="aiPreviewFooter" class="preview-footer" hidden><label for="aiTargetLessonSelect">Thêm vào bài học</label><select id="aiTargetLessonSelect"></select><button id="btnInsertAi" class="btn primary" onclick="insertAiQuestionToLesson()">Thêm vào giáo trình</button><p class="field-hint">Sau khi thêm, chọn “Lưu và xuất bản” để cập nhật giáo trình.</p></div></section></div>
       </section>
+      <section id="viewGames" class="games-view" aria-label="Quản lý Minigame OTA" hidden>
+        <div class="panel games-toolbar">
+          <div class="games-controls-row">
+            <div class="game-select-group">
+              <span class="control-label">Trò chơi:</span>
+              <div class="segmented-control" role="group" aria-label="Chọn minigame">
+                <button id="tabGameRush" class="active" onclick="switchGameType('rush')">Output Rush</button>
+                <button id="tabGameBugHunt" onclick="switchGameType('bughunt')">Bug Hunt</button>
+              </div>
+            </div>
+            <div class="game-select-group">
+              <span class="control-label">Ngôn ngữ:</span>
+              <div class="segmented-control" role="group" aria-label="Chọn ngôn ngữ game">
+                <button id="tabGameLangPython" class="active" onclick="switchGameLang('python')">Python</button>
+                <button id="tabGameLangC" onclick="switchGameLang('c')">C</button>
+              </div>
+            </div>
+            <div class="games-meta-badge">
+              <span class="badge-label">OTA REVISION</span>
+              <strong id="gameRevisionBadge">v1</strong>
+              <span id="gameLastUpdated" class="muted">—</span>
+            </div>
+            <div class="games-actions">
+              <button class="btn" onclick="openAddGameQuestionModal()">+ Thêm câu hỏi</button>
+              <button id="btnPublishGameOta" class="btn primary" onclick="publishGameOta()">Xuất bản OTA</button>
+            </div>
+          </div>
+          <div class="game-config-summary">
+            <div class="config-item">
+              <label for="cfgRoundSeconds">Thời gian (giây):</label>
+              <input id="cfgRoundSeconds" type="number" min="30" max="300" value="75" onchange="markGameUnsaved()">
+            </div>
+            <div class="config-item">
+              <label for="cfgMaxLives">Số mạng:</label>
+              <input id="cfgMaxLives" type="number" min="1" max="10" value="3" onchange="markGameUnsaved()">
+            </div>
+            <div class="config-item">
+              <label for="cfgMaxAnswers">Số câu tối đa / ván:</label>
+              <input id="cfgMaxAnswers" type="number" min="10" max="100" value="30" onchange="markGameUnsaved()">
+            </div>
+            <div class="config-item-tiers">
+              <span class="tier-pill bronze">Đồng: ≥<span id="tierBronzeCount">4</span> đúng (+10 XP)</span>
+              <span class="tier-pill silver">Bạc: ≥<span id="tierSilverCount">8</span> đúng (+20 XP)</span>
+              <span class="tier-pill gold">Vàng: ≥<span id="tierGoldCount">12</span> đúng (+35 XP)</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="panel game-questions-panel">
+          <div class="panel-toolbar">
+            <div>
+              <h2 id="gameQuestionsHeading">Danh sách câu hỏi</h2>
+              <p id="gameQuestionsSubheading" class="muted">Đang tải...</p>
+            </div>
+            <div class="search-field">
+              <span aria-hidden="true">⌕</span>
+              <input id="gameQuestionSearch" type="search" placeholder="Tìm theo mã câu, code, đáp án…" oninput="renderGameQuestions()">
+            </div>
+          </div>
+          <div id="gameQuestionsContainer" class="game-questions-grid"></div>
+        </section>
+      </section>
     </main>
   </div>
   <dialog id="contentModal" class="modal" aria-labelledby="modalTitle"><form id="contentModalForm"><header class="modal-header"><div><h2 id="modalTitle"></h2><p id="modalDescription" class="muted"></p></div><button type="button" class="icon-button" onclick="closeModal()" aria-label="Đóng">×</button></header><div id="modalFields" class="modal-body"></div><div id="modalError" class="notice error" role="alert" hidden></div><footer class="modal-footer"><button class="btn" type="button" onclick="closeModal()">Hủy</button><button id="modalSubmit" class="btn primary" type="submit">Lưu</button></footer></form></dialog>
+  <dialog id="gameQuestionModal" class="modal" aria-labelledby="gameModalTitle">
+    <form id="gameQuestionModalForm" onsubmit="saveGameQuestion(event)">
+      <header class="modal-header">
+        <div>
+          <h2 id="gameModalTitle">Thêm câu hỏi Minigame</h2>
+          <p id="gameModalDescription" class="muted">Nhập mã nguồn và đáp án chuẩn xác.</p>
+        </div>
+        <button type="button" class="icon-button" onclick="$('gameQuestionModal').close()" aria-label="Đóng">×</button>
+      </header>
+      <div id="gameModalFields" class="modal-body"></div>
+      <div id="gameModalError" class="notice error" role="alert" hidden></div>
+      <footer class="modal-footer">
+        <button class="btn" type="button" onclick="$('gameQuestionModal').close()">Hủy</button>
+        <button id="btnSaveGameQuestion" class="btn primary" type="submit">Lưu câu hỏi</button>
+      </footer>
+    </form>
+  </dialog>
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="false"></div>
 </body>
 </html>

@@ -55,6 +55,28 @@ interface ApiService {
     @POST("compile/run")
     suspend fun runCode(@Body request: CodeRunRequest): Response<CodeRunResponse>
 
+    // ── 6. MINIGAMES (OUTPUT RUSH & BUG HUNT) ──
+
+    @GET("games/catalog")
+    suspend fun getGameCatalogRaw(
+        @Query("gameType") gameType: String,
+        @Query("language") language: String,
+        @Query("revision") revision: Int? = null
+    ): Response<ResponseBody>
+
+    @GET("games/sessions")
+    suspend fun getGameSessions(
+        @Query("gameType") gameType: String? = null,
+        @Query("limit") limit: Int = 20
+    ): Response<GameSessionsResponse>
+
+    @GET("games/leaderboard")
+    suspend fun getGameLeaderboard(
+        @Query("gameType") gameType: String,
+        @Query("language") language: String,
+        @Query("limit") limit: Int = 20
+    ): Response<GameLeaderboardResponse>
+
     @GET("status")
     suspend fun getStatus(): Response<ServerHealthResponse>
 }

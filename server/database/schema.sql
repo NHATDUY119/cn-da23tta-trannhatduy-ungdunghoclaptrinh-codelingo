@@ -287,6 +287,39 @@ CREATE TABLE IF NOT EXISTS user_weekly_stats (
 CREATE INDEX IF NOT EXISTS idx_weekly_leaderboard ON user_weekly_stats(year, week_number, weekly_xp DESC);
 
 -- ============================================================================
+-- 13. BẢNG NGÂN HÀNG CÂU HỎI VÀ LỊCH SỬ CHƠI MINIGAME (OTA & GAME SESSIONS)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS game_catalogs (
+    game_type VARCHAR(20) NOT NULL CHECK (game_type IN ('rush', 'bughunt')),
+    language VARCHAR(20) NOT NULL CHECK (language IN ('python', 'c')),
+    revision INT NOT NULL DEFAULT 1 CHECK (revision >= 1),
+    catalog JSONB NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (game_type, language)
+);
+
+CREATE TABLE IF NOT EXISTS game_sessions (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    game_type VARCHAR(20) NOT NULL CHECK (game_type IN ('rush', 'bughunt')),
+    language VARCHAR(20) NOT NULL CHECK (language IN ('python', 'c')),
+    score INT NOT NULL DEFAULT 0 CHECK (score >= 0),
+    correct_count INT NOT NULL DEFAULT 0 CHECK (correct_count >= 0),
+    wrong_count INT NOT NULL DEFAULT 0 CHECK (wrong_count >= 0),
+    best_streak INT NOT NULL DEFAULT 0 CHECK (best_streak >= 0),
+    end_reason VARCHAR(30) NOT NULL,
+    tier_rank INT NOT NULL DEFAULT 0 CHECK (tier_rank >= 0),
+    commands JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_sessions_user_date ON game_sessions(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_game_sessions_leaderboard ON game_sessions(game_type, language, score DESC);
+
+ALTER TABLE game_catalogs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE game_sessions ENABLE ROW LEVEL SECURITY;
+
+-- ============================================================================
 -- DỮ LIỆU KHỞI TẠO BAN ĐẦU (SEED DATA MẪU)
 -- ============================================================================
 
