@@ -7,6 +7,7 @@ let selectedChapterId = null, selectedLessonId = null, selectedQuestionIndex = 0
 let editorMode = 'edit', hasUnsavedChanges = false, mutationVersion = 0;
 let isPublishing = false, isLoading = false, loadedLanguage = null, loadGeneration = 0;
 let allStudentsList = [], currentAiGeneratedQuestion = null, generatedLanguage = null, aiGeneration = 0;
+let currentAiSourceMode = 'topic', currentAiFileContent = '', currentAiFileName = '';
 const collapsedChapters = new Set();
 let adminToken = localStorage.getItem('codelingo_admin_token'), adminUser;
 try { adminUser = JSON.parse(localStorage.getItem('codelingo_admin_user') || 'null'); } catch { adminUser = null; }
@@ -65,6 +66,7 @@ function clearWorkspace() {
   currentCurriculum = {chapters:[]}; selectedChapterId = selectedLessonId = loadedLanguage = null;
   isLoading = false;
   hasUnsavedChanges = false; allStudentsList = []; currentAiGeneratedQuestion = null; aiGeneration++; loadGeneration++;
+  currentAiSourceMode = 'topic'; currentAiFileContent = ''; currentAiFileName = ''; switchAiSourceMode('topic');
   collapsedChapters.clear(); $('aiPreviewFooter').hidden = true;
   $('aiPreviewContent').innerHTML = emptyState('Xem trước câu hỏi AI','Điền yêu cầu và chọn “Tạo câu hỏi” để bắt đầu.','✦');
   $('previewStatusBadge').textContent = 'Chưa có câu hỏi'; $('btnTriggerAi').disabled = false; $('btnTriggerAi').textContent = 'Tạo câu hỏi';
@@ -403,9 +405,60 @@ function populateAiTargetLessons(preselect = null) {
   if (!select.children.length) select.appendChild(new Option('Chưa có bài học. Hãy thêm bài trước.',''));
   $('btnInsertAi').disabled = !select.value || !currentAiGeneratedQuestion || generatedLanguage !== currentLanguage;
 }
+function switchAiSourceMode(mode) {
+  currentAiSourceMode = mode;
+  const isTopic = mode === 'topic', isText = mode === 'text', isFile = mode === 'file';
+  if ($('tabAiModeTopic')) { $('tabAiModeTopic').className = isTopic ? 'active' : ''; $('tabAiModeTopic').setAttribute('aria-selected', String(isTopic)); }
+  if ($('tabAiModeText')) { $('tabAiModeText').className = isText ? 'active' : ''; $('tabAiModeText').setAttribute('aria-selected', String(isText)); }
+  if ($('tabAiModeFile')) { $('tabAiModeFile').className = isFile ? 'active' : ''; $('tabAiModeFile').setAttribute('aria-selected', String(isFile)); }
+
+  if ($('aiModeTopicBox')) $('aiModeTopicBox').hidden = !isTopic;
+  if ($('aiModeTextBox')) $('aiModeTextBox').hidden = !isText;
+  if ($('aiModeFileBox')) $('aiModeFileBox').hidden = !isFile;
+  if ($('aiExtraTopicBox')) $('aiExtraTopicBox').hidden = isTopic;
+}
+function updateAiTextCharCount() {
+  const count = ($('aiSourceTextInput')?.value || '').length;
+  if ($('aiTextCharCount')) $('aiTextCharCount').textContent = `${count.toLocaleString('vi-VN')} ký tự`;
+}
+function handleAiFileUpload(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) {
+    currentAiFileContent = ''; currentAiFileName = '';
+    if ($('aiFilePreviewMeta')) $('aiFilePreviewMeta').hidden = true;
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('File tài liệu quá lớn. Vui lòng chọn file dưới 5MB.','warning');
+    if (event.target) event.target.value = '';
+    currentAiFileContent = ''; currentAiFileName = '';
+    if ($('aiFilePreviewMeta')) $('aiFilePreviewMeta').hidden = true;
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    currentAiFileContent = typeof e.target?.result === 'string' ? e.target.result : '';
+    currentAiFileName = file.name;
+    const previewEl = $('aiFilePreviewMeta');
+    if (previewEl) {
+      const sizeKb = (file.size / 1024).toFixed(1);
+      previewEl.hidden = false;
+      previewEl.innerHTML = `<span class="file-meta-pill">📄 ${escapeHtml(file.name)} (${sizeKb} KB · ${currentAiFileContent.length.toLocaleString('vi-VN')} ký tự)</span>`;
+    }
+    showToast(`Đã nạp file: ${file.name}`);
+  };
+  reader.onerror = () => {
+    showToast('Không thể đọc file tài liệu. Vui lòng kiểm tra lại.','error');
+    currentAiFileContent = ''; currentAiFileName = '';
+    if ($('aiFilePreviewMeta')) $('aiFilePreviewMeta').hidden = true;
+  };
+  reader.readAsText(file, 'UTF-8');
+}
 function openAiModalForCurrentLesson() {
   const lesson = getActiveLesson(); if (!lesson) return;
-  switchMainView('ai'); $('aiTopicInput').value = lesson.title; populateAiTargetLessons(lesson.id);
+  switchMainView('ai'); switchAiSourceMode('topic');
+  if ($('aiTopicInput')) $('aiTopicInput').value = lesson.title;
+  populateAiTargetLessons(lesson.id);
 }
 async function switchAiLanguage(value) {
   const language = value === 'C' ? 'c' : 'python';
@@ -414,14 +467,38 @@ async function switchAiLanguage(value) {
 }
 async function generateAiQuestion(event) {
   event?.preventDefault();
-  const language = $('aiLangSelect').value === 'C' ? 'c' : 'python', topic = $('aiTopicInput').value.trim();
-  if (!topic) return showToast('Nhập chủ đề cần soạn.','warning');
+  const language = $('aiLangSelect').value === 'C' ? 'c' : 'python';
+  let topic = '', sourceText = '';
+
+  if (currentAiSourceMode === 'topic') {
+    topic = $('aiTopicInput')?.value.trim() || '';
+    if (!topic) return showToast('Nhập chủ đề cần soạn.','warning');
+  } else if (currentAiSourceMode === 'text') {
+    sourceText = $('aiSourceTextInput')?.value.trim() || '';
+    if (!sourceText) return showToast('Vui lòng dán nội dung văn bản tài liệu nguồn.','warning');
+    topic = $('aiExtraTopicInput')?.value.trim() || 'Trích xuất từ tài liệu giáo trình';
+  } else if (currentAiSourceMode === 'file') {
+    sourceText = currentAiFileContent.trim();
+    if (!sourceText) return showToast('Vui lòng chọn file tài liệu nguồn hợp lệ.','warning');
+    topic = $('aiExtraTopicInput')?.value.trim() || (currentAiFileName ? `Tài liệu: ${currentAiFileName}` : 'Trích xuất từ file tài liệu');
+  }
+
   const generation = ++aiGeneration;
   currentAiGeneratedQuestion = null; $('btnTriggerAi').disabled = true; $('btnTriggerAi').textContent = 'Đang tạo câu hỏi…';
   $('aiPreviewFooter').hidden = true; $('previewStatusBadge').textContent = 'Đang tạo câu hỏi…';
-  $('aiPreviewContent').innerHTML = emptyState('Đang soạn câu hỏi',`Chủ đề: ${topic}`,'✦');
+  const displayLabel = topic || (sourceText ? 'Tài liệu nguồn' : 'Câu hỏi AI');
+  $('aiPreviewContent').innerHTML = emptyState('Đang soạn câu hỏi',`Chủ đề / Nguồn: ${displayLabel}`,'✦');
   try {
-    const data = await apiRequest('/api/ai/generate-question',{method:'POST',body:JSON.stringify({language:language === 'c' ? 'C' : 'Python',topic,difficulty:$('aiDifficultySelect').value,questionType:$('aiQuestionTypeSelect').value})});
+    const data = await apiRequest('/api/ai/generate-question',{
+      method:'POST',
+      body:JSON.stringify({
+        language:language === 'c' ? 'C' : 'Python',
+        topic,
+        sourceText: sourceText.slice(0, 50000),
+        difficulty:$('aiDifficultySelect').value,
+        questionType:$('aiQuestionTypeSelect').value
+      })
+    });
     if (generation !== aiGeneration) return;
     currentAiGeneratedQuestion = data.question; generatedLanguage = language;
     $('previewStatusBadge').textContent = 'Bản nháp · Cần kiểm tra trước khi xuất bản';

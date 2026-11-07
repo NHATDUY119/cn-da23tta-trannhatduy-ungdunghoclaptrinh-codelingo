@@ -272,4 +272,12 @@ tbody tr:hover { background: var(--bg-hover); }
 .game-q-wrong-item { background: var(--bg-card); border: 1px solid var(--border-card); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 11px; color: var(--text-secondary); }
 .game-q-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--border-card); }
 .game-q-footer .btn { font-size: 11px; padding: 5px 12px; }
+.ai-source-tabs { width: 100%; margin-bottom: 14px; }
+.ai-source-tabs button { flex: 1; text-align: center; }
+.field-char-counter { display: flex; justify-content: space-between; font-size: 11px; margin-top: 4px; margin-bottom: 8px; }
+.ai-file-zone { border: 1px dashed var(--border-card); border-radius: 12px; padding: 14px; text-align: center; background: var(--bg-main); transition: border-color .15s ease; }
+.ai-file-zone:hover { border-color: var(--primary); }
+.ai-file-zone input[type="file"] { width: 100%; font-size: 12px; cursor: pointer; }
+.file-meta-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--primary-light); color: var(--primary); padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-top: 8px; }
+
 

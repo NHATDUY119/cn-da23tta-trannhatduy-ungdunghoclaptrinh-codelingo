@@ -72,9 +72,33 @@
         </section>
       </section>
       <section id="viewAiStudio" class="ai-view" aria-label="Soạn câu hỏi AI" hidden>
-        <div class="ai-layout"><form class="panel ai-form" onsubmit="generateAiQuestion(event)"><div class="panel-heading"><span class="step-number">1</span><div><h2>Yêu cầu câu hỏi</h2><p class="muted">Chọn chủ đề và dạng bài cần soạn.</p></div></div>
+        <div class="ai-layout"><form class="panel ai-form" onsubmit="generateAiQuestion(event)"><div class="panel-heading"><span class="step-number">1</span><div><h2>Yêu cầu câu hỏi</h2><p class="muted">Chọn nguồn kiến thức và dạng bài cần soạn.</p></div></div>
           <label for="aiLangSelect">Ngôn ngữ</label><select id="aiLangSelect" onchange="switchAiLanguage(this.value)"><option value="Python">Python</option><option value="C">C</option></select>
-          <label for="aiTopicInput">Chủ đề</label><input id="aiTopicInput" placeholder="Ví dụ: Vòng lặp và điều kiện" required>
+          <label>Nguồn nội dung</label>
+          <div class="segmented-control ai-source-tabs" role="tablist" aria-label="Chọn nguồn nội dung">
+            <button type="button" id="tabAiModeTopic" class="active" onclick="switchAiSourceMode('topic')" role="tab" aria-selected="true">Chủ đề</button>
+            <button type="button" id="tabAiModeText" onclick="switchAiSourceMode('text')" role="tab" aria-selected="false">Dán văn bản</button>
+            <button type="button" id="tabAiModeFile" onclick="switchAiSourceMode('file')" role="tab" aria-selected="false">Tải file tài liệu</button>
+          </div>
+          <div id="aiModeTopicBox">
+            <label for="aiTopicInput">Chủ đề</label><input id="aiTopicInput" placeholder="Ví dụ: Vòng lặp For, Con trỏ trong C...">
+          </div>
+          <div id="aiModeTextBox" hidden>
+            <label for="aiSourceTextInput">Đoạn văn bản / Giáo trình nguồn</label>
+            <textarea id="aiSourceTextInput" rows="6" placeholder="Dán nội dung bài giảng, tài liệu lý thuyết, ghi chú code vào đây..." oninput="updateAiTextCharCount()"></textarea>
+            <div class="field-char-counter"><span class="muted">Tối đa 50.000 ký tự</span><span id="aiTextCharCount" class="muted">0 ký tự</span></div>
+          </div>
+          <div id="aiModeFileBox" hidden>
+            <label for="aiFileInput">File tài liệu nguồn (.txt, .md, .py, .c, .json)</label>
+            <div class="ai-file-zone">
+              <input type="file" id="aiFileInput" accept=".txt,.md,.markdown,.py,.c,.h,.json,.csv" onchange="handleAiFileUpload(event)">
+              <div id="aiFilePreviewMeta" hidden></div>
+            </div>
+          </div>
+          <div id="aiExtraTopicBox" hidden>
+            <label for="aiExtraTopicInput">Định hướng trọng tâm (tùy chọn)</label>
+            <input id="aiExtraTopicInput" placeholder="Ví dụ: Tập trung vào cú pháp, lỗi hay gặp hoặc câu hỏi vận dụng...">
+          </div>
           <div class="form-row"><div><label for="aiDifficultySelect">Độ khó</label><select id="aiDifficultySelect"><option value="Dễ">Cơ bản</option><option value="Trung bình" selected>Trung bình</option><option value="Khó">Nâng cao</option></select></div><div><label for="aiQuestionTypeSelect">Dạng câu hỏi</label><select id="aiQuestionTypeSelect"><option value="MULTIPLE_CHOICE">Trắc nghiệm</option><option value="FILL_BLANK">Điền đáp án</option></select></div></div>
           <p class="field-hint">Câu hỏi AI cần được kiểm tra trước khi xuất bản.</p><button id="btnTriggerAi" class="btn primary" type="submit">Tạo câu hỏi</button>
         </form>

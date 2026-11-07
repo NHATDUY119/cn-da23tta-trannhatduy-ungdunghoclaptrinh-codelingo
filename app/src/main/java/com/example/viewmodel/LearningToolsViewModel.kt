@@ -59,22 +59,25 @@ class LearningToolsViewModel(application: Application, private val authRepo: Aut
                 )
                 val resp = res.body()?.tutorResponse
                 if (res.isSuccessful && !resp.isNullOrBlank()) {
-                    aiExplanation = resp
-                    aiChatHistory.add(AiChatMessage(sender = "AI", content = resp))
+                    val finalResp = appendSourceIfMissing(resp, language)
+                    aiExplanation = finalResp
+                    aiChatHistory.add(AiChatMessage(sender = "AI", content = finalResp))
                 } else {
                     val fallback = question.explanation.ifBlank { "Không thể kết nối Trợ lý AI. Vui lòng thử lại sau!" }
-                    aiExplanation = fallback
-                    aiChatHistory.add(AiChatMessage(sender = "AI", content = fallback))
+                    val finalFallback = "$fallback\n\n📚 **Nguồn tham khảo:** Giáo trình chuẩn CodeLingo (${language.uppercase()})"
+                    aiExplanation = finalFallback
+                    aiChatHistory.add(AiChatMessage(sender = "AI", content = finalFallback))
                 }
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) {
+                val source = "\n\n📚 **Nguồn tham khảo:** Giáo trình chuẩn CodeLingo (${language.uppercase()})"
                 val errFallback = when (e) {
                     is java.net.SocketTimeoutException ->
-                        "⏱️ [Kết nối quá hạn / Timeout]\nMáy chủ AI đang phản hồi lâu hơn thường lệ do mạng chậm. Bạn có thể nhấn Thử lại hoặc tham khảo giải thích sẵn có:\n\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
+                        "⏱️ [Kết nối quá hạn / Timeout]\nMáy chủ AI đang phản hồi lâu hơn thường lệ do mạng chậm. Bạn có thể nhấn Thử lại hoặc tham khảo giải thích sẵn có:\n\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}$source"
                     is java.net.UnknownHostException ->
-                        "🌐 [Mất kết nối Internet]\nKhông thể kết nối đến máy chủ. Bạn vui lòng kiểm tra lại kết nối Wi-Fi hoặc 4G nhé!\n\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
+                        "🌐 [Mất kết nối Internet]\nKhông thể kết nối đến máy chủ. Bạn vui lòng kiểm tra lại kết nối Wi-Fi hoặc 4G nhé!\n\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}$source"
                     else ->
-                        "🤖 [Thông tin bài học]\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}"
+                        "🤖 [Thông tin bài học]\n${question.explanation.ifBlank { "Hãy kiểm tra kỹ cú pháp của bài học!" }}$source"
                 }
                 aiExplanation = errFallback
                 aiChatHistory.add(AiChatMessage(sender = "AI", content = errFallback))
@@ -121,7 +124,8 @@ class LearningToolsViewModel(application: Application, private val authRepo: Aut
                 )
                 val resp = res.body()?.tutorResponse
                 if (res.isSuccessful && !resp.isNullOrBlank()) {
-                    aiChatHistory.add(AiChatMessage(sender = "AI", content = resp))
+                    val finalResp = appendSourceIfMissing(resp, lastAiLanguage)
+                    aiChatHistory.add(AiChatMessage(sender = "AI", content = finalResp))
                     aiExplanation = aiChatHistory.joinToString("\n\n---\n\n") {
                         if (it.sender == "USER") "💬 **Bạn hỏi:** ${it.content}" else it.content
                     }
@@ -257,6 +261,17 @@ class LearningToolsViewModel(application: Application, private val authRepo: Aut
         isRunningCode = false
     }
 
+
+    private fun appendSourceIfMissing(content: String, language: String): String {
+        if (content.contains("Nguồn tham khảo") || content.contains("docs.python.org") || content.contains("cppreference")) {
+            return content
+        }
+        val defaultSource = when (language.lowercase()) {
+            "c" -> "\n\n📚 **Nguồn tham khảo & kiểm chứng:**\n• Tiêu chuẩn ISO C (C99/C11) · https://en.cppreference.com/w/c\n• Đối chiếu: **Giáo trình lý thuyết CodeLingo (C)**"
+            else -> "\n\n📚 **Nguồn tham khảo & kiểm chứng:**\n• Tài liệu chính thức Python Docs · https://docs.python.org/3/\n• Đối chiếu: **Giáo trình lý thuyết CodeLingo (Python)**"
+        }
+        return content.trimEnd() + defaultSource
+    }
 
     fun close() { viewModelScope.cancel() }
 }

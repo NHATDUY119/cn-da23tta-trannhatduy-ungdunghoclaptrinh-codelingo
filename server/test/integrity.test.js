@@ -13,6 +13,33 @@ test('Chấm đầy đủ, giữ hoa/thường và khoảng trắng literal',()=
   assert.equal(grade(q,' print("a b") '),true);
   for(const answer of ['xxxprint("a b")','PRINT("a b")','print("ab")',''])assert.equal(grade(q,answer),false);
 });
+test('Chấm câu hỏi text hỗ trợ sửa trực tiếp trên codeSnippet hoặc điền khuyết',()=>{
+  const qSnippet = {
+    codeSnippet: 'int main() {\n    ...\n    return 0;\n}',
+    options: ['printf("CodeLingo");'],
+    correctAnswerIdx: -1
+  };
+  // Sửa trực tiếp toàn bộ code
+  assert.equal(grade(qSnippet, 'int main() {\n    printf("CodeLingo");\n    return 0;\n}'), true);
+  // Khác indent
+  assert.equal(grade(qSnippet, 'int main() {\n  printf("CodeLingo");\n  return 0;\n}'), true);
+  // Chỉ gõ phần điền
+  assert.equal(grade(qSnippet, 'printf("CodeLingo");'), true);
+  // Sửa sai nội dung
+  assert.equal(grade(qSnippet, 'int main() {\n    printf("Sai");\n    return 0;\n}'), false);
+
+  // Câu hỏi nháy đơn / nháy kép
+  const qQuote = {
+    codeSnippet: "open('test.txt', ...)",
+    options: ["'a'"],
+    correctAnswerIdx: -1
+  };
+  assert.equal(grade(qQuote, "open('test.txt', 'a')"), true);
+  assert.equal(grade(qQuote, 'open(\'test.txt\', "a")'), true);
+  assert.equal(grade(qQuote, "'a'"), true);
+  assert.equal(grade(qQuote, '"a"'), true);
+  assert.equal(grade(qQuote, "'w'"), false);
+});
 test('Giữ thưởng lần đầu, luyện lại và booster',()=>{
   assert.deepEqual(lessonReward(2,2,false,false),{xp:20,gems:10,perfect:true});
   assert.deepEqual(lessonReward(1,2,false,true),{xp:10,gems:5,perfect:false});
@@ -96,6 +123,18 @@ test('Thao tác không có định danh, số dư tùy ý và thời gian sai b�
 test('Mua sản phẩm sai không cập nhật số dư',async()=>{
   const client=eventClient();await assert.rejects(applyEvent(client,'u1',{...event,payload:{productId:'unknown'}},now));
   assert.equal(client.calls.some(q=>q.sql.startsWith('UPDATE users')),false);
+});
+test('Mua rương may mắn và cập nhật đúng phần thưởng đã mở',async()=>{
+  const clientXp=eventClient();
+  const resXp=await applyEvent(clientXp,'u1',{...event,eventId:'12345678-1234-1234-1234-123456789099',payload:{productId:'chest',rewardType:'xp',rewardAmount:50}},now);
+  assert.equal(resXp.user.gems,70);
+  assert.equal(resXp.user.xp,50);
+  assert.equal(resXp.data.xpGained,50);
+
+  const clientGems=eventClient();
+  const resGems=await applyEvent(clientGems,'u1',{...event,eventId:'12345678-1234-1234-1234-123456789098',payload:{productId:'chest',rewardType:'gems',rewardAmount:35}},now);
+  assert.equal(resGems.user.gems,105);
+  assert.equal(resGems.data.gemsGained,35);
 });
 test('Output Rush chấm lại đáp án và chọn đúng mốc thưởng',()=>{
   const answers=(language,count,wrongAt=[])=>require('../data/output_rush_catalog.json').questions.filter(q=>q.language===language).slice(0,count)

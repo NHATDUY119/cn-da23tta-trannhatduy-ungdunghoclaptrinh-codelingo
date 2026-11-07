@@ -230,3 +230,26 @@ test('Form mới chấp nhận giáo trình Python/C đang có trong APK', async
   await w.switchLanguage('c');
   w.validateBeforePublish();
 });
+
+test('Admin tạo câu hỏi AI từ dán văn bản và gửi sourceText lên API', async t => {
+  const { w, get, requests } = await createUI(t);
+  w.switchMainView('ai');
+  w.switchAiSourceMode('text');
+  assert.equal(get('aiModeTopicBox').hidden, true);
+  assert.equal(get('aiModeTextBox').hidden, false);
+
+  get('aiSourceTextInput').value = 'Python là ngôn ngữ thông dịch cấp cao, tạo bởi Guido van Rossum năm 1991.';
+  w.updateAiTextCharCount();
+  assert.match(get('aiTextCharCount').textContent, /\d+ ký tự/);
+
+  get('aiExtraTopicInput').value = 'Lịch sử Python';
+  await w.generateAiQuestion();
+
+  const aiReq = requests.find(r => r.url === '/api/ai/generate-question');
+  assert.ok(aiReq, 'Phải có request tới /api/ai/generate-question');
+  const body = JSON.parse(aiReq.body);
+  assert.equal(body.topic, 'Lịch sử Python');
+  assert.equal(body.sourceText, 'Python là ngôn ngữ thông dịch cấp cao, tạo bởi Guido van Rossum năm 1991.');
+  assert.equal(get('aiPreviewFooter').hidden, false);
+});
+

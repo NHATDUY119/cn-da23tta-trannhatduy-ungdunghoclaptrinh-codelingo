@@ -87,40 +87,98 @@ fun SettingsScreen(viewModel: AppViewModel) {
     ) {
         PageIntro("Cài đặt", "Quản lý tài khoản, giao diện và đồng bộ tiến độ.")
 
-        if(pendingActions.isNotEmpty()) {
-            Surface(shape=RoundedCornerShape(16.dp),color=CyberPrimary.copy(alpha=0.1f),modifier=Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    Text("Có ${pendingActions.count { it.error.isEmpty() }} thao tác đang chờ đồng bộ.",color=CyberMuted)
-                    pendingActions.filter { it.error.isNotEmpty() }.take(5).forEach { action -> Text(action.error,color=CyberRed,fontSize=12.sp) }
-                    TextButton(onClick={viewModel.syncWithCloud()},enabled=!isSyncing){Text("Đồng bộ lại")}
-                    if(pendingActions.any { it.error.isNotEmpty() }) TextButton(onClick={viewModel.discardRejectedActions()},enabled=!isSyncing){Text("Bỏ thao tác bị từ chối")}
-                }
-            }
-        }
-        // ── THÔNG BÁO ĐỒNG BỘ NẾU CÓ ──
-        AnimatedVisibility(visible = syncMsg != null) {
+        val hasRejected = pendingActions.any { it.error.isNotEmpty() } || (syncMsg?.contains("từ chối") == true)
+        val pendingCount = pendingActions.count { it.error.isEmpty() }
+
+        if (hasRejected || pendingCount > 0 || syncMsg != null) {
+            val isError = hasRejected || (syncMsg != null && !syncMsg.contains("thành công", ignoreCase = true))
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = CyberPrimary.copy(alpha = 0.15f),
-                border = BorderStroke(1.dp, CyberPrimary)
+                shape = RoundedCornerShape(20.dp),
+                color = if (isError) CyberRed.copy(alpha = 0.12f) else IceBlueContainer,
+                border = BorderStroke(1.dp, if (isError) CyberRed.copy(alpha = 0.4f) else CyberSurfaceLight),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CloudDone,
-                        contentDescription = null,
-                        tint = CyberPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = syncMsg ?: "",
-                        fontSize = 14.sp,
-                        color = CyberText
-                    )
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isError) Icons.Default.Warning else Icons.Default.CloudSync,
+                            contentDescription = null,
+                            tint = if (isError) CyberRed else CyberPrimary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (hasRejected) "Xung đột đồng bộ Cloud" else if (pendingCount > 0) "Đang chờ đồng bộ" else "Trạng thái Cloud",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = if (isError) CyberRed else CyberText
+                            )
+                            if (syncMsg != null) {
+                                Text(
+                                    text = syncMsg,
+                                    fontSize = 12.sp,
+                                    color = if (isError) CyberRed.copy(alpha = 0.9f) else CyberMuted
+                                )
+                            } else if (pendingCount > 0) {
+                                Text(
+                                    text = "Có $pendingCount thao tác đang chờ gửi lên máy chủ...",
+                                    fontSize = 12.sp,
+                                    color = CyberMuted
+                                )
+                            }
+                        }
+                    }
+
+                    if (hasRejected) {
+                        pendingActions.filter { it.error.isNotEmpty() }.take(3).forEach { action ->
+                            Text(
+                                text = "• " + action.error,
+                                color = CyberRed,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (hasRejected) {
+                            Button(
+                                onClick = { viewModel.discardRejectedActions() },
+                                enabled = !isSyncing,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = CyberRed,
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Bỏ thao tác lỗi & Đồng bộ lại", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.syncWithCloud() },
+                            enabled = !isSyncing,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = if (hasRejected) Modifier else Modifier.fillMaxWidth()
+                        ) {
+                            if (isSyncing) {
+                                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Đang đồng bộ...", fontSize = 12.sp)
+                            } else {
+                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Đồng bộ lại", fontSize = 12.sp)
+                            }
+                        }
+                    }
                 }
             }
         }

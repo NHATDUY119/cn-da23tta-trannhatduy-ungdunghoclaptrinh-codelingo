@@ -131,7 +131,7 @@ class LessonViewModel(
         val q=lesson.questions.getOrNull(currentQuestionIdx) ?: return
         val answer=if(q.isTextInput()) inputTextAnswer else q.options.getOrNull(selectedOptionIdx ?: -1) ?: return
         isAnswerChecked=true
-        isCorrectAnswer=if(q.isTextInput()) com.example.domain.AnswerEvaluator.text(answer,q.getCorrectTextAnswer())
+        isCorrectAnswer=if(q.isTextInput()) com.example.domain.AnswerEvaluator.text(answer,q.getCorrectTextAnswer(),codeSnippet=q.codeSnippet)
             else com.example.domain.AnswerEvaluator.choice(selectedOptionIdx,q.correctAnswerIdx,q.options.size)
         lessonAnswers[q.id]=answer
         if(isCorrectAnswer){SoundPlayer.playCorrect();lessonCorrectCount++;updateQuestProgress(2,1)}else SoundPlayer.playIncorrect()

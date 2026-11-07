@@ -82,6 +82,7 @@ fun AiMarkdownView(
         parts.forEach { part ->
             when (part) {
                 is AiMarkdownPart.Text -> {
+                    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                     val formattedText = remember(part.content, boldColor, codeColor, codeBgColor) {
                         CodeHighlighter.formatAiMarkdown(
                             rawText = part.content,
@@ -90,13 +91,23 @@ fun AiMarkdownView(
                             codeBgColor = codeBgColor
                         )
                     }
-                    Text(
+                    androidx.compose.foundation.text.ClickableText(
                         text = formattedText,
-                        color = CyberText,
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp,
-                        letterSpacing = 0.1.sp,
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Default
+                        style = androidx.compose.ui.text.TextStyle(
+                            color = CyberText,
+                            fontSize = 14.sp,
+                            lineHeight = 22.sp,
+                            letterSpacing = 0.1.sp,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Default
+                        ),
+                        onClick = { offset ->
+                            formattedText.getStringAnnotations(tag = "URL", start = offset, end = offset)
+                                .firstOrNull()?.let { annotation ->
+                                    try {
+                                        uriHandler.openUri(annotation.item)
+                                    } catch (_: Exception) {}
+                                }
+                        }
                     )
                 }
                 is AiMarkdownPart.CodeBlock -> {

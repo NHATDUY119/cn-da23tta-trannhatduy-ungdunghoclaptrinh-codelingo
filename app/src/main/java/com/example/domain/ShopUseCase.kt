@@ -3,26 +3,95 @@ package com.example.domain
 import com.example.data.UserProgress
 import kotlin.random.Random
 
+data class ChestReward(
+    val type: String, // "xp", "gems", "hearts"
+    val amount: Int,
+    val description: String
+)
+
+data class PurchaseResult(
+    val progress: UserProgress,
+    val message: String,
+    val chestReward: ChestReward? = null
+)
+
 /** Chính sách Shop cục bộ cho Khách; tài khoản đăng nhập được server xác nhận. */
-class ShopUseCase(private val random: Random = Random.Default, private val now: () -> Long = System::currentTimeMillis) {
-    fun purchase(p: UserProgress, product: String): UserProgress {
-        val cost=when(product){"heart"->15;"refill"->100;"chest"->30;"freeze"->50;"booster"->45;else->error("Sản phẩm không hợp lệ.")}
-        check(p.gems>=cost){"Không đủ Gems."}
-        check(product !in listOf("heart","refill") || p.hearts<10){"Tim đã đầy."}
-        check(product!="freeze" || p.streakFreezeCount<2){"Đã có tối đa 2 Freeze."}
-        var result=p.copy(gems=p.gems-cost)
-        result=when(product){
-            "heart"->result.copy(hearts=p.hearts+1)
-            "refill"->result.copy(hearts=10)
-            "freeze"->result.copy(streakFreezeCount=p.streakFreezeCount+1)
-            "booster"->result.copy(doubleXpEndTimeMillis=maxOf(now(),p.doubleXpEndTimeMillis)+900000)
-            "chest"->when(random.nextInt(100)){
-                in 0..39->result.copy(xp=p.xp+random.nextInt(15,60))
-                in 40..74->result.copy(gems=result.gems+random.nextInt(20,50))
-                else->result.copy(hearts=minOf(10,p.hearts+random.nextInt(1,4)))
+class ShopUseCase(
+    private val random: Random = Random.Default,
+    private val now: () -> Long = System::currentTimeMillis
+) {
+    fun rollChestReward(): ChestReward {
+        return when (random.nextInt(100)) {
+            in 0..39 -> {
+                val amount = random.nextInt(15, 60)
+                ChestReward(type = "xp", amount = amount, description = "+$amount XP ⚡")
             }
-            else->result
+            in 40..74 -> {
+                val amount = random.nextInt(20, 50)
+                ChestReward(type = "gems", amount = amount, description = "+$amount Gems 💎")
+            }
+            else -> {
+                val amount = random.nextInt(1, 4)
+                ChestReward(type = "hearts", amount = amount, description = "+$amount Tim ❤️")
+            }
         }
-        return if(result.hearts==10)result.copy(lastHeartLostTimeMillis=0)else result
+    }
+
+    fun purchaseWithDetails(
+        p: UserProgress,
+        product: String,
+        presetChestReward: ChestReward? = null
+    ): PurchaseResult {
+        val cost = when (product) {
+            "heart" -> 15
+            "refill" -> 100
+            "chest" -> 30
+            "freeze" -> 50
+            "booster" -> 45
+            else -> error("Sản phẩm không hợp lệ.")
+        }
+        check(p.gems >= cost) { "Không đủ Gems." }
+        check(product !in listOf("heart", "refill") || p.hearts < 10) { "Tim đã đầy." }
+        check(product != "freeze" || p.streakFreezeCount < 2) { "Đã có tối đa 2 Freeze." }
+
+        var result = p.copy(gems = p.gems - cost)
+        var chestReward: ChestReward? = null
+        val message = when (product) {
+            "heart" -> {
+                result = result.copy(hearts = p.hearts + 1)
+                "Đã mua +1 Tim! ❤️"
+            }
+            "refill" -> {
+                result = result.copy(hearts = 10)
+                "Đã nạp đầy 10 Tim! ❤️"
+            }
+            "freeze" -> {
+                result = result.copy(streakFreezeCount = p.streakFreezeCount + 1)
+                "Đã trang bị 1 Đóng Băng Streak! ❄️"
+            }
+            "booster" -> {
+                result = result.copy(doubleXpEndTimeMillis = maxOf(now(), p.doubleXpEndTimeMillis) + 900000)
+                "Đã kích hoạt 2X XP Booster trong 15 phút! ⚡"
+            }
+            "chest" -> {
+                val reward = presetChestReward ?: rollChestReward()
+                chestReward = reward
+                result = when (reward.type) {
+                    "xp" -> result.copy(xp = p.xp + reward.amount)
+                    "gems" -> result.copy(gems = result.gems + reward.amount)
+                    "hearts" -> result.copy(hearts = minOf(10, p.hearts + reward.amount))
+                    else -> result
+                }
+                "🎁 Bạn mở được: ${reward.description}"
+            }
+            else -> "Đã mua vật phẩm thành công!"
+        }
+
+        val finalProgress = if (result.hearts == 10) result.copy(lastHeartLostTimeMillis = 0) else result
+        return PurchaseResult(finalProgress, message, chestReward)
+    }
+
+    fun purchase(p: UserProgress, product: String): UserProgress {
+        return purchaseWithDetails(p, product).progress
     }
 }

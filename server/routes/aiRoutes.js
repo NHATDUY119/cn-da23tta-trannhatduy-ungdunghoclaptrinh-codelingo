@@ -14,21 +14,38 @@ const router = express.Router();
  * Yêu cầu quyền ADMIN
  */
 router.post('/generate-question', verifyToken, requireRole('ADMIN'), async (req, res) => {
-  const { language = 'Python', topic, difficulty = 'Trung bình', questionType = 'MULTIPLE_CHOICE' } = req.body;
+  const { language = 'Python', topic = '', difficulty = 'Trung bình', questionType = 'MULTIPLE_CHOICE', sourceText = '' } = req.body;
 
-  if (typeof topic!=='string' || !topic.trim() || topic.length>2000 || !['Python','C'].includes(language) || !['MULTIPLE_CHOICE','FILL_BLANK'].includes(questionType)) {
-    return res.status(400).json({ success: false, error: 'Vui lòng nhập chủ đề cần sinh câu hỏi (Ví dụ: Vòng lặp For, Con trỏ)!' });
+  const cleanSourceText = typeof sourceText === 'string' ? sourceText.trim().slice(0, 50000) : '';
+  const cleanTopic = typeof topic === 'string' ? topic.trim().slice(0, 2000) : '';
+
+  if (!cleanTopic && !cleanSourceText) {
+    return res.status(400).json({ success: false, error: 'Vui lòng nhập chủ đề hoặc cung cấp nội dung tài liệu nguồn để tạo câu hỏi!' });
   }
 
+  if (!['Python','C'].includes(language) || !['MULTIPLE_CHOICE','FILL_BLANK'].includes(questionType)) {
+    return res.status(400).json({ success: false, error: 'Ngôn ngữ hoặc định dạng câu hỏi không hợp lệ!' });
+  }
+
+  const finalTopic = cleanTopic || 'Kiến thức cốt lõi từ tài liệu nguồn';
   const apiKey = require('../config').geminiKey;
 
   // Prompt kỹ thuật chuyên sâu (System Prompt Engineering)
   const systemPrompt = `
 Bạn là một Giảng viên CNTT và Chuyên gia biên soạn bài tập lập trình của nền tảng CodeLingo.
 Hãy sinh MỘT câu hỏi lập trình bằng ngôn ngữ ${language} với các yêu cầu sau:
-- Chủ đề: ${topic}
+- Chủ đề / Định hướng: ${finalTopic}
 - Độ khó: ${difficulty}
-- Định dạng câu hỏi: ${questionType} (MULTIPLE_CHOICE, FILL_BLANK, hoặc CODE_RUN)
+- Định dạng câu hỏi: ${questionType} (MULTIPLE_CHOICE hoặc FILL_BLANK)
+${cleanSourceText ? `
+DƯỚI ĐÂY LÀ NỘI DUNG TÀI LIỆU NGUỒN (TEXT / FILE) BẮT BUỘC PHẢI BÁM SÁT:
+"""
+${cleanSourceText}
+"""
+YÊU CẦU ĐẶC BIỆT KHI CÓ TÀI LIỆU NGUỒN:
+- Câu hỏi, đoạn mã minh họa và các phương án lựa chọn BẮT BUỘC phải trích xuất trực tiếp từ các khái niệm, cú pháp hoặc logic trong tài liệu nguồn ở trên.
+- Trong trường "explanation", hãy giải thích vì sao đáp án đó đúng và trích dẫn hoặc nêu rõ căn cứ dựa trên tài liệu nguồn.
+` : ''}
 
 BẮT BUỘC trả về duy nhất một đối tượng JSON hợp lệ (không kèm markdown \`\`\`json hoặc bất kỳ lời dẫn giải nào khác ngoài chuỗi JSON) theo đúng cấu trúc sau:
 {
@@ -165,6 +182,7 @@ Yêu cầu phản hồi:
 - Trả lời trực tiếp và rõ ràng câu hỏi trên của học viên.
 - BẮT BUỘC cung cấp một đoạn mã ví dụ ngắn gọn, chuẩn cú pháp ${language}.
 - Đưa ra 1 mẹo thực chiến (Pro Tip) ngắn 1 dòng.
+- BẮT BUỘC có mục "📚 **Nguồn tham khảo & kiểm chứng:**" ở cuối bài, trích dẫn tài liệu chính thống tương ứng với ${language} (ví dụ: Python Docs docs.python.org hoặc Tiêu chuẩn C cppreference.com kèm mục cụ thể).
 - Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
 ` : `
 Bạn là một Gia sư lập trình AI thông minh, tận tâm của ứng dụng CodeLingo.
@@ -183,6 +201,10 @@ Yêu cầu phản hồi:
 ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" của học viên chưa đúng và cách khắc phục.` : '- Nhắc nhở ngắn về lỗi sai phổ biến mà người mới học hay mắc phải ở câu này.'}
 - Cung cấp một đoạn mã ví dụ minh họa ngắn gọn, chuẩn cú pháp ${language}.
 - Đưa ra 1 mẹo lập trình (Pro Tip) ngắn gọn dễ nhớ trong 1 dòng.
+- BẮT BUỘC có mục "📚 **Nguồn tham khảo & kiểm chứng:**" ở cuối bài:
+  + Nếu là Python: trích dẫn tài liệu chính thức Python Docs (docs.python.org) hoặc tài liệu chuẩn PEP / Standard Library liên quan.
+  + Nếu là C: trích dẫn tiêu chuẩn C (ISO C99/C11) hoặc cppreference.com/w/c với tên hàm / toán tử tương ứng.
+  + Ghi chú đối chiếu với Giáo trình chuẩn CodeLingo.
 - Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
 `;
 
@@ -233,6 +255,13 @@ ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" 
   }
 
   if (tutorResponse) {
+    if (!tutorResponse.includes('Nguồn tham khảo') && !tutorResponse.includes('docs.python.org') && !tutorResponse.includes('cppreference')) {
+      const langLower = (language || '').toLowerCase();
+      const defaultSource = langLower === 'c'
+        ? '\n\n📚 **Nguồn tham khảo & kiểm chứng:**\n- Tiêu chuẩn ISO C (C99/C11) · https://en.cppreference.com/w/c\n- Đối chiếu: Giáo trình lý thuyết CodeLingo (C)'
+        : '\n\n📚 **Nguồn tham khảo & kiểm chứng:**\n- Tài liệu chính thức Python Docs · https://docs.python.org/3/\n- Đối chiếu: Giáo trình lý thuyết CodeLingo (Python)';
+      tutorResponse += defaultSource;
+    }
     return res.json({
       success: true,
       tutorResponse: tutorResponse.trim()

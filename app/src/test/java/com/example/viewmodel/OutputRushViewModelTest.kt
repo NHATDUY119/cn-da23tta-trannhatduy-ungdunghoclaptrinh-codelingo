@@ -191,6 +191,12 @@ class OutputRushViewModelTest {
         assertEquals(RushPhase.FINISHED, viewModel.phase)
         assertEquals(RushTier.BRONZE, viewModel.result!!.tier)
         assertFalse(viewModel.result!!.tierAlreadyClaimed)
+        // Chưa bấm nhận thì chưa tự động nhận thưởng
+        assertEquals(0, rewards.size)
+        assertTrue(viewModel.claimedRanks.isEmpty())
+
+        // Người dùng bấm nhận phần thưởng
+        assertTrue(viewModel.claimAllPendingRewards())
         assertEquals(1, rewards.size)
         assertEquals("Python", rewards[0].second)
         val commands = rewards[0].third
@@ -204,6 +210,7 @@ class OutputRushViewModelTest {
 
         assertEquals(RushTier.BRONZE, viewModel.result!!.tier)
         assertTrue(viewModel.result!!.tierAlreadyClaimed)
+        assertFalse(viewModel.claimAllPendingRewards())
         assertEquals("Mốc đã nhận hôm nay thì không gửi lại", 1, rewards.size)
     }
 
@@ -235,8 +242,18 @@ class OutputRushViewModelTest {
         advance(RushRules.ROUND_SECONDS * 1000L + 500)
 
         assertEquals(RushTier.SILVER.minCorrect, viewModel.maxCorrectToday)
-        // Mốc Bronze và Silver đã được tự động claim trong finishRound
+        // Mốc Bronze và Silver chưa tự động claim, đang chờ người dùng claim
+        assertFalse(viewModel.claimedRanks.contains(RushTier.BRONZE.rank))
+        assertFalse(viewModel.claimedRanks.contains(RushTier.SILVER.rank))
+
+        // Người dùng ấn nhận mốc Bronze thủ công
+        val claimBronzeSuccess = viewModel.claimReward(RushTier.BRONZE)
+        assertTrue(claimBronzeSuccess)
         assertTrue(viewModel.claimedRanks.contains(RushTier.BRONZE.rank))
+
+        // Người dùng ấn nhận mốc Silver thủ công
+        val claimSilverSuccess = viewModel.claimReward(RushTier.SILVER)
+        assertTrue(claimSilverSuccess)
         assertTrue(viewModel.claimedRanks.contains(RushTier.SILVER.rank))
 
         // Mốc Gold chưa đạt (cần 9 câu), claim thủ công sẽ thất bại
@@ -256,7 +273,8 @@ class OutputRushViewModelTest {
         repeat(RushTier.BRONZE.minCorrect) { answerCorrect() }
         advance(RushRules.ROUND_SECONDS * 1000L + 500)
 
-        // Đã đạt và nhận mốc Bronze ở C
+        // Người dùng nhận mốc Bronze ở C
+        assertTrue(viewModel.claimReward(RushTier.BRONZE))
         assertTrue(viewModel.claimedRanks.contains(RushTier.BRONZE.rank))
 
         // Chuyển sang Python

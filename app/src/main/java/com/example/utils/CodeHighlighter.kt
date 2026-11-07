@@ -1,11 +1,12 @@
 package com.example.utils
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 
 // ============================================================================
 // FILE: CodeHighlighter.kt
@@ -131,7 +132,7 @@ object CodeHighlighter {
         codeBgColor: Color
     ): AnnotatedString {
         return buildAnnotatedString {
-            val regex = Regex("""(\*\*.*?\*\*|`.*?`|(?m)^[-*]\s+)""")
+            val regex = Regex("""(\[.*?\]\(https?://[^\s)]+\)|https?://[^\s)]+|\*\*.*?\*\*|`.*?`|(?m)^[-*]\s+)""")
             var lastIdx = 0
 
             for (match in regex.findAll(rawText)) {
@@ -141,6 +142,39 @@ object CodeHighlighter {
 
                 val matchedStr = match.value
                 when {
+                    matchedStr.startsWith("[") && matchedStr.contains("](") && matchedStr.endsWith(")") -> {
+                        val label = matchedStr.substring(1, matchedStr.indexOf("]("))
+                        val url = matchedStr.substring(matchedStr.indexOf("](") + 2, matchedStr.length - 1)
+                        val start = length
+                        pushStringAnnotation(tag = "URL", annotation = url)
+                        append(label)
+                        addStyle(
+                            SpanStyle(
+                                fontWeight = FontWeight.Bold,
+                                color = boldColor,
+                                textDecoration = TextDecoration.Underline
+                            ),
+                            start,
+                            length
+                        )
+                        pop()
+                    }
+                    matchedStr.startsWith("http://") || matchedStr.startsWith("https://") -> {
+                        val url = matchedStr
+                        val start = length
+                        pushStringAnnotation(tag = "URL", annotation = url)
+                        append(url)
+                        addStyle(
+                            SpanStyle(
+                                fontWeight = FontWeight.Medium,
+                                color = boldColor,
+                                textDecoration = TextDecoration.Underline
+                            ),
+                            start,
+                            length
+                        )
+                        pop()
+                    }
                     matchedStr.startsWith("**") && matchedStr.endsWith("**") && matchedStr.length >= 4 -> {
                         val boldText = matchedStr.substring(2, matchedStr.length - 2)
                         val start = length

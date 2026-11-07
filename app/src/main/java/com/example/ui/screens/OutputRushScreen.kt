@@ -930,16 +930,16 @@ private fun RewardCard(result: RushResult, onClaimReward: () -> Unit = {}) {
     val earnedXp = if (result.earnedXp > 0) result.earnedXp else tier?.rewardXp ?: 0
     val earnedGems = if (result.earnedGems > 0) result.earnedGems else tier?.rewardGems ?: 0
 
-    val container = if (hasNewRewards) StatusSuccessBg else IceBlueContainer
-    val borderColor = if (hasNewRewards) StatusSuccess else CyberSurfaceLight
+    val container = if (hasNewRewards || (tier != null && result.tierAlreadyClaimed)) StatusSuccessBg else IceBlueContainer
+    val borderColor = if (hasNewRewards || (tier != null && result.tierAlreadyClaimed)) StatusSuccess else CyberSurfaceLight
 
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = container,
-        border = BorderStroke(if (hasNewRewards) 1.5.dp else 1.dp, borderColor),
+        border = BorderStroke(if (hasNewRewards || (tier != null && result.tierAlreadyClaimed)) 1.5.dp else 1.dp, borderColor),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when {
                 hasNewRewards -> {
                     val title = if (result.newlyClaimedTiers.size > 1) {
@@ -948,7 +948,7 @@ private fun RewardCard(result: RushResult, onClaimReward: () -> Unit = {}) {
                         "Đạt mốc ${tier?.label ?: ""}"
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CheckCircle, null, tint = StatusSuccess, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Default.EmojiEvents, null, tint = CyberYellow, modifier = Modifier.size(24.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             title,
@@ -963,23 +963,30 @@ private fun RewardCard(result: RushResult, onClaimReward: () -> Unit = {}) {
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = StatusSuccess.copy(alpha = 0.15f)
+                    Button(
+                        onClick = onClaimReward,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = NavyHeroBg,
+                            contentColor = NavyHeroText
+                        )
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(Icons.Default.CheckCircle, null, tint = StatusSuccess, modifier = Modifier.size(15.dp))
-                            Text(
-                                "✓ Đã nhận vào tài khoản",
-                                color = StatusSuccessText,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
+                        Icon(Icons.Default.CardGiftcard, null, tint = NavyHeroAccent, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("🎁 Nhận phần thưởng ngay", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    }
+                }
+                tier != null && result.tierAlreadyClaimed -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.CheckCircle, null, tint = StatusSuccess, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "✓ Đã nhận phần thưởng mốc ${tier.label}",
+                            color = StatusSuccessText,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                     }
                 }
                 tier != null -> {

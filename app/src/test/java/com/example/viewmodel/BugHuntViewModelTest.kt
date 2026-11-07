@@ -192,7 +192,12 @@ class BugHuntViewModelTest {
         assertNotNull(result)
         assertEquals(BugHuntTier.GOLD, result!!.tier)
         assertFalse(result.tierAlreadyClaimed)
+        // Chưa bấm nhận thì chưa tự động nhận thưởng
+        assertNull(rewardedTier)
+        assertTrue(viewModel.claimedRanks.isEmpty())
 
+        // Người dùng bấm nhận phần thưởng
+        assertTrue(viewModel.claimAllPendingRewards())
         assertEquals(BugHuntTier.GOLD, rewardedTier)
         assertEquals("Python", rewardedLanguage)
         assertNotNull(rewardedCommands)
@@ -214,7 +219,18 @@ class BugHuntViewModelTest {
         advance(BugHuntRules.ROUND_SECONDS * 1000L + 500)
 
         assertEquals(BugHuntTier.SILVER.minCorrect, viewModel.maxCorrectToday)
+        // Khi ván kết thúc, mốc chưa tự động nhận
+        assertFalse(viewModel.claimedRanks.contains(BugHuntTier.BRONZE.rank))
+        assertFalse(viewModel.claimedRanks.contains(BugHuntTier.SILVER.rank))
+
+        // Người dùng ấn nhận mốc Bronze thủ công
+        val claimBronzeSuccess = viewModel.claimReward(BugHuntTier.BRONZE)
+        assertTrue(claimBronzeSuccess)
         assertTrue(viewModel.claimedRanks.contains(BugHuntTier.BRONZE.rank))
+
+        // Người dùng ấn nhận mốc Silver thủ công
+        val claimSilverSuccess = viewModel.claimReward(BugHuntTier.SILVER)
+        assertTrue(claimSilverSuccess)
         assertTrue(viewModel.claimedRanks.contains(BugHuntTier.SILVER.rank))
 
         // Mốc Gold chưa đạt (cần 10 bug), claim thủ công sẽ thất bại
@@ -234,7 +250,8 @@ class BugHuntViewModelTest {
         repeat(BugHuntTier.BRONZE.minCorrect) { selectCorrect() }
         advance(BugHuntRules.ROUND_SECONDS * 1000L + 500)
 
-        // Đã đạt và nhận mốc Bronze ở C
+        // Nhận mốc Bronze ở C
+        assertTrue(viewModel.claimReward(BugHuntTier.BRONZE))
         assertTrue(viewModel.claimedRanks.contains(BugHuntTier.BRONZE.rank))
 
         // Chuyển sang Python

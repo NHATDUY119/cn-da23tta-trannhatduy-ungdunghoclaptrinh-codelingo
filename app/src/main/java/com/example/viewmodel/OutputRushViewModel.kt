@@ -281,24 +281,9 @@ class OutputRushViewModel @JvmOverloads constructor(
         val newlyClaimed = eligibleTiers.filter { claimKey(language, it) !in currentClaims }
         val alreadyClaimed = highestTier != null && newlyClaimed.isEmpty()
 
-        var totalEarnedXp = 0
-        var totalEarnedGems = 0
-
-        if (newlyClaimed.isNotEmpty()) {
-            saveClaims(newlyClaimed.map { claimKey(language, it) })
-            totalEarnedXp = newlyClaimed.sumOf { it.rewardXp }
-            totalEarnedGems = newlyClaimed.sumOf { it.rewardGems }
-            rewardHandler?.invoke(
-                highestTier ?: newlyClaimed.last(),
-                language,
-                JSONArray(commands.toString()),
-                score,
-                bestStreak,
-                reason.name.lowercase(),
-                totalEarnedXp,
-                totalEarnedGems
-            )
-        }
+        // Không tự động nhận thưởng: người dùng sẽ bấm "Nhận" thủ công trên Result screen hoặc sảnh chờ
+        val totalEarnedXp = newlyClaimed.sumOf { it.rewardXp }
+        val totalEarnedGems = newlyClaimed.sumOf { it.rewardGems }
 
         if (correctCount > maxCorrectToday) {
             maxCorrectToday = correctCount
@@ -418,7 +403,9 @@ class OutputRushViewModel @JvmOverloads constructor(
             val remaining = r.newlyClaimedTiers.filter { it != tier }
             result = r.copy(
                 newlyClaimedTiers = remaining,
-                tierAlreadyClaimed = remaining.isEmpty() && r.tier != null
+                tierAlreadyClaimed = remaining.isEmpty() && r.tier != null,
+                earnedXp = remaining.sumOf { it.rewardXp },
+                earnedGems = remaining.sumOf { it.rewardGems }
             )
         }
         SoundPlayer.playVictory()

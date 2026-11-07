@@ -30,7 +30,7 @@ class MistakeReviewViewModel(private val repository:MistakeRepository,private va
         val options=mistake.optionsJson.split("||")
         val answer=if(mistake.isTextInput())inputTextAnswer else options.getOrNull(selectedMistakeOptionIdx ?: -1) ?: return
         val expected=if(mistake.isTextInput())mistake.getCorrectTextAnswer() else options.getOrNull(mistake.correctAnswerIdx) ?: return
-        val correct=AnswerEvaluator.text(answer,expected)
+        val correct=if(mistake.isTextInput()) AnswerEvaluator.text(answer,expected,codeSnippet=mistake.codeSnippet) else AnswerEvaluator.choice(selectedMistakeOptionIdx,mistake.correctAnswerIdx,options.size)
         answeredOwner=owner
         isMistakeAnswerChecked=true
         isMistakeCorrect=correct

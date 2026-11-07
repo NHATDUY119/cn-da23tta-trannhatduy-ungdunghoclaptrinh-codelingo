@@ -61,12 +61,12 @@ fun ShopScreen(
     // Lấy thông báo hiện tại từ ViewModel (null = không có thông báo)
     val shopMessage = viewModel.shopMessage
 
-    // ── TỰ ĐỘNG ẨN THÔNG BÁO SAU 3 GIÂY ──
+    // ── TỰ ĐỘNG ẨN THÔNG BÁO SAU 4 GIÂY ──
     // LaunchedEffect(key): mỗi khi shopMessage thay đổi → coroutine này restart
-    // Nếu shopMessage != null → đợi 3 giây → gọi clearShopMessage() để ẩn
+    // Nếu shopMessage != null → đợi 4 giây → gọi clearShopMessage() để ẩn
     androidx.compose.runtime.LaunchedEffect(shopMessage) {
         if (shopMessage != null) {
-            kotlinx.coroutines.delay(3000)
+            kotlinx.coroutines.delay(4000)
             viewModel.clearShopMessage()
         }
     }
@@ -244,6 +244,104 @@ fun ShopScreen(
                     }
                 }
             }
+        }
+
+        // Hộp thoại chúc mừng khi mở Rương May Mắn
+        val openedChest = viewModel.openedChestReward
+        if (openedChest != null) {
+            AlertDialog(
+                onDismissRequest = { viewModel.clearChestReward() },
+                shape = RoundedCornerShape(26.dp),
+                containerColor = CyberSurface,
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CardGiftcard,
+                            contentDescription = null,
+                            tint = CyberYellow,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Text(
+                            text = "Rương May Mắn!",
+                            fontWeight = FontWeight.ExtraBold,
+                            color = CyberText,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            text = "Chúc mừng bạn đã mở rương và nhận được phần thưởng:",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = CyberMuted,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = IceBlueContainer,
+                            border = BorderStroke(1.dp, CyberSurfaceLight),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                val (icon, tint) = when (openedChest.type) {
+                                    "xp" -> Icons.Default.Bolt to CyberYellow
+                                    "gems" -> Icons.Default.Diamond to CyberPrimary
+                                    "hearts" -> Icons.Default.Favorite to StatusError
+                                    else -> Icons.Default.CardGiftcard to CyberYellow
+                                }
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(36.dp)
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    text = openedChest.description,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = CyberText
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "Phần thưởng đã được cộng ngay vào tài khoản của bạn!",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NavyHeroMuted,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = { viewModel.clearChestReward() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = NavyHeroBg,
+                            contentColor = NavyHeroText
+                        ),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Tuyệt vời 🎉", fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            )
         }
     }
 }

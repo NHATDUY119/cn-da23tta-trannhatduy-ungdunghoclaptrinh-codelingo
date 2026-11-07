@@ -61,7 +61,7 @@ fun LessonScreen(
 
     LaunchedEffect(currentQuestion.id) {
         if (currentQuestion.isTextInput() && viewModel.inputTextAnswer.isEmpty()) {
-            if (currentQuestion.codeSnippet.isNotBlank()) {
+            if (currentQuestion.codeSnippet.isNotBlank() && currentQuestion.codeSnippet.trim() != "...") {
                 viewModel.updateInputTextAnswer(currentQuestion.codeSnippet)
             }
         }
@@ -250,25 +250,11 @@ fun LessonScreen(
 
             // ── KHU VỰC BÀI TẬP & TRẢ LỜI ──
             if (currentQuestion.isTextInput()) {
-                val canRunCode = viewModel.inputTextAnswer.isNotBlank() &&
-                    !viewModel.inputTextAnswer.contains("____") &&
-                    !viewModel.inputTextAnswer.contains("...")
-
                 TerminalCodeBlock(
                     code = viewModel.inputTextAnswer,
                     language = progress.currentLanguage,
                     isEditable = !viewModel.isAnswerChecked,
-                    onCodeChange = { if (!viewModel.isAnswerChecked) viewModel.updateInputTextAnswer(it) },
-                    onRunCode = if (canRunCode) {
-                        { viewModel.runCodeOnline(viewModel.inputTextAnswer, progress.currentLanguage) }
-                    } else null,
-                    isRunningCode = viewModel.isRunningCode,
-                    output = viewModel.codeRunOutput,
-                    onCloseOutput = { viewModel.clearCodeRunOutput() },
-                    executionTimeMs = viewModel.codeRunExecutionTime,
-                    isSuccess = viewModel.codeRunSuccess,
-                    runButtonEnabled = canRunCode,
-                    runButtonTooltip = if (!canRunCode) "Hoàn thiện code để chạy" else "Chạy thử"
+                    onCodeChange = { if (!viewModel.isAnswerChecked) viewModel.updateInputTextAnswer(it) }
                 )
             } else {
                 if (currentQuestion.codeSnippet.isNotEmpty()) {
@@ -281,22 +267,10 @@ fun LessonScreen(
                         currentQuestion.codeSnippet
                     }
 
-                    val canRunCode = displayCode.isNotBlank() && !displayCode.contains("____") && !displayCode.contains("___")
-
                     TerminalCodeBlock(
                         code = displayCode,
                         language = progress.currentLanguage,
-                        isEditable = false,
-                        onRunCode = if (canRunCode) {
-                            { viewModel.runCodeOnline(displayCode, progress.currentLanguage) }
-                        } else null,
-                        isRunningCode = viewModel.isRunningCode,
-                        output = viewModel.codeRunOutput,
-                        onCloseOutput = { viewModel.clearCodeRunOutput() },
-                        executionTimeMs = viewModel.codeRunExecutionTime,
-                        isSuccess = viewModel.codeRunSuccess,
-                        runButtonEnabled = canRunCode,
-                        runButtonTooltip = if (!canRunCode && isBlankFilling) "Chọn từ để chạy" else "Chạy thử"
+                        isEditable = false
                     )
                 }
 
@@ -826,7 +800,11 @@ fun LessonScreen(
                                 val lastAns = viewModel.lastAiUserAnswer
                                 if (lastQ != null) {
                                     val correctAns = if (lastQ.isTextInput()) lastQ.getCorrectTextAnswer() else lastQ.options.getOrNull(lastQ.correctAnswerIdx) ?: ""
-                                    val isUserRight = lastAns.isNotBlank() && lastAns.trim() == correctAns.trim()
+                                    val isUserRight = lastAns.isNotBlank() && if (lastQ.isTextInput()) {
+                                        com.example.domain.AnswerEvaluator.text(lastAns, correctAns, codeSnippet = lastQ.codeSnippet)
+                                    } else {
+                                        lastAns.trim() == correctAns.trim()
+                                    }
 
                                     Surface(
                                         shape = RoundedCornerShape(20.dp),

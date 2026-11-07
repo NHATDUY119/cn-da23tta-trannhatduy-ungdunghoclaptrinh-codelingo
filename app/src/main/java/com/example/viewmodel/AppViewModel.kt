@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.*
 import com.example.data.api.UserDto
+import com.example.domain.ChestReward
 import com.example.utils.NotificationHelper
 import com.example.utils.SoundPlayer
 import kotlinx.coroutines.delay
@@ -157,6 +158,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         viewModelScope.launch {
             isSyncingCloud = true
             try {
+                val pending = pendingActions.value
+                if (pending.isNotEmpty() && pending.all { it.error.isNotEmpty() }) {
+                    progressSyncRepo.discardRejected(uid)
+                }
                 val displayName = authRepo.getUserDisplayName()
                 val isGuest = authRepo.isGuestUser()
                 userProgressRepo.syncWithCloud(uid, displayName, isGuest).getOrThrow()
@@ -505,6 +510,12 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         get()=shopModel.message
         private set(value){shopModel.message=value}
 
+    /** Phần thưởng nhận được khi mở Rương May Mắn */
+    val openedChestReward: ChestReward?
+        get() = shopModel.openedChestReward
+
+    fun clearChestReward() = shopModel.clearChestReward()
+
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║            CÀI ĐẶT ỨNG DỤNG (SharedPreferences)                      ║
     // ║                                                                      ║
@@ -760,14 +771,18 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
 
     fun discardRejectedActions() {
         val owner=authRepo.getCurrentUserId() ?: return
-        viewModelScope.launch { progressSyncRepo.discardRejected(owner);syncWithCloud() }
+        viewModelScope.launch {
+            progressSyncRepo.discardRejected(owner)
+            syncMessage = null
+            syncWithCloud()
+        }
     }
 
     fun claimQuestReward(questId:Int)=questModel.claim(questId)
 
     /**
-     * Ghi nhận thưởng Output Rush. Tài khoản Khách được cộng trực tiếp trên máy;
-     * tài khoản đăng nhập gửi danh sách đáp án để server chấm lại và cộng thưởng.
+     * Ghi nhận thưởng Output Rush. Cập nhật lạc quan XP/Gems ngay trên máy
+     * và đồng bộ danh sách đáp án để server xác thực và lưu kết quả ván chơi.
      */
     fun awardRushReward(
         tier: RushTier,
@@ -779,7 +794,6 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         earnedXp: Int = tier.rewardXp,
         earnedGems: Int = tier.rewardGems
     ) {
-        val guest = isGuestUser
         val payload = org.json.JSONObject()
             .put("language", language.lowercase())
             .put("commands", commands)
@@ -788,13 +802,13 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
             .put("endReason", endReason)
             .put("tierRank", tier.rank)
         recordAction("rush", payload) { p ->
-            if (guest) p.copy(xp = p.xp + earnedXp, gems = p.gems + earnedGems) else p
+            p.copy(xp = p.xp + earnedXp, gems = p.gems + earnedGems)
         }
     }
 
     /**
-     * Ghi nhận thưởng Bug Hunt. Khách được cộng điểm trên máy;
-     * tài khoản đăng nhập gửi danh sách dòng chọn để server xác thực và cộng thưởng.
+     * Ghi nhận thưởng Bug Hunt. Cập nhật lạc quan XP/Gems ngay trên máy
+     * và đồng bộ danh sách đáp án để server xác thực và lưu kết quả ván chơi.
      */
     fun awardBugHuntReward(
         tier: BugHuntTier,
@@ -806,7 +820,6 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         earnedXp: Int = tier.rewardXp,
         earnedGems: Int = tier.rewardGems
     ) {
-        val guest = isGuestUser
         val payload = org.json.JSONObject()
             .put("language", language.lowercase())
             .put("commands", commands)
@@ -815,7 +828,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
             .put("endReason", endReason)
             .put("tierRank", tier.rank)
         recordAction("bughunt", payload) { p ->
-            if (guest) p.copy(xp = p.xp + earnedXp, gems = p.gems + earnedGems) else p
+            p.copy(xp = p.xp + earnedXp, gems = p.gems + earnedGems)
         }
     }
     override fun onCleared() { learningTools.close(); lessonModel.close(); authModel.close(); shopModel.close(); questModel.close(); reviewModel.close(); leaderboardModel.close(); super.onCleared() }
