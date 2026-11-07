@@ -99,10 +99,23 @@
             <label for="aiExtraTopicInput">Định hướng trọng tâm (tùy chọn)</label>
             <input id="aiExtraTopicInput" placeholder="Ví dụ: Tập trung vào cú pháp, lỗi hay gặp hoặc câu hỏi vận dụng...">
           </div>
-          <div class="form-row"><div><label for="aiDifficultySelect">Độ khó</label><select id="aiDifficultySelect"><option value="Dễ">Cơ bản</option><option value="Trung bình" selected>Trung bình</option><option value="Khó">Nâng cao</option></select></div><div><label for="aiQuestionTypeSelect">Dạng câu hỏi</label><select id="aiQuestionTypeSelect"><option value="MULTIPLE_CHOICE">Trắc nghiệm</option><option value="FILL_BLANK">Điền đáp án</option></select></div></div>
+          <div class="form-row">
+            <div><label for="aiCountSelect">Số lượng câu</label><select id="aiCountSelect"><option value="1">1 câu</option><option value="3" selected>3 câu</option><option value="5">5 câu</option><option value="10">10 câu</option></select></div>
+            <div><label for="aiDifficultySelect">Độ khó</label><select id="aiDifficultySelect"><option value="Dễ">Cơ bản</option><option value="Trung bình" selected>Trung bình</option><option value="Khó">Nâng cao</option></select></div>
+          </div>
+          <label for="aiQuestionTypeSelect">Dạng câu hỏi</label><select id="aiQuestionTypeSelect"><option value="MULTIPLE_CHOICE">Trắc nghiệm</option><option value="FILL_BLANK">Điền đáp án</option></select>
           <p class="field-hint">Câu hỏi AI cần được kiểm tra trước khi xuất bản.</p><button id="btnTriggerAi" class="btn primary" type="submit">Tạo câu hỏi</button>
         </form>
-        <section class="panel ai-preview"><div class="panel-heading"><span class="step-number">2</span><div><h2>Kiểm tra kết quả</h2><p id="previewStatusBadge" class="muted" role="status">Chưa có câu hỏi</p></div></div><div id="aiPreviewContent" class="preview-body"><div class="empty-state"><span class="empty-symbol" aria-hidden="true">✦</span><h3>Xem trước câu hỏi AI</h3><p>Điền yêu cầu, chọn “Tạo câu hỏi” và kiểm tra kết quả tại đây.</p></div></div><div id="aiPreviewFooter" class="preview-footer" hidden><label for="aiTargetLessonSelect">Thêm vào bài học</label><select id="aiTargetLessonSelect"></select><button id="btnInsertAi" class="btn primary" onclick="insertAiQuestionToLesson()">Thêm vào giáo trình</button><p class="field-hint">Sau khi thêm, chọn “Lưu và xuất bản” để cập nhật giáo trình.</p></div></section></div>
+        <section class="panel ai-preview"><div class="panel-heading"><span class="step-number">2</span><div><h2>Kiểm tra kết quả</h2><p id="previewStatusBadge" class="muted" role="status">Chưa có câu hỏi</p></div></div>
+        <div id="aiBatchNav" class="ai-batch-nav" style="padding: 12px 24px 0; display: flex; gap: 6px; flex-wrap: wrap;" hidden></div>
+        <div id="aiPreviewContent" class="preview-body"><div class="empty-state"><span class="empty-symbol" aria-hidden="true">✦</span><h3>Xem trước câu hỏi AI</h3><p>Điền yêu cầu, chọn “Tạo câu hỏi” và kiểm tra kết quả tại đây.</p></div></div>
+        <div id="aiPreviewFooter" class="preview-footer" hidden><label for="aiTargetLessonSelect">Thêm vào bài học</label><select id="aiTargetLessonSelect"></select>
+          <div style="display: flex; gap: 8px; margin-top: 12px;">
+            <button id="btnInsertAi" class="btn" type="button" onclick="insertAiQuestionToLesson(false)">Thêm câu này</button>
+            <button id="btnInsertAllAi" class="btn primary" type="button" onclick="insertAiQuestionToLesson(true)">Thêm tất cả vào giáo trình</button>
+          </div>
+          <p class="field-hint">Sau khi thêm, chọn “Lưu và xuất bản” để cập nhật giáo trình.</p>
+        </div></section></div>
       </section>
       <section id="viewGames" class="games-view" aria-label="Quản lý Minigame OTA" hidden>
         <div class="panel games-toolbar">

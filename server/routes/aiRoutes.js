@@ -14,7 +14,8 @@ const router = express.Router();
  * Yêu cầu quyền ADMIN
  */
 router.post('/generate-question', verifyToken, requireRole('ADMIN'), async (req, res) => {
-  const { language = 'Python', topic = '', difficulty = 'Trung bình', questionType = 'MULTIPLE_CHOICE', sourceText = '' } = req.body;
+  const { language = 'Python', topic = '', difficulty = 'Trung bình', questionType = 'MULTIPLE_CHOICE', sourceText = '', count: rawCount = 1 } = req.body;
+  const count = Math.min(Math.max(parseInt(rawCount, 10) || 1, 1), 10);
 
   const cleanSourceText = typeof sourceText === 'string' ? sourceText.trim().slice(0, 50000) : '';
   const cleanTopic = typeof topic === 'string' ? topic.trim().slice(0, 2000) : '';
@@ -33,22 +34,23 @@ router.post('/generate-question', verifyToken, requireRole('ADMIN'), async (req,
   // Prompt kỹ thuật chuyên sâu (System Prompt Engineering)
   const systemPrompt = `
 Bạn là một Giảng viên CNTT và Chuyên gia biên soạn bài tập lập trình của nền tảng CodeLingo.
-Hãy sinh MỘT câu hỏi lập trình bằng ngôn ngữ ${language} với các yêu cầu sau:
+Hãy sinh ${count === 1 ? 'MỘT câu hỏi' : `${count} CÂU HỎI KHÁC NHAU`} lập trình bằng ngôn ngữ ${language} với các yêu cầu sau:
 - Chủ đề / Định hướng: ${finalTopic}
 - Độ khó: ${difficulty}
 - Định dạng câu hỏi: ${questionType} (MULTIPLE_CHOICE hoặc FILL_BLANK)
+- Số lượng: ${count} câu hỏi
 ${cleanSourceText ? `
 DƯỚI ĐÂY LÀ NỘI DUNG TÀI LIỆU NGUỒN (TEXT / FILE) BẮT BUỘC PHẢI BÁM SÁT:
 """
 ${cleanSourceText}
 """
 YÊU CẦU ĐẶC BIỆT KHI CÓ TÀI LIỆU NGUỒN:
-- Câu hỏi, đoạn mã minh họa và các phương án lựa chọn BẮT BUỘC phải trích xuất trực tiếp từ các khái niệm, cú pháp hoặc logic trong tài liệu nguồn ở trên.
+- Tất cả câu hỏi, đoạn mã minh họa và các phương án lựa chọn BẮT BUỘC phải trích xuất trực tiếp từ các khái niệm, cú pháp hoặc logic trong tài liệu nguồn ở trên.
 - Trong trường "explanation", hãy giải thích vì sao đáp án đó đúng và trích dẫn hoặc nêu rõ căn cứ dựa trên tài liệu nguồn.
 ` : ''}
 
 BẮT BUỘC trả về duy nhất một đối tượng JSON hợp lệ (không kèm markdown \`\`\`json hoặc bất kỳ lời dẫn giải nào khác ngoài chuỗi JSON) theo đúng cấu trúc sau:
-{
+${count === 1 ? `{
   "questionText": "Nội dung câu hỏi rõ ràng, dễ hiểu bằng tiếng Việt",
   "codeSnippet": "Đoạn code minh họa (nếu có, không có thì để rỗng)",
   "questionType": "${questionType}",
@@ -59,11 +61,23 @@ BẮT BUỘC trả về duy nhất một đối tượng JSON hợp lệ (không
   "testCases": [
     {"input": "dữ liệu đầu vào", "expected_output": "kết quả mong đợi", "is_hidden": false}
   ]
-}
+}` : `[
+  {
+    "questionText": "Nội dung câu hỏi rõ ràng, dễ hiểu bằng tiếng Việt",
+    "codeSnippet": "Đoạn code minh họa (nếu có, không có thì để rỗng)",
+    "questionType": "${questionType}",
+    "options": ["Lựa chọn 1", "Lựa chọn 2", "Lựa chọn 3", "Lựa chọn 4"],
+    "correctAnswerIdx": 0,
+    "explanation": "Giải thích chi tiết tại sao đáp án đó đúng bằng tiếng Việt",
+    "starterCode": "",
+    "testCases": []
+  }
+]`}
 Lưu ý:
 - Nếu questionType là 'FILL_BLANK': options[0] là đáp án đúng, correctAnswerIdx là -1.
 - Nếu questionType là 'MULTIPLE_CHOICE': options gồm 4 đáp án, correctAnswerIdx là chỉ số từ 0 đến 3.
 - Nếu questionType là 'CODE_RUN': testCases phải có ít nhất 1-2 bộ test case hợp lệ.
+${count > 1 ? `- Hãy sinh đúng ${count} câu hỏi phong phú, không trùng lặp nhau.` : ''}
 `;
 
   // Dịch vụ AI chỉ hoạt động khi có cấu hình hợp lệ.
@@ -129,18 +143,46 @@ Lưu ý:
 
   try {
     const cleanJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
-    const generatedQuestion = JSON.parse(cleanJson);
-    generatedQuestion.questionType=questionType;
-    require('../services/curriculumService').validateCurriculum([{id:"validation_ch",title:"Kiểm tra",lessons:[{id:"validation_l",title:"Kiểm tra",questions:[{...generatedQuestion,id:"validation_q"}]}]}]);
+    const parsed = JSON.parse(cleanJson);
+    let questionList = [];
+    if (Array.isArray(parsed)) {
+      questionList = parsed;
+    } else if (parsed && Array.isArray(parsed.questions)) {
+      questionList = parsed.questions;
+    } else if (parsed && typeof parsed === 'object') {
+      questionList = [parsed];
+    }
+
+    if (!questionList.length) {
+      throw new Error('Không có câu hỏi nào trong phản hồi từ AI.');
+    }
+
+    questionList.forEach(q => {
+      q.questionType = questionType;
+      if (questionType === 'FILL_BLANK') {
+        q.correctAnswerIdx = -1;
+      }
+    });
+
+    require('../services/curriculumService').validateCurriculum([{
+      id: "validation_ch",
+      title: "Kiểm tra",
+      lessons: [{
+        id: "validation_l",
+        title: "Kiểm tra",
+        questions: questionList.map((q, idx) => ({ ...q, id: `validation_q_${idx}` }))
+      }]
+    }]);
 
     res.json({
       success: true,
-      message: 'Google Gemini AI đã tạo câu hỏi thành công! 🤖✨',
-      question: generatedQuestion
+      message: `Google Gemini AI đã tạo thành công ${questionList.length} câu hỏi! 🤖✨`,
+      question: questionList[0],
+      questions: questionList
     });
   } catch (err) {
     console.error('[AI Parse Error]:', err.message);
-    res.status(500).json({ success: false, error: 'Câu hỏi AI trả về không đúng định dạng.' });
+    res.status(500).json({ success: false, error: 'Câu hỏi AI trả về không đúng định dạng: ' + err.message });
   }
 });
 

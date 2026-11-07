@@ -253,3 +253,43 @@ test('Admin tạo câu hỏi AI từ dán văn bản và gửi sourceText lên A
   assert.equal(get('aiPreviewFooter').hidden, false);
 });
 
+test('Admin chọn số lượng câu hỏi và thêm tất cả bộ câu hỏi AI vào bài học', async t => {
+  const { w, get, requests } = await createUI(t, (url, options) => {
+    if (url === '/api/ai/generate-question') {
+      const qTemplate = fixture().chapters[0].lessons[0].questions[1];
+      const q1 = { ...qTemplate, questionText: 'Câu hỏi AI số 1' };
+      const q2 = { ...qTemplate, questionText: 'Câu hỏi AI số 2' };
+      const q3 = { ...qTemplate, questionText: 'Câu hỏi AI số 3' };
+      return reply({
+        success: true,
+        question: q1,
+        questions: [q1, q2, q3]
+      });
+    }
+  });
+
+  w.switchMainView('ai');
+  get('aiCountSelect').value = '3';
+  get('aiTopicInput').value = 'Xử lý chuỗi trong Python';
+  await w.generateAiQuestion();
+
+  const aiReq = requests.find(r => r.url === '/api/ai/generate-question');
+  assert.ok(aiReq);
+  assert.equal(JSON.parse(aiReq.body).count, 3);
+
+  assert.equal(get('aiBatchNav').hidden, false);
+  assert.match(get('previewStatusBadge').textContent, /Câu 1\/3/);
+
+  // Chuyển sang xem câu 2
+  w.selectAiPreviewIndex(1);
+  assert.match(get('previewStatusBadge').textContent, /Câu 2\/3/);
+  assert.match(get('aiPreviewContent').textContent, /Câu hỏi AI số 2/);
+
+  // Thêm tất cả 3 câu vào bài học
+  const initialCount = w.getActiveLesson().questions.length;
+  w.insertAiQuestionToLesson(true);
+  const newCount = w.getActiveLesson().questions.length;
+  assert.equal(newCount, initialCount + 3);
+});
+
+
