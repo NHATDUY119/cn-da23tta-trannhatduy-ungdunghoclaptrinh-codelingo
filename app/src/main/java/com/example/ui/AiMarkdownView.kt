@@ -5,18 +5,24 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.api.AiSourceDto
 import com.example.ui.theme.*
 import com.example.utils.CodeHighlighter
 
@@ -221,6 +227,88 @@ fun AiCodeBlockCard(
                     lineHeight = 20.sp,
                     fontFamily = JetBrainsMonoFont
                 )
+            }
+        }
+    }
+}
+
+/**
+ * [AiSourcesStrip] - Hiển thị danh sách nguồn tham khảo dạng thẻ nhấn mở trực tiếp tài liệu gốc.
+ */
+@Composable
+fun AiSourcesStrip(
+    sources: List<AiSourceDto>,
+    modifier: Modifier = Modifier
+) {
+    if (sources.isEmpty()) return
+    val uriHandler = LocalUriHandler.current
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "Nguồn đối chiếu nhanh",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = AppFont,
+            color = CyberMuted
+        )
+        sources.forEach { source ->
+            val hasLink = source.url.startsWith("http://", ignoreCase = true) ||
+                source.url.startsWith("https://", ignoreCase = true)
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = IceBlueContainer,
+                border = BorderStroke(1.dp, CyberSurfaceLight),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .then(
+                        if (hasLink) {
+                            Modifier.clickable {
+                                try {
+                                    uriHandler.openUri(source.url)
+                                } catch (_: Exception) {}
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (hasLink) Icons.AutoMirrored.Filled.OpenInNew else Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = null,
+                        tint = CyberPrimary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = source.title.ifBlank { source.url },
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = AppFont,
+                            color = CyberPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (source.detail.isNotBlank()) {
+                            Text(
+                                text = source.detail,
+                                fontSize = 11.sp,
+                                fontFamily = AppFont,
+                                color = CyberMuted,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
             }
         }
     }

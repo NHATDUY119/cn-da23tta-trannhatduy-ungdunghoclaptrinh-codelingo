@@ -203,7 +203,7 @@ function renderQuestions() {
       <label for="questionText">Nội dung câu hỏi</label><textarea id="questionText" rows="3" placeholder="Nhập câu hỏi rõ ràng, dễ hiểu…" oninput="updateQuestionField('questionText',this.value)">${escapeHtml(q.questionText)}</textarea>
       <label for="codeSnippet">Đoạn mã minh họa <span class="muted">(không bắt buộc)</span></label><textarea id="codeSnippet" class="code-editor" rows="4" spellcheck="false" placeholder="Nhập đoạn mã liên quan…" oninput="updateQuestionField('codeSnippet',this.value)">${escapeHtml(q.codeSnippet)}</textarea>
       ${optionsMarkup}
-      <label for="explanation">Giải thích đáp án</label><textarea id="explanation" rows="3" placeholder="Vì sao đáp án này đúng?" oninput="updateQuestionField('explanation',this.value)">${escapeHtml(q.explanation)}</textarea><p class="field-hint">Học viên xem phần giải thích sau khi trả lời.</p>`}
+      <label for="explanation">Giải thích đáp án</label><textarea id="explanation" rows="3" placeholder="Vì sao đáp án này đúng?" oninput="updateQuestionField('explanation',this.value)">${escapeHtml(q.explanation)}</textarea><p class="field-hint">Học viên xem phần giải thích sau khi trả lời.</p>${(()=>{ const { sources } = extractQuestionSourcesAndCleanExplanation(q); return sources.length ? renderSourcesSectionHtml(sources, true) : ''; })()}`}
     <div class="editor-pagination"><button class="btn" onclick="selectQuestion(${index-1})" ${index === 0 ? 'disabled' : ''}>← Câu trước</button><span class="muted">${index+1} / ${questions.length}</span><button class="btn" onclick="selectQuestion(${index+1})" ${index === questions.length-1 ? 'disabled' : ''}>Câu tiếp →</button></div></div>`;
   const nav = $('questionsContainer').querySelector('.question-nav'), active = nav.querySelector('.active');
   nav.scrollLeft = Math.max(0,active.offsetLeft-nav.offsetLeft-nav.clientWidth/3);
@@ -255,10 +255,64 @@ async function deleteQuestion() {
   if (!await askConfirmation(`Xóa câu ${selectedQuestionIndex+1}?`,'Thay đổi có hiệu lực sau khi lưu và xuất bản giáo trình.','Xóa câu hỏi',true)) return;
   lesson.questions.splice(selectedQuestionIndex,1); markModified(); renderTree(); renderQuestions();
 }
+function safeHttpUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.toString() : '';
+  } catch (_) {
+    return '';
+  }
+}
+function sourceTypeInfo(type, url) {
+  if (type === 'USER_DOCUMENT') return { label: 'Tài liệu nguồn', cls: 'user' };
+  if (type === 'OFFICIAL_DOC' || url) return { label: 'Tài liệu chuẩn', cls: 'doc' };
+  return { label: 'Giáo trình CodeLingo', cls: 'curriculum' };
+}
+function extractQuestionSourcesAndCleanExplanation(q) {
+  const rawExp = String(q?.explanation || '');
+  const markerRegex = /\n*\s*(?:📚\s*)?Nguồn tham khảo(?:\s*&\s*kiểm chứng)?\s*:\s*\n([\s\S]*)$/i;
+  const match = rawExp.match(markerRegex);
+  const cleanExplanation = match ? rawExp.slice(0, match.index).trim() : rawExp.trim();
+
+  let sources = Array.isArray(q?.sources) ? q.sources.filter(Boolean).map(s => ({
+    title: String(s.title || s.name || '').trim(),
+    detail: String(s.detail || s.note || '').trim(),
+    url: safeHttpUrl(s.url || s.link || ''),
+    type: s.type || ''
+  })).filter(s => s.title || s.url) : [];
+
+  if (!sources.length && match) {
+    sources = match[1].split(/\r?\n/).map(line => line.replace(/^[-•*]\s*/, '').trim()).filter(Boolean).map(line => {
+      const urlMatch = line.match(/\(?(https?:\/\/[^\s)]+)\)?/);
+      const url = urlMatch ? safeHttpUrl(urlMatch[1]) : '';
+      const withoutUrl = urlMatch ? line.replace(urlMatch[0], '').trim() : line;
+      const parts = withoutUrl.split(/\s+—\s+/);
+      const title = (parts[0] || url || line).trim();
+      const detail = parts.slice(1).join(' — ').trim();
+      const type = /codelingo/i.test(title) ? 'CURRICULUM' : (url ? 'OFFICIAL_DOC' : 'USER_DOCUMENT');
+      return { title, detail, url, type };
+    }).filter(s => s.title || s.url);
+  }
+  return { cleanExplanation, sources };
+}
+function renderSourcesSectionHtml(sources, isEditor = false) {
+  if (!sources?.length) return '';
+  const items = sources.map(s => {
+    const info = sourceTypeInfo(s.type, s.url);
+    const safeUrl = safeHttpUrl(s.url);
+    return `<li class="source-ref-item"><div class="source-ref-head"><span class="source-type-pill ${info.cls}">${info.label}</span><span class="source-ref-title">${escapeHtml(s.title || safeUrl)}</span></div>${s.detail ? `<span class="source-ref-detail">${escapeHtml(s.detail)}</span>` : ''}${safeUrl ? `<a class="source-ref-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Xem tài liệu ↗</a>` : ''}</li>`;
+  }).join('');
+  return `<div class="${isEditor ? 'editor-sources-box' : 'preview-sources'}"><strong>📚 Nguồn tham khảo</strong><ul class="source-ref-list">${items}</ul></div>`;
+}
 function questionPreview(q) {
   const type = questionType(q);
+  const { cleanExplanation, sources } = extractQuestionSourcesAndCleanExplanation(q);
+  const explanationText = sources.length ? cleanExplanation : (q.explanation || '');
   const answers = type === 'FILL_BLANK' ? `<div class="preview-answer"><strong>Đáp án đúng</strong><br><code>${escapeHtml(q.options?.[0])}</code></div>` : (q.options || []).map((opt,i)=>`<div class="preview-option ${q.correctAnswerIdx === i ? 'correct' : ''}"><strong>${String.fromCharCode(65+i)}.</strong><span>${escapeHtml(opt)}</span>${q.correctAnswerIdx === i ? '<span class="correct-label">✓</span>' : ''}</div>`).join('');
-  return `<div class="question-preview"><span class="type-badge">${typeLabel(type)}</span><h3>${escapeHtml(q.questionText || 'Chưa có nội dung câu hỏi')}</h3>${q.codeSnippet ? `<pre><code>${escapeHtml(q.codeSnippet)}</code></pre>` : ''}${answers}<div class="preview-explanation"><strong>Giải thích đáp án</strong><p>${escapeHtml(q.explanation || 'Chưa có giải thích.')}</p></div></div>`;
+  return `<div class="question-preview"><span class="type-badge">${typeLabel(type)}</span><h3>${escapeHtml(q.questionText || 'Chưa có nội dung câu hỏi')}</h3>${q.codeSnippet ? `<pre><code>${escapeHtml(q.codeSnippet)}</code></pre>` : ''}${answers}<div class="preview-explanation"><strong>Giải thích đáp án</strong><p>${escapeHtml(explanationText || 'Chưa có giải thích.')}</p></div>${renderSourcesSectionHtml(sources)}</div>`;
 }
 // Dialog dùng chung cho thêm/sửa nội dung và xác nhận thao tác.
 function openModal(title,description,fields,onSubmit,submitText = 'Lưu',danger = false) {
@@ -533,12 +587,16 @@ async function generateAiQuestion(event) {
   const displayLabel = topic || (sourceText ? 'Tài liệu nguồn' : 'Câu hỏi AI');
   $('aiPreviewContent').innerHTML = emptyState('Đang soạn câu hỏi',`Chủ đề / Nguồn: ${displayLabel} (${count} câu)`,'✦');
   try {
+    const sourceName = currentAiSourceMode === 'file'
+      ? (currentAiFileName || 'File tài liệu Admin tải lên')
+      : (currentAiSourceMode === 'text' ? 'Văn bản tài liệu Admin dán' : '');
     const data = await apiRequest('/api/ai/generate-question',{
       method:'POST',
       body:JSON.stringify({
         language:language === 'c' ? 'C' : 'Python',
         topic,
         sourceText: sourceText.slice(0, 50000),
+        sourceName,
         count,
         difficulty:$('aiDifficultySelect').value,
         questionType:$('aiQuestionTypeSelect').value

@@ -993,6 +993,11 @@ fun LessonScreen(
                                                     codeBgColor = IceBlueContainer
                                                 )
 
+                                                if (msg.sources.isNotEmpty()) {
+                                                    Spacer(modifier = Modifier.height(10.dp))
+                                                    AiSourcesStrip(sources = msg.sources)
+                                                }
+
                                                 if (msg.content.contains("Timeout") || msg.content.contains("Quá hạn") || msg.content.contains("Mất kết nối") || msg.content.contains("Chưa nhận được câu trả lời")) {
                                                     Spacer(modifier = Modifier.height(8.dp))
                                                     OutlinedButton(

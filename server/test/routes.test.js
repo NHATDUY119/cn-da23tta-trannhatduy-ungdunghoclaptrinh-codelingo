@@ -70,3 +70,166 @@ test('Admin minigame routes chặn token thiếu hoặc vai trò không phải A
     assert.equal(locked.status,403);
   }finally { await new Promise(resolve=>server.close(resolve)); }
 });
+
+function loadAiRouterWithMocks(mockFetch, geminiKey = 'fake-gemini-key') {
+  const filename = path.join(__dirname, '..', 'routes/aiRoutes.js');
+  const mod = { exports: {} };
+  const realRequire = createRequire(filename);
+  const db = { query: async () => ({ rows: [{ id: 'admin1', role: 'ADMIN', is_active: true }] }) };
+  const middleware = load('middleware/authMiddleware.js', { '../config': { jwtSecret: secret }, '../db': db });
+  const mocks = {
+    '../config': { geminiKey },
+    '../middleware/authMiddleware': middleware,
+    dotenv: { config: () => ({}) }
+  };
+  vm.runInNewContext(fs.readFileSync(filename, 'utf8'), {
+    module: mod,
+    __dirname: path.dirname(filename),
+    fetch: mockFetch,
+    AbortSignal,
+    console: { log: () => {}, warn: () => {}, error: () => {} },
+    process,
+    require: id => id in mocks ? mocks[id] : realRequire(id)
+  });
+  return mod.exports;
+}
+
+test('POST /api/ai/generate-question luôn trả về nguồn tham khảo hợp lệ cả khi tạo theo chủ đề hoặc file tài liệu', async () => {
+  let geminiResponseJson = '';
+  const mockFetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      candidates: [{ content: { parts: [{ text: geminiResponseJson }] } }]
+    })
+  });
+
+  const app = express();
+  app.use(express.json());
+  app.use('/api/ai', loadAiRouterWithMocks(mockFetch));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const adminToken = jwt.sign({ id: 'admin1', role: 'ADMIN' }, secret, { algorithm: 'HS256' });
+
+  try {
+    // 1. Trường hợp tạo theo chủ đề mà Gemini không trả mảng sources -> server tự động bổ sung nguồn đúng chủ đề
+    geminiResponseJson = JSON.stringify({
+      questionText: 'Vòng lặp for với range(3) trong Python in ra giá trị nào?',
+      codeSnippet: 'for i in range(3): print(i)',
+      questionType: 'MULTIPLE_CHOICE',
+      options: ['0 1 2', '1 2 3', '0 1 2 3', 'Lỗi cú pháp'],
+      correctAnswerIdx: 0,
+      explanation: 'Hàm range(3) sinh dãy số từ 0 đến 2.',
+      starterCode: '',
+      testCases: []
+    });
+
+    const topicRes = await fetch(base + '/api/ai/generate-question', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken },
+      body: JSON.stringify({ language: 'Python', topic: 'Vòng lặp For', count: 1 })
+    });
+    assert.equal(topicRes.status, 200);
+    const topicData = await topicRes.json();
+    assert.ok(Array.isArray(topicData.question.sources) && topicData.question.sources.length >= 2);
+    assert.ok(topicData.question.sources.some(s => s.url.includes('docs.python.org/3/tutorial/controlflow.html')));
+    assert.ok(topicData.question.sources.some(s => /CodeLingo/i.test(s.title)));
+    assert.match(topicData.question.explanation, /Nguồn tham khảo/);
+
+    // 2. Trường hợp tạo nhiều câu từ file/văn bản nguồn có URL không hợp lệ cần loại bỏ XSS
+    geminiResponseJson = JSON.stringify([
+      {
+        questionText: 'Con trỏ NULL trong C dùng để làm gì?',
+        codeSnippet: 'int *p = NULL;',
+        questionType: 'MULTIPLE_CHOICE',
+        options: ['Đánh dấu chưa trỏ vùng nhớ hợp lệ', 'Tăng địa chỉ', 'Ép kiểu int', 'Giải phóng RAM'],
+        correctAnswerIdx: 0,
+        explanation: 'Con trỏ NULL giúp tránh trỏ vùng nhớ rác.',
+        sources: [{ title: 'Link lỗi', detail: 'Không hợp lệ', url: 'javascript:alert(1)' }],
+        starterCode: '',
+        testCases: []
+      },
+      {
+        questionText: 'Hàm free() trong C thuộc thư viện nào?',
+        codeSnippet: 'free(ptr);',
+        questionType: 'MULTIPLE_CHOICE',
+        options: ['stdlib.h', 'stdio.h', 'string.h', 'math.h'],
+        correctAnswerIdx: 0,
+        explanation: 'Hàm free() khai báo trong stdlib.h.',
+        sources: [{ title: 'Slide Con trỏ C', detail: 'Mục 2.1 Quản lý bộ nhớ', url: '' }],
+        starterCode: '',
+        testCases: []
+      }
+    ]);
+
+    const fileRes = await fetch(base + '/api/ai/generate-question', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminToken },
+      body: JSON.stringify({
+        language: 'C',
+        topic: 'Con trỏ & bộ nhớ động',
+        sourceText: '# Quản lý bộ nhớ C\nCon trỏ NULL và hàm free() trong stdlib.h',
+        sourceName: 'bai_giang_c_contro.md',
+        count: 2,
+        questionType: 'MULTIPLE_CHOICE'
+      })
+    });
+    assert.equal(fileRes.status, 200);
+    const fileData = await fileRes.json();
+    assert.equal(fileData.questions.length, 2);
+    for (const q of fileData.questions) {
+      assert.ok(Array.isArray(q.sources) && q.sources.length >= 1);
+      assert.ok(q.sources.every(s => !String(s.url || '').startsWith('javascript:')));
+      assert.match(q.explanation, /Nguồn tham khảo/);
+    }
+    assert.ok(fileData.questions[0].sources.some(s => s.title.includes('bai_giang_c_contro.md')));
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('POST /api/ai/explain luôn đính kèm nguồn tham khảo có URL hợp lệ trong tutorResponse và sources', async () => {
+  const mockFetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      candidates: [{
+        content: {
+          parts: [{
+            text: '**Đáp án đúng:** `printf("%d", x);` dùng để in số nguyên trong C.\n\nPro Tip: Luôn khớp format specifier với kiểu biến.'
+          }]
+        }
+      }]
+    })
+  });
+
+  const app = express();
+  app.use(express.json());
+  app.use('/api/ai', loadAiRouterWithMocks(mockFetch));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+
+  try {
+    const res = await fetch(base + '/api/ai/explain', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        questionText: 'Lệnh nào in số nguyên x trong C?',
+        codeSnippet: 'int x = 10;\nprintf("%d", x);',
+        correctAnswer: 'printf("%d", x);',
+        language: 'C'
+      })
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.success, true);
+    assert.match(data.tutorResponse, /Nguồn tham khảo & kiểm chứng/);
+    assert.match(data.tutorResponse, /https:\/\/en\.cppreference\.com\/w\/c\/io/);
+    assert.ok(Array.isArray(data.sources) && data.sources.length >= 2);
+    assert.ok(data.sources.some(s => s.url === 'https://en.cppreference.com/w/c/io'));
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});

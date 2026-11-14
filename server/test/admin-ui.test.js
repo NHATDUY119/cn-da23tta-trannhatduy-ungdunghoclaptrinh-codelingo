@@ -250,7 +250,58 @@ test('Admin tạo câu hỏi AI từ dán văn bản và gửi sourceText lên A
   const body = JSON.parse(aiReq.body);
   assert.equal(body.topic, 'Lịch sử Python');
   assert.equal(body.sourceText, 'Python là ngôn ngữ thông dịch cấp cao, tạo bởi Guido van Rossum năm 1991.');
+  assert.equal(body.sourceName, 'Văn bản tài liệu Admin dán');
   assert.equal(get('aiPreviewFooter').hidden, false);
+});
+
+test('Admin xem trước và chèn câu hỏi AI hiển thị mục Nguồn tham khảo không trùng lặp', async t => {
+  const { w, get } = await createUI(t, (url) => {
+    if (url === '/api/ai/generate-question') {
+      return reply({
+        success: true,
+        question: {
+          questionText: 'Hàm print() dùng để làm gì?',
+          codeSnippet: 'print("Hi")',
+          questionType: 'MULTIPLE_CHOICE',
+          options: ['Xuất dữ liệu', 'Nhập dữ liệu', 'Tạo vòng lặp', 'Khai báo hàm'],
+          correctAnswerIdx: 0,
+          explanation: 'Hàm print() xuất giá trị ra màn hình.\n\n📚 Nguồn tham khảo:\n• Python Docs — Built-in Functions (https://docs.python.org/3/library/functions.html)',
+          sources: [
+            {
+              title: 'Python Docs — Built-in Functions',
+              detail: 'Đặc tả hàm print() trong thư viện chuẩn',
+              url: 'https://docs.python.org/3/library/functions.html',
+              type: 'OFFICIAL_DOC'
+            },
+            {
+              title: 'Cẩm nang CodeLingo (Python) — Chương 1',
+              detail: 'Bài 1.1: Nhập xuất cơ bản',
+              url: '',
+              type: 'CURRICULUM'
+            }
+          ]
+        }
+      });
+    }
+  });
+
+  w.switchMainView('ai');
+  get('aiTopicInput').value = 'Hàm print';
+  await w.generateAiQuestion();
+
+  const previewHtml = get('aiPreviewContent').innerHTML;
+  assert.match(previewHtml, /class="preview-sources"/);
+  assert.match(previewHtml, /Python Docs — Built-in Functions/);
+  assert.match(previewHtml, /href="https:\/\/docs\.python\.org\/3\/library\/functions\.html"/);
+  assert.match(previewHtml, /Cẩm nang CodeLingo \(Python\) — Chương 1/);
+  // Không lặp lại dòng "📚 Nguồn tham khảo:" trong khối giải thích khi đã hiển thị thẻ nguồn riêng
+  const expText = get('aiPreviewContent').querySelector('.preview-explanation p')?.textContent || '';
+  assert.doesNotMatch(expText, /📚 Nguồn tham khảo/);
+
+  w.insertAiQuestionToLesson(false);
+  w.setEditorMode('edit');
+  const editorHtml = get('questionsContainer').innerHTML;
+  assert.match(editorHtml, /class="editor-sources-box"/);
 });
 
 test('Admin chọn số lượng câu hỏi và thêm tất cả bộ câu hỏi AI vào bài học', async t => {

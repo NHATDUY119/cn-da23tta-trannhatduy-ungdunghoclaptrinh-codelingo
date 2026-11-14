@@ -141,10 +141,19 @@ data class AiExplainRequest(
 )
 
 @JsonClass(generateAdapter = true)
+data class AiSourceDto(
+    val title: String = "",
+    val detail: String = "",
+    val url: String = "",
+    val type: String = ""
+)
+
+@JsonClass(generateAdapter = true)
 data class AiExplainResponse(
     val success: Boolean,
     val isDemo: Boolean = false,
     val tutorResponse: String? = null,
+    val sources: List<AiSourceDto> = emptyList(),
     val error: String? = null
 )
 

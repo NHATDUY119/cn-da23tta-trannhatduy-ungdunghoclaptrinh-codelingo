@@ -279,5 +279,19 @@ tbody tr:hover { background: var(--bg-hover); }
 .ai-file-zone:hover { border-color: var(--primary); }
 .ai-file-zone input[type="file"] { width: 100%; font-size: 12px; cursor: pointer; }
 .file-meta-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--primary-light); color: var(--primary); padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-top: 8px; }
+.preview-sources, .editor-sources-box { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--border-card); border-radius: 12px; background: var(--bg-card); }
+.editor-sources-box { background: var(--bg-main); }
+.preview-sources > strong, .editor-sources-box > strong { display: block; margin-bottom: 10px; font-size: 12px; color: var(--primary); }
+.source-ref-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.source-ref-item { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-radius: 8px; background: var(--bg-main); border: 1px solid var(--border-card); font-size: 12px; overflow-wrap: anywhere; }
+.editor-sources-box .source-ref-item { background: var(--bg-card); }
+.source-ref-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.source-type-pill { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--primary-light); color: var(--primary); white-space: nowrap; }
+.source-type-pill.doc { background: var(--emerald-light); color: var(--emerald); }
+.source-type-pill.user { background: var(--amber-light); color: var(--amber); }
+.source-ref-title { font-weight: 600; color: var(--text-main); }
+.source-ref-detail { color: var(--text-secondary); font-size: 12px; }
+.source-ref-link { color: var(--emerald); font-weight: 600; font-size: 12px; text-decoration: underline; width: fit-content; }
+
 
 

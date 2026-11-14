@@ -1,5 +1,11 @@
 const express = require('express');
 const { verifyToken, requireRole } = require('../middleware/authMiddleware');
+const {
+  buildSuggestedReferencesPromptBlock,
+  normalizeQuestionSources,
+  ensureQuestionExplanationHasSources,
+  ensureExplainSources
+} = require('../services/aiReferenceService');
 require('dotenv').config();
 
 const router = express.Router();
@@ -14,10 +20,11 @@ const router = express.Router();
  * Yêu cầu quyền ADMIN
  */
 router.post('/generate-question', verifyToken, requireRole('ADMIN'), async (req, res) => {
-  const { language = 'Python', topic = '', difficulty = 'Trung bình', questionType = 'MULTIPLE_CHOICE', sourceText = '', count: rawCount = 1 } = req.body;
+  const { language = 'Python', topic = '', difficulty = 'Trung bình', questionType = 'MULTIPLE_CHOICE', sourceText = '', sourceName = '', count: rawCount = 1 } = req.body;
   const count = Math.min(Math.max(parseInt(rawCount, 10) || 1, 1), 10);
 
   const cleanSourceText = typeof sourceText === 'string' ? sourceText.trim().slice(0, 50000) : '';
+  const cleanSourceName = typeof sourceName === 'string' ? sourceName.trim().slice(0, 200) : '';
   const cleanTopic = typeof topic === 'string' ? topic.trim().slice(0, 2000) : '';
 
   if (!cleanTopic && !cleanSourceText) {
@@ -30,6 +37,11 @@ router.post('/generate-question', verifyToken, requireRole('ADMIN'), async (req,
 
   const finalTopic = cleanTopic || 'Kiến thức cốt lõi từ tài liệu nguồn';
   const apiKey = require('../config').geminiKey;
+  const suggestedRefsBlock = buildSuggestedReferencesPromptBlock({
+    language,
+    topic: finalTopic,
+    explanation: cleanSourceText.slice(0, 1200)
+  });
 
   // Prompt kỹ thuật chuyên sâu (System Prompt Engineering)
   const systemPrompt = `
@@ -40,14 +52,22 @@ Hãy sinh ${count === 1 ? 'MỘT câu hỏi' : `${count} CÂU HỎI KHÁC NHAU`}
 - Định dạng câu hỏi: ${questionType} (MULTIPLE_CHOICE hoặc FILL_BLANK)
 - Số lượng: ${count} câu hỏi
 ${cleanSourceText ? `
-DƯỚI ĐÂY LÀ NỘI DUNG TÀI LIỆU NGUỒN (TEXT / FILE) BẮT BUỘC PHẢI BÁM SÁT:
+DƯỚI ĐÂY LÀ NỘI DUNG TÀI LIỆU NGUỒN (${cleanSourceName || 'TEXT / FILE'}) BẮT BUỘC PHẢI BÁM SÁT:
 """
 ${cleanSourceText}
 """
 YÊU CẦU ĐẶC BIỆT KHI CÓ TÀI LIỆU NGUỒN:
 - Tất cả câu hỏi, đoạn mã minh họa và các phương án lựa chọn BẮT BUỘC phải trích xuất trực tiếp từ các khái niệm, cú pháp hoặc logic trong tài liệu nguồn ở trên.
-- Trong trường "explanation", hãy giải thích vì sao đáp án đó đúng và trích dẫn hoặc nêu rõ căn cứ dựa trên tài liệu nguồn.
-` : ''}
+- Trong trường "explanation", hãy giải thích vì sao đáp án đó đúng và nêu rõ căn cứ từ tài liệu nguồn.
+- Trong mảng "sources" của TỪNG câu hỏi, PHẢI ghi rõ tên tài liệu nguồn (${cleanSourceName || 'Tài liệu nguồn Admin cung cấp'}) kèm đoạn/mục cụ thể đã trích dẫn, cộng thêm tài liệu chuẩn ngôn ngữ nếu cần kiểm chứng cú pháp.
+` : `
+NGUỒN THAM KHẢO CHÍNH THỐNG GỢI Ý CHO CHỦ ĐỀ NÀY:
+${suggestedRefsBlock}
+
+YÊU CẦU BẮT BUỘC VỀ TRÍCH DẪN NGUỒN:
+- Mỗi câu hỏi PHẢI có mảng "sources" nêu rõ nguồn tham khảo thực tế mà bạn dựa vào (ưu tiên các tài liệu chính thống ${language === 'C' ? 'cppreference.com/w/c / chuẩn ISO C' : 'docs.python.org/3'} và Cẩm nang/Giáo trình CodeLingo tương ứng).
+- URL trong "sources" phải là liên kết chính thống, chính xác; nếu là giáo trình nội bộ thì để "url": "".
+`}
 
 BẮT BUỘC trả về duy nhất một đối tượng JSON hợp lệ (không kèm markdown \`\`\`json hoặc bất kỳ lời dẫn giải nào khác ngoài chuỗi JSON) theo đúng cấu trúc sau:
 ${count === 1 ? `{
@@ -57,6 +77,13 @@ ${count === 1 ? `{
   "options": ["Lựa chọn 1", "Lựa chọn 2", "Lựa chọn 3", "Lựa chọn 4"],
   "correctAnswerIdx": 0,
   "explanation": "Giải thích chi tiết tại sao đáp án đó đúng bằng tiếng Việt",
+  "sources": [
+    {
+      "title": "Tên tài liệu / mục tham khảo cụ thể",
+      "detail": "Nội dung / mục / chương đã đối chiếu",
+      "url": "https://... hoặc để rỗng nếu là tài liệu nội bộ"
+    }
+  ],
   "starterCode": "Đoạn code mẫu cho sinh viên (nếu là dạng CODE_RUN, còn lại để rỗng)",
   "testCases": [
     {"input": "dữ liệu đầu vào", "expected_output": "kết quả mong đợi", "is_hidden": false}
@@ -69,6 +96,13 @@ ${count === 1 ? `{
     "options": ["Lựa chọn 1", "Lựa chọn 2", "Lựa chọn 3", "Lựa chọn 4"],
     "correctAnswerIdx": 0,
     "explanation": "Giải thích chi tiết tại sao đáp án đó đúng bằng tiếng Việt",
+    "sources": [
+      {
+        "title": "Tên tài liệu / mục tham khảo cụ thể",
+        "detail": "Nội dung / mục / chương đã đối chiếu",
+        "url": "https://... hoặc để rỗng nếu là tài liệu nội bộ"
+      }
+    ],
     "starterCode": "",
     "testCases": []
   }
@@ -77,6 +111,7 @@ Lưu ý:
 - Nếu questionType là 'FILL_BLANK': options[0] là đáp án đúng, correctAnswerIdx là -1.
 - Nếu questionType là 'MULTIPLE_CHOICE': options gồm 4 đáp án, correctAnswerIdx là chỉ số từ 0 đến 3.
 - Nếu questionType là 'CODE_RUN': testCases phải có ít nhất 1-2 bộ test case hợp lệ.
+- Trường "sources" KHÔNG ĐƯỢC RỖNG; mỗi câu hỏi phải có từ 1 đến 3 nguồn tham khảo tương ứng chính xác với nội dung câu hỏi.
 ${count > 1 ? `- Hãy sinh đúng ${count} câu hỏi phong phú, không trùng lặp nhau.` : ''}
 `;
 
@@ -162,6 +197,17 @@ ${count > 1 ? `- Hãy sinh đúng ${count} câu hỏi phong phú, không trùng 
       if (questionType === 'FILL_BLANK') {
         q.correctAnswerIdx = -1;
       }
+      q.sources = normalizeQuestionSources({
+        rawSources: q.sources,
+        language,
+        topic: finalTopic,
+        questionText: q.questionText,
+        codeSnippet: q.codeSnippet,
+        explanation: q.explanation,
+        sourceText: cleanSourceText,
+        sourceName: cleanSourceName
+      });
+      q.explanation = ensureQuestionExplanationHasSources(q.explanation, q.sources);
     });
 
     require('../services/curriculumService').validateCurriculum([{
@@ -178,7 +224,8 @@ ${count > 1 ? `- Hãy sinh đúng ${count} câu hỏi phong phú, không trùng 
       success: true,
       message: `Google Gemini AI đã tạo thành công ${questionList.length} câu hỏi! 🤖✨`,
       question: questionList[0],
-      questions: questionList
+      questions: questionList,
+      sources: questionList[0].sources || []
     });
   } catch (err) {
     console.error('[AI Parse Error]:', err.message);
@@ -209,6 +256,14 @@ router.post('/explain', async (req, res) => {
 
   if (!apiKey) return res.status(503).json({ success: false, error: 'Chưa cấu hình dịch vụ AI.' });
 
+  const suggestedRefsBlock = buildSuggestedReferencesPromptBlock({
+    language,
+    questionText,
+    codeSnippet,
+    explanation,
+    followUpQuestion
+  });
+
   const prompt = followUpQuestion ? `
 Bạn là một Gia sư lập trình AI thông minh, tận tâm của ứng dụng CodeLingo.
 Học viên đang học về ngôn ngữ ${language}, liên quan đến bài tập sau:
@@ -219,12 +274,15 @@ ${codeSnippet ? `- Đoạn mã nguồn liên quan:\n${codeSnippet}` : ''}
 Học viên vừa gửi thêm câu hỏi đào sâu hoặc yêu cầu làm rõ:
 "${followUpQuestion}"
 
+NGUỒN THAM KHẢO CHÍNH THỐNG ĐỐI CHIẾU:
+${suggestedRefsBlock}
+
 Yêu cầu phản hồi:
 - Viết 100% bằng tiếng Việt ngắn gọn, súc tích, đi thẳng vào câu hỏi của học viên (TUYỆT ĐỐI KHÔNG chào hỏi dài dòng).
 - Trả lời trực tiếp và rõ ràng câu hỏi trên của học viên.
 - BẮT BUỘC cung cấp một đoạn mã ví dụ ngắn gọn, chuẩn cú pháp ${language}.
 - Đưa ra 1 mẹo thực chiến (Pro Tip) ngắn 1 dòng.
-- BẮT BUỘC có mục "📚 **Nguồn tham khảo & kiểm chứng:**" ở cuối bài, trích dẫn tài liệu chính thống tương ứng với ${language} (ví dụ: Python Docs docs.python.org hoặc Tiêu chuẩn C cppreference.com kèm mục cụ thể).
+- BẮT BUỘC có mục "📚 **Nguồn tham khảo & kiểm chứng:**" ở cuối bài, trích dẫn rõ tên tài liệu kèm link Markdown dạng \`[Tên tài liệu](https://...)\` tương ứng với ${language} (sử dụng danh sách đối chiếu ở trên hoặc tài liệu chuẩn chính thống) và ghi rõ bài/chương giáo trình CodeLingo liên quan.
 - Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
 ` : `
 Bạn là một Gia sư lập trình AI thông minh, tận tâm của ứng dụng CodeLingo.
@@ -236,6 +294,9 @@ ${userAnswer ? `- Đáp án học viên chọn (hoặc đã gõ): ${userAnswer}`
 - Đáp án chính xác: ${correctAnswer}
 - Gợi ý sẵn có: ${explanation}
 
+NGUỒN THAM KHẢO CHÍNH THỐNG ĐỐI CHIẾU:
+${suggestedRefsBlock}
+
 Yêu cầu phản hồi:
 - Viết 100% bằng tiếng Việt với phong cách sư phạm hiện đại, ngắn gọn, súc tích và ĐI THẲNG VÀO TRỌNG TÂM.
 - TUYỆT ĐỐI KHÔNG mở đầu bằng các câu chào dài dòng, hoa mỹ (KHÔNG viết "Chào hacker tương lai...", "Chào mừng bạn đến với thế giới cyberpunk...").
@@ -244,9 +305,8 @@ ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" 
 - Cung cấp một đoạn mã ví dụ minh họa ngắn gọn, chuẩn cú pháp ${language}.
 - Đưa ra 1 mẹo lập trình (Pro Tip) ngắn gọn dễ nhớ trong 1 dòng.
 - BẮT BUỘC có mục "📚 **Nguồn tham khảo & kiểm chứng:**" ở cuối bài:
-  + Nếu là Python: trích dẫn tài liệu chính thức Python Docs (docs.python.org) hoặc tài liệu chuẩn PEP / Standard Library liên quan.
-  + Nếu là C: trích dẫn tiêu chuẩn C (ISO C99/C11) hoặc cppreference.com/w/c với tên hàm / toán tử tương ứng.
-  + Ghi chú đối chiếu với Giáo trình chuẩn CodeLingo.
+  + Trích dẫn tài liệu chính thống tương ứng với ${language} bằng link Markdown \`[Tên tài liệu](https://...)\` (chọn đúng mục từ danh sách đối chiếu trên).
+  + Ghi rõ đối chiếu với chương/bài học tương ứng trong Giáo trình & Cẩm nang CodeLingo.
 - Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
 `;
 
@@ -297,16 +357,18 @@ ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" 
   }
 
   if (tutorResponse) {
-    if (!tutorResponse.includes('Nguồn tham khảo') && !tutorResponse.includes('docs.python.org') && !tutorResponse.includes('cppreference')) {
-      const langLower = (language || '').toLowerCase();
-      const defaultSource = langLower === 'c'
-        ? '\n\n📚 **Nguồn tham khảo & kiểm chứng:**\n- Tiêu chuẩn ISO C (C99/C11) · https://en.cppreference.com/w/c\n- Đối chiếu: Giáo trình lý thuyết CodeLingo (C)'
-        : '\n\n📚 **Nguồn tham khảo & kiểm chứng:**\n- Tài liệu chính thức Python Docs · https://docs.python.org/3/\n- Đối chiếu: Giáo trình lý thuyết CodeLingo (Python)';
-      tutorResponse += defaultSource;
-    }
+    const resolved = ensureExplainSources({
+      tutorResponse,
+      language,
+      questionText,
+      codeSnippet,
+      explanation,
+      followUpQuestion
+    });
     return res.json({
       success: true,
-      tutorResponse: tutorResponse.trim()
+      tutorResponse: resolved.tutorResponse,
+      sources: resolved.sources
     });
   }
 

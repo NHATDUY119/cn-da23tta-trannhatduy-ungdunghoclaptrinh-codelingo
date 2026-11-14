@@ -224,6 +224,7 @@ data class UserCompetency(
 data class AiChatMessage(
     val sender: String,
     val content: String,
+    val sources: List<com.example.data.api.AiSourceDto> = emptyList(),
     val timestamp: Long = System.currentTimeMillis()
 )
 
