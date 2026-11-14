@@ -14,7 +14,8 @@ class ShopViewModel(
     private val repository: ProgressSyncRepository,
     private val ownerId: () -> String?,
     private val isGuest: () -> Boolean,
-    private val backup: () -> Unit
+    private val backup: () -> Unit,
+    private val onHeartsRecovered: () -> Unit = {}
 ) : ViewModel() {
     var message by mutableStateOf<String?>(null)
         internal set
@@ -42,6 +43,7 @@ class ShopViewModel(
                 }
 
                 var resultMsg = "Đã mua vật phẩm thành công!"
+                var updatedHearts = 0
                 repository.record(
                     "purchase",
                     payload,
@@ -49,11 +51,15 @@ class ShopViewModel(
                 ) { current ->
                     val result = ShopUseCase().purchaseWithDetails(current, product, chestReward)
                     resultMsg = result.message
+                    updatedHearts = result.progress.hearts
                     result.progress
                 }
 
                 SoundPlayer.playCorrect()
                 message = resultMsg
+                if (updatedHearts > 0) {
+                    onHeartsRecovered()
+                }
                 if (chestReward != null) {
                     openedChestReward = chestReward
                 }

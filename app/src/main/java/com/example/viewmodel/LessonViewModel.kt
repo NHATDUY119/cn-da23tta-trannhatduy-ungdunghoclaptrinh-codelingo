@@ -53,6 +53,8 @@ class LessonViewModel(
         internal set
     var lessonTotalTimeSec by mutableStateOf<Int>(0)
         internal set
+    var isOutOfHearts by mutableStateOf(false)
+        internal set
     private var lessonStartTimeMillis=0L
 
     fun startLesson(chapter: Chapter, lesson: Lesson) {
@@ -60,9 +62,11 @@ class LessonViewModel(
         val currentProgress = progress() ?: UserProgress()
         if (currentProgress.hearts <= 0) {
             SoundPlayer.playIncorrect()
+            isOutOfHearts = true
             onNoHearts()
             return
         }
+        isOutOfHearts = false
 
         // Xáo trộn thứ tự câu hỏi + đáp án
         val shuffledQuestions = lesson.questions.shuffled().map { q ->
@@ -127,6 +131,12 @@ class LessonViewModel(
     fun checkAnswer() {
         val currentOwner = ownerId() ?: "guest_local"
         if (isAnswerChecked || currentOwner != lessonOwner) return
+        val currentProgress = progress() ?: UserProgress()
+        if (currentProgress.hearts <= 0) {
+            SoundPlayer.playIncorrect()
+            isOutOfHearts = true
+            return
+        }
         val lesson=activeLesson ?: return
         val q=lesson.questions.getOrNull(currentQuestionIdx) ?: return
         val answer=if(q.isTextInput()) inputTextAnswer else q.options.getOrNull(selectedOptionIdx ?: -1) ?: return
@@ -135,6 +145,10 @@ class LessonViewModel(
             else com.example.domain.AnswerEvaluator.choice(selectedOptionIdx,q.correctAnswerIdx,q.options.size)
         lessonAnswers[q.id]=answer
         if(isCorrectAnswer){SoundPlayer.playCorrect();lessonCorrectCount++;updateQuestProgress(2,1)}else SoundPlayer.playIncorrect()
+        val remainingHearts = if (isCorrectAnswer) currentProgress.hearts else maxOf(0, currentProgress.hearts - 1)
+        if (remainingHearts <= 0) {
+            isOutOfHearts = true
+        }
         val owner=lessonOwner
         val payload=org.json.JSONObject().put("attemptId",lessonAttemptId).put("questionId",q.id).put("answer",answer)
             .put("language",lessonLanguage).put("revision",lessonRevision)
@@ -165,6 +179,12 @@ class LessonViewModel(
      */
     fun nextQuestion() {
         if (!isAnswerChecked || showLessonFinishedScreen) return
+        val currentProgress = progress() ?: UserProgress()
+        if (isOutOfHearts || currentProgress.hearts <= 0) {
+            SoundPlayer.playIncorrect()
+            isOutOfHearts = true
+            return
+        }
         SoundPlayer.playClick()
         val lesson = activeLesson ?: return
 
@@ -229,6 +249,23 @@ class LessonViewModel(
         }
     }
 
+
+    fun clearOutOfHearts() {
+        isOutOfHearts = false
+    }
+
+    fun abandonLesson() {
+        activeChapter = null
+        activeLesson = null
+        currentQuestionIdx = 0
+        selectedOptionIdx = null
+        inputTextAnswer = ""
+        isAnswerChecked = false
+        isCorrectAnswer = false
+        showLessonFinishedScreen = false
+        isOutOfHearts = false
+        clearCodeRunOutput()
+    }
 
     fun close() { viewModelScope.cancel() }
 }

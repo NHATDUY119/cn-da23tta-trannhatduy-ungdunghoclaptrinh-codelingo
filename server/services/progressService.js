@@ -259,6 +259,7 @@ async function applyEvent(client,uid,event,now = new Date()) {
   recover(user,now);
   const p=event.payload, day=dayOf(when), data={};
   if(event.kind==='lesson'){
+    if(user.hearts<=0)fail('Bạn đã hết tim. Hãy hồi tim trước khi hoàn thành bài học.',409);
     const chapters=await contentFor(client,p.language,p.revision);
     const lesson=chapters.flatMap(c=>c.lessons).find(l=>l.id===p.lessonId);
     if(!lesson?.questions.length || !p.answers || typeof p.answers!=='object' || Array.isArray(p.answers))fail('Lượt học không hợp lệ.');
@@ -281,6 +282,7 @@ async function applyEvent(client,uid,event,now = new Date()) {
     await activity(client,uid,day,[1,0,0,reward.perfect?1:0]);
     Object.assign(data,{score,xpGained:reward.xp,gemsGained:reward.gems});
   }else if(event.kind==='answer'){
+    if(user.hearts<=0)fail('Bạn đã hết tim. Hãy hồi tim trước khi tiếp tục trả lời.',409);
     const chapters=await contentFor(client,p.language,p.revision);
     const q=chapters.flatMap(c=>c.lessons).flatMap(l=>l.questions).find(q=>q.id===p.questionId);
     if(!q || typeof p.answer!=='string' || typeof p.attemptId!=='string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.attemptId))fail('Câu trả lời không hợp lệ.');

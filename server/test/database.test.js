@@ -75,6 +75,22 @@ test('Migration, giao dịch, retry, CMS và lịch sử trên PostgreSQL trong 
       await transact({eventId:randomUUID(),kind:'mistakeResolve',payload:{questionId:question.id,answer:answers[question.id]},occurredAt:now.toISOString()});
       assert.equal((await db.query('SELECT is_resolved FROM user_mistakes WHERE user_id=$1 AND question_id=$2',[user.id,question.id])).rows[0].is_resolved,true);
     });
+    await t.test('Hết tim (0 tim) bị chặn trả lời và hoàn thành bài học cho tới khi hồi tim',async()=>{
+      const qCheck=lesson.questions[0];
+      assert.equal((await db.query('SELECT hearts FROM users WHERE id=$1',[user.id])).rows[0].hearts,0);
+      await assert.rejects(
+        transact({eventId:randomUUID(),kind:'answer',payload:{attemptId:randomUUID(),language:'python',revision:published,questionId:qCheck.id,answer:'sai'},occurredAt:now.toISOString()}),
+        e=>e.statusCode===409 && /hết tim/i.test(e.message)
+      );
+      await assert.rejects(
+        transact({eventId:randomUUID(),kind:'lesson',payload:{language:'python',revision:published,lessonId:lesson.id,answers},occurredAt:now.toISOString()}),
+        e=>e.statusCode===409 && /hết tim/i.test(e.message)
+      );
+      await transact({eventId:randomUUID(),kind:'purchase',payload:{productId:'heart'},occurredAt:now.toISOString()});
+      assert.equal((await db.query('SELECT hearts FROM users WHERE id=$1',[user.id])).rows[0].hearts,1);
+      const afterRefill=await transact({eventId:randomUUID(),kind:'answer',payload:{attemptId:randomUUID(),language:'python',revision:published,questionId:qCheck.id,answer:answers[qCheck.id]},occurredAt:now.toISOString()});
+      assert.equal(afterRefill.user.hearts,1);
+    });
     await t.test('Xóa câu hỏi khỏi giáo trình, giữ tiến độ và snapshot cũ',async()=>{
       const next=structuredClone(chapters),removed=next[0].lessons[0].questions.pop();
       await db.transaction(client=>publishCurriculum(client,'python',next,published));

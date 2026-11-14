@@ -85,7 +85,9 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         { shopMessage="Bạn đã hết tim. Vào Cửa hàng để hồi phục.";navigateTo(AppScreen.SHOP) },
         { syncMessage=it }, { id,amount -> updateQuestProgress(id,amount) }, ::backupCurrentGuestSnapshot, ::clearCodeRunOutput)
     private val questModel = QuestViewModel(container.quests,progressSyncRepo,{authRepo.getCurrentUserId()},{isGuestUser},{syncMessage=it})
-    private val shopModel = ShopViewModel(progressSyncRepo,{authRepo.getCurrentUserId()},{isGuestUser},::backupCurrentGuestSnapshot)
+    private val shopModel = ShopViewModel(progressSyncRepo,{authRepo.getCurrentUserId()},{isGuestUser},::backupCurrentGuestSnapshot) {
+        if (lessonModel.isOutOfHearts) lessonModel.clearOutOfHearts()
+    }
     private val mistakeRepo = container.mistakes
     private val reviewModel=MistakeReviewViewModel(mistakeRepo,progressSyncRepo,{authRepo.getCurrentUserId()},{id,amount->updateQuestProgress(id,amount)},{syncMessage=it})
 
@@ -488,6 +490,20 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     var lessonTotalTimeSec: Int
         get()=lessonModel.lessonTotalTimeSec
         private set(value){lessonModel.lessonTotalTimeSec=value}
+    val isOutOfHearts: Boolean
+        get() = lessonModel.isOutOfHearts
+    val isPurchasingShop: Boolean
+        get() = shopModel.isPurchasing
+    fun abandonLessonToHome() {
+        lessonModel.abandonLesson()
+        shopMessage = null
+        navigateTo(AppScreen.HOME)
+    }
+    fun goToShopFromOutOfHearts() {
+        lessonModel.abandonLesson()
+        shopMessage = "Bạn đã hết tim. Vào Cửa hàng để hồi phục."
+        navigateTo(AppScreen.SHOP)
+    }
     fun updateInputTextAnswer(text: String) { inputTextAnswer=text }
 
     // ── Trạng thái Sổ lỗi (Mistake Book Review) ──

@@ -68,9 +68,12 @@ fun LessonScreen(
     }
 
     var showExitDialog by remember { mutableStateOf(false) }
+    val showOutOfHeartsModal = (viewModel.isOutOfHearts || progress.hearts <= 0) && !viewModel.showLessonFinishedScreen
 
     androidx.activity.compose.BackHandler {
-        if (currentIdx > 0 && !viewModel.showLessonFinishedScreen) {
+        if (showOutOfHeartsModal) {
+            viewModel.abandonLessonToHome()
+        } else if (currentIdx > 0 && !viewModel.showLessonFinishedScreen) {
             showExitDialog = true
         } else {
             viewModel.navigateTo(AppScreen.HOME)
@@ -498,7 +501,7 @@ fun LessonScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             if (!viewModel.isAnswerChecked) {
-                val canCheck = if (currentQuestion.isTextInput()) viewModel.inputTextAnswer.isNotBlank() else viewModel.selectedOptionIdx != null
+                val canCheck = !showOutOfHeartsModal && if (currentQuestion.isTextInput()) viewModel.inputTextAnswer.isNotBlank() else viewModel.selectedOptionIdx != null
                 val checkButtonText = if (currentQuestion.isTextInput()) "Kiểm tra câu trả lời" else "Kiểm tra đáp án"
                 FriendlyButton(
                     onClick = { viewModel.checkAnswer() },
@@ -523,6 +526,7 @@ fun LessonScreen(
                     onClick = { viewModel.nextQuestion() },
                     containerColor = if (isCorrectAns) StatusSuccess else StatusError,
                     accentColor = if (isCorrectAns) StatusSuccess else StatusError,
+                    enabled = !showOutOfHeartsModal,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -596,6 +600,118 @@ fun LessonScreen(
                             modifier = Modifier.weight(1.2f)
                         ) {
                             Text("Học tiếp", color = NavyHeroText, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── DIALOG HẾT TIM GIỮA BÀI HỌC (CHẶN HỌC TIẾP CHO TỚI KHI HỒI TIM) ──
+    if (showOutOfHeartsModal) {
+        Dialog(onDismissRequest = {}) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = CyberSurface,
+                border = BorderStroke(1.dp, StatusError.copy(alpha = 0.45f)),
+                shadowElevation = 10.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    SoftIconBox(
+                        icon = Icons.Default.FavoriteBorder,
+                        iconTint = StatusError,
+                        containerColor = StatusErrorBg,
+                        size = 58.dp,
+                        cornerRadius = 18.dp
+                    )
+                    Text(
+                        text = "Bạn đã hết tim!",
+                        color = CyberText,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 20.sp,
+                        fontFamily = AppFont
+                    )
+                    Text(
+                        text = "Không thể trả lời tiếp khi hết tim. Hồi tim ngay bằng Gems (${progress.gems} 💎) để học tiếp hoặc chờ 30 phút hồi 1 tim.",
+                        color = CyberMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    if (!viewModel.shopMessage.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = StatusErrorBg,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = viewModel.shopMessage!!,
+                                color = StatusErrorText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                    FriendlyButton(
+                        onClick = {
+                            viewModel.clearShopMessage()
+                            viewModel.buyOneHeart()
+                        },
+                        enabled = progress.gems >= 15 && !viewModel.isPurchasingShop,
+                        containerColor = NavyHeroBg,
+                        accentColor = NavyHeroBg,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (viewModel.isPurchasingShop) "Đang xử lý..." else "Hồi 1 tim ngay (15 💎)",
+                            color = if (progress.gems >= 15) NavyHeroText else CyberMuted,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.clearShopMessage()
+                            viewModel.refillAllHearts()
+                        },
+                        enabled = progress.gems >= 100 && !viewModel.isPurchasingShop,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                    ) {
+                        Text(
+                            text = "Nạp đầy 10 tim (100 💎)",
+                            color = if (progress.gems >= 100) CyberPrimary else CyberMuted,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { viewModel.goToShopFromOutOfHearts() },
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, CyberSurfaceLight),
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                        ) {
+                            Text("Cửa hàng", color = CyberText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.abandonLessonToHome() },
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, StatusError.copy(alpha = 0.45f)),
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                        ) {
+                            Text("Thoát bài", color = StatusError, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
                 }
