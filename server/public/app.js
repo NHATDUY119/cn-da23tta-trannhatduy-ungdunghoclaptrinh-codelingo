@@ -267,9 +267,8 @@ function safeHttpUrl(rawUrl) {
   }
 }
 function sourceTypeInfo(type, url) {
-  if (type === 'USER_DOCUMENT') return { label: 'Tài liệu nguồn', cls: 'user' };
   if (type === 'OFFICIAL_DOC' || url) return { label: 'Tài liệu chuẩn', cls: 'doc' };
-  return { label: 'Giáo trình CodeLingo', cls: 'curriculum' };
+  return { label: 'Tài liệu nguồn', cls: 'user' };
 }
 function extractQuestionSourcesAndCleanExplanation(q) {
   const rawExp = String(q?.explanation || '');
@@ -292,7 +291,7 @@ function extractQuestionSourcesAndCleanExplanation(q) {
       const parts = withoutUrl.split(/\s+—\s+/);
       const title = (parts[0] || url || line).trim();
       const detail = parts.slice(1).join(' — ').trim();
-      const type = /codelingo/i.test(title) ? 'CURRICULUM' : (url ? 'OFFICIAL_DOC' : 'USER_DOCUMENT');
+      const type = url ? 'OFFICIAL_DOC' : 'USER_DOCUMENT';
       return { title, detail, url, type };
     }).filter(s => s.title || s.url);
   }

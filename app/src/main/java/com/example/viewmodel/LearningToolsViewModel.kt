@@ -377,13 +377,12 @@ object AiSourceHelper {
             }
         }
 
-        val curriculum = com.example.data.api.AiSourceDto(
-            title = if (isC) "Cẩm nang & Giáo trình CodeLingo (C)" else "Cẩm nang & Giáo trình CodeLingo (Python)",
-            detail = "Đối chiếu lý thuyết trực tiếp trong ứng dụng CodeLingo",
-            url = "",
-            type = "CURRICULUM"
-        )
-        return listOf(official, curriculum)
+        return listOf(official)
+    }
+
+    private fun isSelfReferentialSource(title: String): Boolean {
+        val lower = title.lowercase()
+        return lower.contains("codelingo") && (lower.contains("giáo trình") || lower.contains("cẩm nang"))
     }
 
     fun extractSourcesFromMarkdown(rawText: String): List<com.example.data.api.AiSourceDto> {
@@ -430,11 +429,11 @@ object AiSourceHelper {
         val normalizedServer = serverSources.mapNotNull { item ->
             val cleanUrl = safeHttpUrl(item.url)
             val cleanTitle = item.title.trim()
-            if (cleanTitle.isEmpty() && cleanUrl.isEmpty()) null
+            if ((cleanTitle.isEmpty() && cleanUrl.isEmpty()) || isSelfReferentialSource(cleanTitle)) null
             else item.copy(
                 title = cleanTitle.ifBlank { cleanUrl },
                 url = cleanUrl,
-                type = item.type.ifBlank { if (cleanUrl.isNotEmpty()) "OFFICIAL_DOC" else "CURRICULUM" }
+                type = item.type.ifBlank { if (cleanUrl.isNotEmpty()) "OFFICIAL_DOC" else "USER_DOCUMENT" }
             )
         }
         val extracted = extractSourcesFromMarkdown(rawText)

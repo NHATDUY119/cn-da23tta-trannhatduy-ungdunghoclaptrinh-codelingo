@@ -132,9 +132,9 @@ test('POST /api/ai/generate-question luôn trả về nguồn tham khảo hợp 
     });
     assert.equal(topicRes.status, 200);
     const topicData = await topicRes.json();
-    assert.ok(Array.isArray(topicData.question.sources) && topicData.question.sources.length >= 2);
+    assert.ok(Array.isArray(topicData.question.sources) && topicData.question.sources.length >= 1);
     assert.ok(topicData.question.sources.some(s => s.url.includes('docs.python.org/3/tutorial/controlflow.html')));
-    assert.ok(topicData.question.sources.some(s => /CodeLingo/i.test(s.title)));
+    assert.ok(topicData.question.sources.every(s => !/codelingo/i.test(s.title)));
     assert.match(topicData.question.explanation, /Nguồn tham khảo/);
 
     // 2. Trường hợp tạo nhiều câu từ file/văn bản nguồn có URL không hợp lệ cần loại bỏ XSS
@@ -227,8 +227,9 @@ test('POST /api/ai/explain luôn đính kèm nguồn tham khảo có URL hợp l
     assert.equal(data.success, true);
     assert.match(data.tutorResponse, /Nguồn tham khảo & kiểm chứng/);
     assert.match(data.tutorResponse, /https:\/\/en\.cppreference\.com\/w\/c\/io/);
-    assert.ok(Array.isArray(data.sources) && data.sources.length >= 2);
+    assert.ok(Array.isArray(data.sources) && data.sources.length >= 1);
     assert.ok(data.sources.some(s => s.url === 'https://en.cppreference.com/w/c/io'));
+    assert.ok(data.sources.every(s => !/codelingo/i.test(s.title)));
   } finally {
     await new Promise(resolve => server.close(resolve));
   }

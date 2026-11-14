@@ -274,10 +274,10 @@ test('Admin xem trước và chèn câu hỏi AI hiển thị mục Nguồn tham
               type: 'OFFICIAL_DOC'
             },
             {
-              title: 'Cẩm nang CodeLingo (Python) — Chương 1',
-              detail: 'Bài 1.1: Nhập xuất cơ bản',
-              url: '',
-              type: 'CURRICULUM'
+              title: 'Python Tutorial — Input and Output',
+              detail: 'Hướng dẫn định dạng và xuất dữ liệu chuẩn',
+              url: 'https://docs.python.org/3/tutorial/inputoutput.html',
+              type: 'OFFICIAL_DOC'
             }
           ]
         }
@@ -293,7 +293,7 @@ test('Admin xem trước và chèn câu hỏi AI hiển thị mục Nguồn tham
   assert.match(previewHtml, /class="preview-sources"/);
   assert.match(previewHtml, /Python Docs — Built-in Functions/);
   assert.match(previewHtml, /href="https:\/\/docs\.python\.org\/3\/library\/functions\.html"/);
-  assert.match(previewHtml, /Cẩm nang CodeLingo \(Python\) — Chương 1/);
+  assert.match(previewHtml, /Python Tutorial — Input and Output/);
   // Không lặp lại dòng "📚 Nguồn tham khảo:" trong khối giải thích khi đã hiển thị thẻ nguồn riêng
   const expText = get('aiPreviewContent').querySelector('.preview-explanation p')?.textContent || '';
   assert.doesNotMatch(expText, /📚 Nguồn tham khảo/);

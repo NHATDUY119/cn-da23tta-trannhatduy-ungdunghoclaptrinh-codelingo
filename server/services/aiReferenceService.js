@@ -130,65 +130,6 @@ const OFFICIAL_DOCS = {
   ]
 };
 
-const CODELINGO_CURRICULUM = {
-  python: [
-    {
-      chapter: 'Chương 1: Biến số & Nhập xuất (py_ch1)',
-      keywords: ['print', 'input', 'biến', 'ép kiểu', 'casting', 'int(', 'float(', 'str(', 'hello', 'kiểu dữ liệu']
-    },
-    {
-      chapter: 'Chương 2: Điều khiển luồng (py_ch2)',
-      keywords: ['if', 'elif', 'else', 'thụt lề', 'indentation', 'so sánh', 'logic', 'and', 'or', 'not', 'rẽ nhánh']
-    },
-    {
-      chapter: 'Chương 3: Vòng lặp siêu tốc (py_ch3)',
-      keywords: ['for', 'while', 'range', 'break', 'continue', 'vòng lặp']
-    },
-    {
-      chapter: 'Chương 4: Hàm và Đóng gói logic (py_ch4)',
-      keywords: ['def', 'return', 'hàm', 'tham số', 'module', 'import']
-    },
-    {
-      chapter: 'Chương 5: Cấu trúc dữ liệu (py_ch5)',
-      keywords: ['list', 'dict', 'tuple', 'set', 'danh sách', 'từ điển', 'cấu trúc dữ liệu']
-    },
-    {
-      chapter: 'Chương 6: Bắt lỗi & Xử lý Ngoại lệ (py_ch6)',
-      keywords: ['try', 'except', 'finally', 'raise', 'ngoại lệ', 'lỗi']
-    },
-    {
-      chapter: 'Chương 7: Hướng đối tượng OOP & Đọc ghi File (py_ch7)',
-      keywords: ['class', 'object', 'oop', 'self', '__init__', 'with', 'open', 'file']
-    }
-  ],
-  c: [
-    {
-      chapter: 'Chương 1: Cú pháp & Khai báo C (c_ch1)',
-      keywords: ['printf', 'scanf', 'stdio', 'main', 'specifier', '%d', '%f', '%s', 'biến', 'hello', 'cú pháp']
-    },
-    {
-      chapter: 'Chương 2: Điều khiển luồng trong C (c_ch2)',
-      keywords: ['if', 'else', 'switch', 'case', 'for', 'while', 'do', 'break', 'continue', 'vòng lặp', 'rẽ nhánh']
-    },
-    {
-      chapter: 'Chương 3: Hàm & Cơ chế truyền tham số (c_ch3)',
-      keywords: ['hàm', 'function', 'return', 'void', 'tham trị', 'tham chiếu']
-    },
-    {
-      chapter: 'Chương 4: Mảng & Chuỗi ký tự (c_ch4)',
-      keywords: ['mảng', 'array', 'chuỗi', 'string', 'strlen', 'strcpy', '\\0']
-    },
-    {
-      chapter: 'Chương 5: Con trỏ & Quản lý bộ nhớ (c_ch5)',
-      keywords: ['con trỏ', 'pointer', 'malloc', 'calloc', 'free', 'null', 'địa chỉ']
-    },
-    {
-      chapter: 'Chương 6: Cấu trúc Struct & Bản ghi (c_ch6)',
-      keywords: ['struct', 'typedef', '->', 'bản ghi']
-    }
-  ]
-};
-
 function normalizeLangKey(language) {
   return String(language || '').trim().toLowerCase() === 'c' ? 'c' : 'python';
 }
@@ -229,7 +170,6 @@ function scoreMatches(corpus, keywords) {
  */
 function suggestReferenceCatalog({ language = 'Python', topic = '', questionText = '', codeSnippet = '', explanation = '', followUpQuestion = '' } = {}) {
   const langKey = normalizeLangKey(language);
-  const langLabel = langKey === 'c' ? 'C' : 'Python';
   const corpus = buildSearchCorpus([topic, questionText, codeSnippet, explanation, followUpQuestion]);
 
   const docs = OFFICIAL_DOCS[langKey] || [];
@@ -262,27 +202,11 @@ function suggestReferenceCatalog({ language = 'Python', topic = '', questionText
     );
   }
 
-  const chapters = CODELINGO_CURRICULUM[langKey] || [];
-  const matchedChapter = chapters
-    .map(ch => ({ ch, score: scoreMatches(corpus, ch.keywords) }))
-    .filter(x => x.score > 0)
-    .sort((a, b) => b.score - a.score)[0];
+  return rankedDocs;
+}
 
-  const curriculumRef = matchedChapter
-    ? {
-        title: `Cẩm nang CodeLingo (${langLabel}) — ${matchedChapter.ch.chapter}`,
-        detail: 'Đối chiếu lý thuyết và ví dụ chuẩn trong lộ trình học CodeLingo',
-        url: '',
-        type: 'CURRICULUM'
-      }
-    : {
-        title: `Giáo trình lý thuyết CodeLingo (${langLabel})`,
-        detail: 'Hệ thống kiến thức nền tảng và quy chuẩn bài tập CodeLingo',
-        url: '',
-        type: 'CURRICULUM'
-      };
-
-  return [...rankedDocs, curriculumRef];
+function isSelfReferentialSource(title = '') {
+  return /(giáo trình|cẩm nang).{0,25}codelingo|codelingo.{0,25}(giáo trình|cẩm nang)/i.test(String(title || ''));
 }
 
 function buildSuggestedReferencesPromptBlock(context) {
@@ -364,7 +288,7 @@ function normalizeQuestionSources({
 } = {}) {
   const cleanedRaw = (Array.isArray(rawSources) ? rawSources : (rawSources ? [rawSources] : []))
     .map(item => normalizeSourceItem(item, sourceText ? 'USER_DOCUMENT' : 'OFFICIAL_DOC'))
-    .filter(Boolean);
+    .filter(s => s && !isSelfReferentialSource(s.title));
 
   const catalogSuggestions = suggestReferenceCatalog({
     language,
@@ -395,17 +319,14 @@ function normalizeQuestionSources({
     cleanedRaw.forEach(s => {
       combined.push(!s.url ? { ...s, type: 'USER_DOCUMENT' } : s);
     });
-    // Bổ sung 1 nguồn tài liệu chuẩn hoặc giáo trình nếu cần kiểm chứng thêm
-    if (combined.length < 2) {
+    // Bổ sung 1 nguồn tài liệu chuẩn nếu cần kiểm chứng thêm
+    if (combined.length < 2 && catalogSuggestions[0]) {
       combined.push(catalogSuggestions[0]);
     }
   } else {
     combined.push(...cleanedRaw);
     if (!combined.length || !combined.some(s => s.url)) {
       combined.push(...catalogSuggestions);
-    } else if (!combined.some(s => s.type === 'CURRICULUM' || /codelingo/i.test(s.title))) {
-      const curriculumItem = catalogSuggestions.find(s => s.type === 'CURRICULUM');
-      if (curriculumItem) combined.push(curriculumItem);
     }
   }
 
@@ -441,7 +362,9 @@ function ensureExplainSources({
   explanation = '',
   followUpQuestion = ''
 } = {}) {
-  const responseText = String(tutorResponse || '').trim();
+  const responseText = String(tutorResponse || '')
+    .replace(/^[ \t]*[-•*+][ \t]+.*(?:giáo trình|cẩm nang).*codelingo.*(?:\r?\n)?/gim, '')
+    .trim();
   const catalog = suggestReferenceCatalog({
     language,
     questionText,

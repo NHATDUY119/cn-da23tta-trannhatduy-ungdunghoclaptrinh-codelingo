@@ -53,7 +53,7 @@ class AiSourceHelperTest {
         )
 
         assertTrue(resolved.any { it.url == "https://en.cppreference.com/w/c/language/for" })
-        assertTrue(resolved.any { it.title.contains("CodeLingo", ignoreCase = true) })
+        assertFalse(resolved.any { it.title.contains("CodeLingo", ignoreCase = true) })
     }
 
     @Test

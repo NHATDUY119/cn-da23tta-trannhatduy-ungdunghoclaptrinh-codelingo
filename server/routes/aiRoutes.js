@@ -65,8 +65,8 @@ NGUỒN THAM KHẢO CHÍNH THỐNG GỢI Ý CHO CHỦ ĐỀ NÀY:
 ${suggestedRefsBlock}
 
 YÊU CẦU BẮT BUỘC VỀ TRÍCH DẪN NGUỒN:
-- Mỗi câu hỏi PHẢI có mảng "sources" nêu rõ nguồn tham khảo thực tế mà bạn dựa vào (ưu tiên các tài liệu chính thống ${language === 'C' ? 'cppreference.com/w/c / chuẩn ISO C' : 'docs.python.org/3'} và Cẩm nang/Giáo trình CodeLingo tương ứng).
-- URL trong "sources" phải là liên kết chính thống, chính xác; nếu là giáo trình nội bộ thì để "url": "".
+- Mỗi câu hỏi PHẢI có mảng "sources" nêu rõ tài liệu kỹ thuật chính thống mà bạn dựa vào (${language === 'C' ? 'cppreference.com/w/c hoặc tiêu chuẩn ISO C' : 'docs.python.org/3 hoặc Python PEPs'}). KHÔNG tự trích dẫn ngược tên app/giáo trình nội bộ CodeLingo.
+- URL trong "sources" phải là liên kết chính thống, chính xác.
 `}
 
 BẮT BUỘC trả về duy nhất một đối tượng JSON hợp lệ (không kèm markdown \`\`\`json hoặc bất kỳ lời dẫn giải nào khác ngoài chuỗi JSON) theo đúng cấu trúc sau:
@@ -282,7 +282,7 @@ Yêu cầu phản hồi:
 - Trả lời trực tiếp và rõ ràng câu hỏi trên của học viên.
 - BẮT BUỘC cung cấp một đoạn mã ví dụ ngắn gọn, chuẩn cú pháp ${language}.
 - Đưa ra 1 mẹo thực chiến (Pro Tip) ngắn 1 dòng.
-- BẮT BUỘC có mục "📚 **Nguồn tham khảo & kiểm chứng:**" ở cuối bài, trích dẫn rõ tên tài liệu kèm link Markdown dạng \`[Tên tài liệu](https://...)\` tương ứng với ${language} (sử dụng danh sách đối chiếu ở trên hoặc tài liệu chuẩn chính thống) và ghi rõ bài/chương giáo trình CodeLingo liên quan.
+- BẮT BUỘC có mục "📚 **Nguồn tham khảo & kiểm chứng:**" ở cuối bài, trích dẫn rõ tên tài liệu chính thống kèm link Markdown dạng \`[Tên tài liệu](https://...)\` tương ứng với ${language} (sử dụng danh sách đối chiếu ở trên). Không tự trích nguồn giáo trình/cẩm nang nội bộ của app.
 - Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
 ` : `
 Bạn là một Gia sư lập trình AI thông minh, tận tâm của ứng dụng CodeLingo.
@@ -305,8 +305,8 @@ ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" 
 - Cung cấp một đoạn mã ví dụ minh họa ngắn gọn, chuẩn cú pháp ${language}.
 - Đưa ra 1 mẹo lập trình (Pro Tip) ngắn gọn dễ nhớ trong 1 dòng.
 - BẮT BUỘC có mục "📚 **Nguồn tham khảo & kiểm chứng:**" ở cuối bài:
-  + Trích dẫn tài liệu chính thống tương ứng với ${language} bằng link Markdown \`[Tên tài liệu](https://...)\` (chọn đúng mục từ danh sách đối chiếu trên).
-  + Ghi rõ đối chiếu với chương/bài học tương ứng trong Giáo trình & Cẩm nang CodeLingo.
+  + Trích dẫn tài liệu kỹ thuật chính thống tương ứng với ${language} bằng link Markdown \`[Tên tài liệu](https://...)\` (chọn đúng mục từ danh sách đối chiếu trên).
+  + KHÔNG trích nguồn nội bộ như "Giáo trình CodeLingo" hay "Cẩm nang CodeLingo".
 - Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
 `;
 
