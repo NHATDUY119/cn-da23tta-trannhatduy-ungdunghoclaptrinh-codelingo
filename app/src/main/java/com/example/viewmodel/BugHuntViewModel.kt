@@ -51,24 +51,30 @@ class BugHuntViewModel @JvmOverloads constructor(
     val language: String get() = _language
 
     private var cachedQuestions: List<BugHuntQuestion> = BugHuntQuestionBank.forLanguage("Python")
+    private var loadJob: Job? = null
+    private var otaJob: Job? = null
 
     init {
         loadQuestions()
     }
 
     private fun loadQuestions() {
-        viewModelScope.launch {
-            val questions = gameRepository.getBugHuntQuestions(language)
-            if (questions.isNotEmpty()) {
+        val targetLang = language
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val questions = gameRepository.getBugHuntQuestions(targetLang)
+            if (questions.isNotEmpty() && language == targetLang) {
                 cachedQuestions = questions
             }
         }
     }
 
     fun syncCatalogOta() {
-        viewModelScope.launch {
-            if (gameRepository.fetchBugHuntCatalogOta(language)) {
-                if (phase == BugHuntPhase.READY) {
+        val targetLang = language
+        otaJob?.cancel()
+        otaJob = viewModelScope.launch {
+            if (gameRepository.fetchBugHuntCatalogOta(targetLang)) {
+                if (phase == BugHuntPhase.READY && language == targetLang) {
                     loadQuestions()
                 }
             }
@@ -164,6 +170,7 @@ class BugHuntViewModel @JvmOverloads constructor(
         val normalized = if (lang.equals("C", ignoreCase = true)) "C" else "Python"
         if (phase == BugHuntPhase.PLAYING || normalized == language) return
         _language = normalized
+        cachedQuestions = BugHuntQuestionBank.forLanguage(normalized)
         reloadStored()
         loadQuestions()
     }

@@ -249,6 +249,246 @@ object BugHuntQuestionBank {
             explanation = "Mở file với chế độ 'r' khi file chưa tồn tại sẽ gây lỗi FileNotFoundError. Cần dùng try-except."
         ),
         BugHuntQuestion(
+            id = "bh_py_25",
+            language = "python",
+            level = 1,
+            title = "So sánh bằng trong if",
+            code = "x = 5\nif x = 5:\n    print(\"Dung\")",
+            buggyLine = 2,
+            bugName = "Dùng '=' thay vì '==' trong điều kiện",
+            explanation = "Phép so sánh bằng phải dùng '=='. Dùng '=' trong câu lệnh if sẽ gây SyntaxError."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_26",
+            language = "python",
+            level = 1,
+            title = "Từ khóa dành riêng",
+            code = "class = \"Python\"\nprint(class)",
+            buggyLine = 1,
+            bugName = "Đặt tên biến trùng từ khóa (SyntaxError)",
+            explanation = "'class' là từ khóa khai báo lớp của Python, không thể dùng để đặt tên biến."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_27",
+            language = "python",
+            level = 1,
+            title = "Giá trị Boolean viết thường",
+            code = "is_ready = true\nif is_ready:\n    print(\"OK\")",
+            buggyLine = 1,
+            bugName = "Viết sai chữ hoa True/False (NameError)",
+            explanation = "Boolean trong Python bắt buộc viết hoa chữ đầu là True và False."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_28",
+            language = "python",
+            level = 1,
+            title = "Biến chưa khai báo",
+            code = "price = 50\nprint(prce)",
+            buggyLine = 2,
+            bugName = "Dùng biến viết sai tên (NameError)",
+            explanation = "Tên biến 'prce' chưa từng được định nghĩa vì thiếu chữ 'i' so với 'price'."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_29",
+            language = "python",
+            level = 1,
+            title = "Giá trị trả về của append",
+            code = "nums = [1, 2]\nnums = nums.append(3)\nprint(len(nums))",
+            buggyLine = 2,
+            bugName = "append() sửa trực tiếp list và trả về None",
+            explanation = "nums.append(3) thay đổi list tại chỗ và trả về None, không nên gán ngược lại cho nums."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_30",
+            language = "python",
+            level = 1,
+            title = "Nhân hai chuỗi với nhau",
+            code = "a = \"Hi\"\nb = \"3\"\nprint(a * b)",
+            buggyLine = 3,
+            bugName = "Nhân chuỗi với chuỗi (TypeError)",
+            explanation = "Chỉ có thể nhân chuỗi với số nguyên int; nhân hai chuỗi 'Hi' * '3' gây TypeError."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_31",
+            language = "python",
+            level = 1,
+            title = "Dấu ngoặc vuông của List",
+            code = "items = [10, 20, 30\nprint(items[0])",
+            buggyLine = 1,
+            bugName = "Thiếu dấu ngoặc vuông đóng ']'",
+            explanation = "Danh sách khởi tạo thiếu dấu ngoặc vuông đóng ']' ở cuối dòng 1."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_32",
+            language = "python",
+            level = 1,
+            title = "Lệnh return ngoài hàm",
+            code = "x = 10\nif x > 5:\n    return x",
+            buggyLine = 3,
+            bugName = "Dùng return bên ngoài hàm (SyntaxError)",
+            explanation = "Từ khóa return chỉ hợp lệ bên trong thân hàm def, đặt ở cấp ngoài sẽ báo SyntaxError."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_33",
+            language = "python",
+            level = 2,
+            title = "Thứ tự tham số mặc định",
+            code = "def greet(msg=\"Hi\", name):\n    print(msg, name)\ngreet(\"An\")",
+            buggyLine = 1,
+            bugName = "Tham số không mặc định sau tham số mặc định",
+            explanation = "Trong Python, mọi tham số có giá trị mặc định phải nằm sau các tham số bắt buộc."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_34",
+            language = "python",
+            level = 2,
+            title = "Xóa phần tử Set không tồn tại",
+            code = "tags = {\"py\", \"c\"}\ntags.remove(\"java\")\nprint(tags)",
+            buggyLine = 2,
+            bugName = "remove() phần tử không tồn tại (KeyError)",
+            explanation = "Phương thức remove() báo KeyError nếu phần tử không có trong set; nên dùng discard()."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_35",
+            language = "python",
+            level = 2,
+            title = "Kiểu dữ liệu của input",
+            code = "age = input(\"Nhap tuoi: \")\nnext_age = age + 1\nprint(next_age)",
+            buggyLine = 2,
+            bugName = "Cộng str từ input() với int (TypeError)",
+            explanation = "Hàm input() trả về str nên phải chuyển sang int(age) trước khi cộng với 1."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_36",
+            language = "python",
+            level = 2,
+            title = "Sửa ký tự trong String",
+            code = "word = \"hello\"\nword[0] = \"H\"\nprint(word)",
+            buggyLine = 2,
+            bugName = "Chuỗi là kiểu bất biến (TypeError)",
+            explanation = "String không cho phép gán lại từng ký tự qua chỉ số; cần tạo chuỗi mới."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_37",
+            language = "python",
+            level = 2,
+            title = "Gọi hàm thừa tham số",
+            code = "def add(a, b):\n    return a + b\nprint(add(1, 2, 3))",
+            buggyLine = 3,
+            bugName = "Truyền thừa đối số cho hàm (TypeError)",
+            explanation = "Hàm add chỉ khai báo 2 tham số nhưng lời gọi lại truyền vào 3 đối số."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_38",
+            language = "python",
+            level = 2,
+            title = "Giải nén sai số phần tử",
+            code = "point = (3, 4)\nx, y, z = point\nprint(x, y)",
+            buggyLine = 2,
+            bugName = "Số biến nhận không khớp phần tử (ValueError)",
+            explanation = "Tuple chỉ có 2 phần tử nhưng lại giải nén ra 3 biến x, y, z nên gây ValueError."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_39",
+            language = "python",
+            level = 2,
+            title = "So sánh khác kiểu trong max",
+            code = "data = [10, \"20\", 5]\nprint(max(data))",
+            buggyLine = 2,
+            bugName = "So sánh int với str trong max() (TypeError)",
+            explanation = "Python không hỗ trợ so sánh trực tiếp giữa số nguyên và chuỗi ký tự."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_40",
+            language = "python",
+            level = 2,
+            title = "Cắt lát với bước nhảy 0",
+            code = "text = \"Python\"\npart = text[::0]\nprint(part)",
+            buggyLine = 2,
+            bugName = "Bước nhảy slice bằng 0 (ValueError)",
+            explanation = "Tham số step trong phép cắt lát [start:stop:step] bắt buộc phải khác 0."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_41",
+            language = "python",
+            level = 3,
+            title = "Khóa Dictionary kiểu List",
+            code = "key = [1, 2]\nd = {key: \"value\"}\nprint(d)",
+            buggyLine = 2,
+            bugName = "Dùng list làm khóa Dictionary (TypeError)",
+            explanation = "List là kiểu mutable không có hàm băm (unhashable) nên không làm key được; hãy dùng tuple."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_42",
+            language = "python",
+            level = 3,
+            title = "Gọi hàm trước khi định nghĩa",
+            code = "print(square(4))\ndef square(n):\n    return n * n",
+            buggyLine = 1,
+            bugName = "Gọi hàm trước lúc def được thực thi (NameError)",
+            explanation = "Python thực thi tuần tự từ trên xuống, phải chạy qua khối def trước mới gọi được hàm."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_43",
+            language = "python",
+            level = 3,
+            title = "Dùng nonlocal sai phạm vi",
+            code = "x = 10\ndef f():\n    nonlocal x\n    x = 20",
+            buggyLine = 3,
+            bugName = "nonlocal không dùng được cho biến toàn cục",
+            explanation = "Từ khóa nonlocal chỉ tham chiếu tới hàm bao ngoài gần nhất; với biến module phải dùng global."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_44",
+            language = "python",
+            level = 3,
+            title = "Tham số mặc định kiểu List",
+            code = "def add_item(v, box=[]):\n    box.append(v)\n    return box",
+            buggyLine = 1,
+            bugName = "Tham số mặc định là đối tượng mutable",
+            explanation = "List mặc định [] chỉ được khởi tạo một lần và dùng chung cho mọi lần gọi hàm; nên đặt box=None."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_45",
+            language = "python",
+            level = 3,
+            title = "Thiếu tham số self trong class",
+            code = "class User:\n    def hello():\n        print(\"Hi\")\nUser().hello()",
+            buggyLine = 2,
+            bugName = "Phương thức đối tượng thiếu tham số self",
+            explanation = "Phương thức của instance luôn tự động truyền chính đối tượng làm đối số đầu tiên (self)."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_46",
+            language = "python",
+            level = 3,
+            title = "Pop trên danh sách rỗng",
+            code = "stack = []\ntop = stack.pop()\nprint(top)",
+            buggyLine = 2,
+            bugName = "Lấy phần tử từ list rỗng (IndexError)",
+            explanation = "Gọi pop() trên danh sách không còn phần tử nào sẽ ném ngoại lệ IndexError."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_47",
+            language = "python",
+            level = 3,
+            title = "Ép kiểu chuỗi số thực",
+            code = "s = \"3.14\"\nn = int(s)\nprint(n)",
+            buggyLine = 2,
+            bugName = "int() không parse trực tiếp chuỗi thập phân",
+            explanation = "int(\"3.14\") gây ValueError; cần chuyển qua int(float(s))."
+        ),
+        BugHuntQuestion(
+            id = "bh_py_48",
+            language = "python",
+            level = 3,
+            title = "Đệ quy quên lệnh return",
+            code = "def countdown(n):\n    if n == 0:\n        return \"Done\"\n    countdown(n - 1)\nprint(countdown(2))",
+            buggyLine = 4,
+            bugName = "Quên return kết quả lời gọi đệ quy",
+            explanation = "Nhánh đệ quy gọi countdown(n - 1) nhưng không return khiến hàm trả về None."
+        ),
+        BugHuntQuestion(
             id = "bh_c_01",
             language = "c",
             level = 1,
@@ -487,6 +727,246 @@ object BugHuntQuestionBank {
             buggyLine = 3,
             bugName = "Đệ quy thiếu điều kiện dừng cơ sở",
             explanation = "Hàm gọi đệ quy vô hạn mà không có điều kiện cơ sở (if n <= 1 return 1;), gây tràn ngăn xếp Stack Overflow."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_25",
+            language = "c",
+            level = 1,
+            title = "Định dạng in số thực",
+            code = "#include <stdio.h>\nint main() {\n    double pi = 3.14;\n    printf(\"%d\", pi);\n}",
+            buggyLine = 4,
+            bugName = "Dùng sai đặc tả %d cho kiểu double",
+            explanation = "Biến pi mang kiểu double nhưng printf lại dùng đặc tả %d dành cho số nguyên; cần đổi sang %f."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_26",
+            language = "c",
+            level = 1,
+            title = "Gán chuỗi cho mảng char",
+            code = "#include <stdio.h>\nint main() {\n    char name[10];\n    name = \"Lan\";\n}",
+            buggyLine = 4,
+            bugName = "Không thể gán trực tiếp mảng bằng '='",
+            explanation = "Trong C không được gán chuỗi vào mảng đã khai báo bằng dấu '='; hãy dùng hàm strcpy(name, \"Lan\")."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_27",
+            language = "c",
+            level = 1,
+            title = "Phép chia số nguyên",
+            code = "#include <stdio.h>\nint main() {\n    float half = 1 / 2;\n    printf(\"%.1f\", half);\n}",
+            buggyLine = 3,
+            bugName = "Chia hai số nguyên 1/2 cho kết quả bằng 0",
+            explanation = "Cả 1 và 2 đều là số nguyên nên 1 / 2 bị cắt thành 0 trước khi gán; cần viết 1.0 / 2."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_28",
+            language = "c",
+            level = 1,
+            title = "Khai báo biến trùng tên",
+            code = "int main() {\n    int count = 5;\n    int count = 10;\n    return count;\n}",
+            buggyLine = 3,
+            bugName = "Khai báo lại biến trong cùng phạm vi",
+            explanation = "Biến count đã được khai báo ở dòng 2; khai báo lại int count trong cùng block gây lỗi biên dịch."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_29",
+            language = "c",
+            level = 1,
+            title = "Gọi hàm chưa khai báo",
+            code = "int main() {\n    return double_val(5);\n}\nint double_val(int x) { return x * 2; }",
+            buggyLine = 2,
+            bugName = "Gọi hàm khi chưa có prototype khai báo trước",
+            explanation = "Trình biên dịch đọc từ trên xuống chưa biết hàm double_val; cần khai báo prototype phía trên main()."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_30",
+            language = "c",
+            level = 1,
+            title = "Biến cục bộ trong khối if",
+            code = "int main() {\n    if (1) { int temp = 7; }\n    return temp;\n}",
+            buggyLine = 3,
+            bugName = "Truy cập biến ngoài phạm vi block scope",
+            explanation = "Biến temp chỉ tồn tại bên trong cặp ngoặc nhọn của lệnh if và không còn hiệu lực ở dòng return."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_31",
+            language = "c",
+            level = 1,
+            title = "Chia lấy dư trên số thực",
+            code = "int main() {\n    double x = 5.5;\n    double r = x % 2;\n    return 0;\n}",
+            buggyLine = 3,
+            bugName = "Toán tử '%' không áp dụng cho số thực",
+            explanation = "Toán tử modulo '%' chỉ dùng cho số nguyên; với số thực phải dùng hàm fmod(x, 2.0)."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_32",
+            language = "c",
+            level = 1,
+            title = "Nhầm nháy đơn và nháy kép",
+            code = "#include <stdio.h>\nint main() {\n    printf('%s', \"Hi\");\n    return 0;\n}",
+            buggyLine = 3,
+            bugName = "Chuỗi định dạng của printf phải dùng nháy kép",
+            explanation = "Nháy đơn chỉ dùng cho một ký tự char; tham số đầu của printf bắt buộc là chuỗi nháy kép \"%s\"."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_33",
+            language = "c",
+            level = 2,
+            title = "Thiếu break trong switch",
+            code = "int x = 1;\nswitch (x) {\n    case 1: x = 10;\n    case 2: x = 20; break;\n}",
+            buggyLine = 3,
+            bugName = "Thiếu break gây rơi xuống nhánh kế tiếp",
+            explanation = "Nhánh case 1 không có lệnh break nên tiếp tục chạy qua case 2 và ghi đè x thành 20."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_34",
+            language = "c",
+            level = 2,
+            title = "Mảng char thiếu ký tự NULL",
+            code = "#include <stdio.h>\nint main() {\n    char s[4] = {'a', 'b', 'c', 'd'};\n    printf(\"%s\", s);\n}",
+            buggyLine = 3,
+            bugName = "Chuỗi thiếu ký tự kết thúc '\\0' ở cuối",
+            explanation = "Mảng s không đủ chỗ cho ký tự '\\0', khiến printf(\"%s\", s) đọc tràn bộ nhớ kế tiếp."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_35",
+            language = "c",
+            level = 2,
+            title = "Rò rỉ bộ nhớ (Memory Leak)",
+            code = "#include <stdlib.h>\nvoid run() {\n    int *p = malloc(sizeof(int));\n    *p = 42;\n}",
+            buggyLine = 3,
+            bugName = "Cấp phát malloc nhưng không gọi free()",
+            explanation = "Bộ nhớ Heap được cấp phát qua malloc nhưng không được giải phóng trước khi thoát hàm run()."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_36",
+            language = "c",
+            level = 2,
+            title = "Không kiểm tra con trỏ malloc",
+            code = "#include <stdlib.h>\nint *alloc_zero() {\n    int *p = malloc(sizeof(int) * 100);\n    *p = 0;\n    return p;\n}",
+            buggyLine = 4,
+            bugName = "Dereference con trỏ trước khi kiểm tra NULL",
+            explanation = "Khi cấp phát thất bại malloc trả về NULL; ghi vào *p mà chưa kiểm tra if (p == NULL) dễ gây crash."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_37",
+            language = "c",
+            level = 2,
+            title = "So sánh hai chuỗi bằng ==",
+            code = "#include <stdio.h>\nint main() {\n    char a[] = \"abc\", b[] = \"abc\";\n    if (a == b) printf(\"Same\");\n    return 0;\n}",
+            buggyLine = 4,
+            bugName = "Dùng '==' so sánh địa chỉ thay vì strcmp()",
+            explanation = "a == b so sánh địa chỉ vùng nhớ của hai mảng khác nhau chứ không so sánh nội dung; hãy dùng strcmp(a, b) == 0."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_38",
+            language = "c",
+            level = 2,
+            title = "Truyền tham trị khi hoán đổi",
+            code = "void swap(int a, int b) {\n    int t = a; a = b; b = t;\n}\nint main() { int x = 1, y = 2; swap(x, y); }",
+            buggyLine = 1,
+            bugName = "Truyền tham trị không đổi được biến gốc",
+            explanation = "Hàm swap chỉ đổi giá trị trên bản sao cục bộ; cần nhận tham số con trỏ (int *a, int *b)."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_39",
+            language = "c",
+            level = 2,
+            title = "Dùng sizeof trên tham số mảng",
+            code = "int count(int arr[]) {\n    return sizeof(arr) / sizeof(arr[0]);\n}",
+            buggyLine = 2,
+            bugName = "sizeof(arr) trong hàm trả kích thước con trỏ",
+            explanation = "Tham số mảng suy biến thành con trỏ int*, nên sizeof(arr) cho kích thước con trỏ thay vì kích thước mảng."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_40",
+            language = "c",
+            level = 2,
+            title = "Thiếu 1 byte khi cấp phát chuỗi",
+            code = "#include <stdlib.h>\n#include <string.h>\nchar *dup(const char *s) {\n    char *p = malloc(strlen(s));\n    strcpy(p, s);\n    return p;\n}",
+            buggyLine = 4,
+            bugName = "Thiếu +1 byte cho ký tự kết thúc '\\0'",
+            explanation = "strlen(s) không tính ký tự NULL cuối chuỗi nên phải cấp phát malloc(strlen(s) + 1) để tránh ghi tràn."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_41",
+            language = "c",
+            level = 3,
+            title = "Giải phóng con trỏ đã dịch chuyển",
+            code = "#include <stdlib.h>\nvoid work() {\n    int *p = malloc(4 * sizeof(int));\n    p++;\n    free(p);\n}",
+            buggyLine = 5,
+            bugName = "Gọi free() trên con trỏ không ở đầu vùng nhớ",
+            explanation = "Con trỏ p đã bị tăng sang phần tử kế tiếp; truyền địa chỉ lệch vào free() gây lỗi hỏng Heap."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_42",
+            language = "c",
+            level = 3,
+            title = "Thứ tự ưu tiên * và ++",
+            code = "void inc_val(int *p) {\n    *p++;\n}\nint main() { int x = 5; inc_val(&x); }",
+            buggyLine = 2,
+            bugName = "*p++ tăng con trỏ p thay vì giá trị (*p)++",
+            explanation = "Toán tử hậu tố ++ ưu tiên cao hơn *, nên *p++ dịch con trỏ thay vì tăng giá trị mà p trỏ tới."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_43",
+            language = "c",
+            level = 3,
+            title = "Macro thiếu ngoặc bao tham số",
+            code = "#define DOUBLE(x) x + x\nint main() {\n    return 2 * DOUBLE(3);\n}",
+            buggyLine = 1,
+            bugName = "Macro thiếu ngoặc quanh (x + x) gây sai ưu tiên",
+            explanation = "2 * DOUBLE(3) mở rộng thành 2 * 3 + 3 = 9 thay vì 12; cần định nghĩa #define DOUBLE(x) ((x) + (x))."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_44",
+            language = "c",
+            level = 3,
+            title = "Tràn số nguyên có dấu",
+            code = "#include <limits.h>\nint next_val() {\n    int x = INT_MAX;\n    return x + 1;\n}",
+            buggyLine = 4,
+            bugName = "Tràn số nguyên có dấu (Undefined Behavior)",
+            explanation = "Cộng thêm 1 vào INT_MAX vượt giới hạn biểu diễn của int có dấu, gây hành vi không xác định."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_45",
+            language = "c",
+            level = 3,
+            title = "Ưu tiên toán tử == và &",
+            code = "int is_odd(int n) {\n    if (n & 1 == 0) return 0;\n    return 1;\n}",
+            buggyLine = 2,
+            bugName = "'==' ưu tiên hơn '&', phải viết (n & 1) == 0",
+            explanation = "Do '==' có độ ưu tiên cao hơn '&', biểu thức bị hiểu thành n & (1 == 0) tức n & 0 luôn sai."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_46",
+            language = "c",
+            level = 3,
+            title = "Hiệu ứng phụ trong sizeof",
+            code = "#include <stdio.h>\nint main() {\n    int x = 5;\n    int sz = sizeof(x++);\n    printf(\"%d %d\", sz, x);\n}",
+            buggyLine = 4,
+            bugName = "Biểu thức trong sizeof() không được thực thi",
+            explanation = "sizeof được tính toán ở thời điểm biên dịch nên phép tăng x++ bên trong không bao giờ chạy."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_47",
+            language = "c",
+            level = 3,
+            title = "Giải phóng mảng bộ nhớ Stack",
+            code = "#include <stdlib.h>\nint main() {\n    int arr[3] = {1, 2, 3};\n    free(arr);\n    return 0;\n}",
+            buggyLine = 4,
+            bugName = "Gọi free() trên vùng nhớ tĩnh (Stack)",
+            explanation = "Hàm free() chỉ giải phóng bộ nhớ cấp phát động từ Heap; truyền mảng cục bộ arr sẽ gây crash."
+        ),
+        BugHuntQuestion(
+            id = "bh_c_48",
+            language = "c",
+            level = 3,
+            title = "Kiểu char nhận EOF từ getchar",
+            code = "#include <stdio.h>\nint main() {\n    char c;\n    while ((c = getchar()) != EOF) {}\n    return 0;\n}",
+            buggyLine = 3,
+            bugName = "char không chứa đủ EOF (-1), phải dùng int",
+            explanation = "EOF mang giá trị nguyên âm -1; lưu vào char dễ gây so sánh sai hoặc loop vô tận trên hệ thống char không dấu."
         )
     )
 

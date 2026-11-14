@@ -104,7 +104,10 @@ fun OutputRushScreen(
                 language = rushViewModel.language,
                 bestScore = rushViewModel.bestScore,
                 claimedRanks = rushViewModel.claimedRanks,
-                onSelectLanguage = rushViewModel::setLanguage,
+                onSelectLanguage = { lang ->
+                    rushViewModel.setLanguage(lang)
+                    rushViewModel.syncCatalogOta()
+                },
                 onStart = rushViewModel::startRound,
                 onBack = onBack,
                 maxCorrectToday = rushViewModel.maxCorrectToday,

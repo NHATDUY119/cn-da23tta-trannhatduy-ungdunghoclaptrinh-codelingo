@@ -123,6 +123,36 @@ test('Migration, giao dịch, retry, CMS và lịch sử trên PostgreSQL trong 
       assert.equal(catalog.gameType,'rush');
       assert.equal(catalog.language,'python');
       assert.ok(catalog.questions.length>=10);
+
+      // Kiểm tra cả luồng Bug Hunt (ván chơi đầy đủ và nhận thưởng thủ công không gây lỗi 500)
+      const bugEventId=randomUUID();
+      const bugCatalog=require('../data/bug_hunt_catalog.json').questions.filter(q=>q.language==='python').slice(0,4);
+      const bugResult=await transact({
+        eventId:bugEventId,
+        kind:'bughunt',
+        payload:{
+          language:'python',
+          commands:bugCatalog.map(q=>({id:q.id,selectedLine:q.buggyLine})),
+          score:50,
+          bestStreak:4,
+          endReason:'completed'
+        },
+        occurredAt:now.toISOString()
+      });
+      assert.equal(bugResult.data.correct,4);
+      assert.equal(bugResult.data.tier,1);
+
+      const bugManual=await transact({
+        eventId:randomUUID(),
+        kind:'bughunt',
+        payload:{language:'python',endReason:'manual_claim',tierRank:2,score:90,bestStreak:8,commands:[]},
+        occurredAt:now.toISOString()
+      });
+      assert.equal(bugManual.data.tier,2);
+
+      const bugSessions=await getGameSessions(db,user.id,{gameType:'bughunt',limit:10});
+      assert.equal(bugSessions.length,1);
+      assert.equal(bugSessions[0].id,bugEventId);
     });
     await t.test('Admin xuất bản ngân hàng câu hỏi Minigame OTA thành công và tăng revision',async()=>{
       const initialCatalog=await getGameCatalog(db,'bughunt','python');

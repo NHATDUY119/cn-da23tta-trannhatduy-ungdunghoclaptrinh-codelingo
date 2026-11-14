@@ -25,28 +25,57 @@ class GameRepository(
     private val database: AppDatabase = AppDatabase.getDatabase(context),
     private val apiProvider: () -> ApiService = { ApiClient.getService(context) }
 ) {
-    private val gameDao = database.gameDao()
-
-    // ── 1. CÂU HỎI OUTPUT RUSH (OFFLINE-FIRST + OTA) ──
-
-    suspend fun getOutputRushQuestions(language: String): List<RushQuestion> = withContext(Dispatchers.IO) {
-        val normLang = language.lowercase()
-        // 1. Thử lấy từ Room cache
-        val cached = gameDao.getCatalog("rush", normLang)
-        if (cached != null) {
-            val parsed = parseRushQuestions(cached.payloadJson, normLang)
-            if (parsed.isNotEmpty()) return@withContext parsed
-        }
-
-        // 2. Fallback sang ngân hàng tĩnh
-        OutputRushQuestionBank.forLanguage(normLang)
+    companion object {
+        // Khớp với revision ngân hàng 48 câu/ngôn ngữ được đóng gói trong APK.
+        const val BUNDLED_CATALOG_REVISION = 2
     }
 
-    suspend fun fetchRushCatalogOta(language: String): Boolean = withContext(Dispatchers.IO) {
+    private val gameDao = database.gameDao()
+
+    // ── 1. CÂU HỎI OUTPUT RUSH & BUG HUNT (OFFLINE-FIRST + OTA) ──
+
+    suspend fun getOutputRushQuestions(language: String): List<RushQuestion> =
+        resolveQuestions(
+            gameType = "rush",
+            language = language,
+            staticBank = OutputRushQuestionBank.forLanguage(language),
+            parser = ::parseRushQuestions
+        )
+
+    suspend fun fetchRushCatalogOta(language: String): Boolean = fetchCatalogOta("rush", language)
+
+    suspend fun getBugHuntQuestions(language: String): List<BugHuntQuestion> =
+        resolveQuestions(
+            gameType = "bughunt",
+            language = language,
+            staticBank = BugHuntQuestionBank.forLanguage(language),
+            parser = ::parseBugHuntQuestions
+        )
+
+    suspend fun fetchBugHuntCatalogOta(language: String): Boolean = fetchCatalogOta("bughunt", language)
+
+    /** Ưu tiên Room OTA mới; nếu cache cũ (< BUNDLED_CATALOG_REVISION) ít câu hơn APK thì dùng bản tĩnh. */
+    private suspend fun <T> resolveQuestions(
+        gameType: String,
+        language: String,
+        staticBank: List<T>,
+        parser: (String, String) -> List<T>
+    ): List<T> = withContext(Dispatchers.IO) {
+        val normLang = language.lowercase()
+        val cached = gameDao.getCatalog(gameType, normLang)
+        if (cached != null) {
+            val parsed = parser(cached.payloadJson, normLang)
+            val cacheIsCurrent = cached.revision >= BUNDLED_CATALOG_REVISION || parsed.size >= staticBank.size
+            if (parsed.isNotEmpty() && cacheIsCurrent) return@withContext parsed
+        }
+        staticBank
+    }
+
+    private suspend fun fetchCatalogOta(gameType: String, language: String): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val normLang = language.lowercase()
-            val currentRev = gameDao.getCatalogRevision("rush", normLang) ?: 0
-            val response = apiProvider().getGameCatalogRaw("rush", normLang, currentRev)
+            val currentRev = gameDao.getCatalogRevision(gameType, normLang) ?: 0
+            val response = apiProvider().getGameCatalogRaw(gameType, normLang, currentRev)
             if (response.code() == 304) return@runCatching true // Đã là mới nhất
             if (response.isSuccessful && response.body() != null) {
                 val jsonStr = response.body()!!.string()
@@ -56,49 +85,7 @@ class GameRepository(
                     val revision = data.optInt("revision", 1)
                     gameDao.saveCatalog(
                         GameCatalogEntity(
-                            gameType = "rush",
-                            language = normLang,
-                            revision = revision,
-                            payloadJson = data.toString()
-                        )
-                    )
-                    return@runCatching true
-                }
-            }
-            false
-        }.getOrDefault(false)
-    }
-
-    // ── 2. CÂU HỎI BUG HUNT (OFFLINE-FIRST + OTA) ──
-
-    suspend fun getBugHuntQuestions(language: String): List<BugHuntQuestion> = withContext(Dispatchers.IO) {
-        val normLang = language.lowercase()
-        // 1. Thử lấy từ Room cache
-        val cached = gameDao.getCatalog("bughunt", normLang)
-        if (cached != null) {
-            val parsed = parseBugHuntQuestions(cached.payloadJson, normLang)
-            if (parsed.isNotEmpty()) return@withContext parsed
-        }
-
-        // 2. Fallback sang ngân hàng tĩnh
-        BugHuntQuestionBank.forLanguage(normLang)
-    }
-
-    suspend fun fetchBugHuntCatalogOta(language: String): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val normLang = language.lowercase()
-            val currentRev = gameDao.getCatalogRevision("bughunt", normLang) ?: 0
-            val response = apiProvider().getGameCatalogRaw("bughunt", normLang, currentRev)
-            if (response.code() == 304) return@runCatching true
-            if (response.isSuccessful && response.body() != null) {
-                val jsonStr = response.body()!!.string()
-                val json = JSONObject(jsonStr)
-                if (json.optBoolean("success")) {
-                    val data = json.getJSONObject("data")
-                    val revision = data.optInt("revision", 1)
-                    gameDao.saveCatalog(
-                        GameCatalogEntity(
-                            gameType = "bughunt",
+                            gameType = gameType,
                             language = normLang,
                             revision = revision,
                             payloadJson = data.toString()

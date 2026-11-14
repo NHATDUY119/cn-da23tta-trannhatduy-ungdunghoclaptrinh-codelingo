@@ -158,7 +158,7 @@ test('Output Rush từ chối câu lặp, câu lạ và đáp án sau khi hết 
 test('Catalog Output Rush có id duy nhất, đủ câu cho cả hai ngôn ngữ và mốc thưởng tăng dần',()=>{
   const catalog=require('../data/output_rush_catalog.json');
   assert.equal(new Set(catalog.questions.map(q=>q.id)).size,catalog.questions.length);
-  for(const language of ['python','c'])assert.ok(catalog.questions.filter(q=>q.language===language).length>=24);
+  for(const language of ['python','c'])assert.ok(catalog.questions.filter(q=>q.language===language).length>=48);
   assert.deepEqual(catalog.tiers.map(t=>t.rank),[1,2,3]);
   assert.ok(catalog.tiers.every((t,i,all)=>i===0||(t.minCorrect>all[i-1].minCorrect&&t.xp>all[i-1].xp)));
 });
@@ -186,7 +186,7 @@ test('Bug Hunt từ chối câu lặp, câu lạ, số dòng không hợp lệ v
 test('Catalog Bug Hunt có id duy nhất, đủ câu cho cả hai ngôn ngữ và mốc thưởng tăng dần',()=>{
   const catalog=require('../data/bug_hunt_catalog.json');
   assert.equal(new Set(catalog.questions.map(q=>q.id)).size,catalog.questions.length);
-  for(const language of ['python','c'])assert.ok(catalog.questions.filter(q=>q.language===language).length>=24);
+  for(const language of ['python','c'])assert.ok(catalog.questions.filter(q=>q.language===language).length>=48);
   assert.deepEqual(catalog.tiers.map(t=>t.rank),[1,2,3]);
   assert.ok(catalog.tiers.every((t,i,all)=>i===0||(t.minCorrect>all[i-1].minCorrect&&t.xp>all[i-1].xp)));
 });

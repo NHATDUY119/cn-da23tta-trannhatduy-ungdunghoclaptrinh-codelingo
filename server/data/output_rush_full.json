@@ -293,7 +293,7 @@
       "code": "print(\"\" or \"empty\")",
       "answer": "empty",
       "wrongAnswers": [
-        "(dòng trống)",
+        "dòng trống",
         "False",
         "None"
       ],
@@ -337,6 +337,318 @@
         "None [1, 2, 3]"
       ],
       "explanation": "sorted() trả về list mới đã sắp xếp, list gốc giữ nguyên."
+    },
+    {
+      "id": "py_25",
+      "language": "python",
+      "level": 1,
+      "code": "print(2 ** 3)",
+      "answer": "8",
+      "wrongAnswers": [
+        "6",
+        "9",
+        "5"
+      ],
+      "explanation": "Toán tử ** tính lũy thừa trong Python: 2 mũ 3 bằng 8."
+    },
+    {
+      "id": "py_26",
+      "language": "python",
+      "level": 1,
+      "code": "print(\"Py\" + \"thon\")",
+      "answer": "Python",
+      "wrongAnswers": [
+        "Py thon",
+        "Py+thon",
+        "Error"
+      ],
+      "explanation": "Phép cộng '+' nối hai chuỗi liên tiếp mà không tự chèn dấu cách."
+    },
+    {
+      "id": "py_27",
+      "language": "python",
+      "level": 1,
+      "code": "print(bool(0))",
+      "answer": "False",
+      "wrongAnswers": [
+        "True",
+        "0",
+        "None"
+      ],
+      "explanation": "Giá trị số 0 được xem là falsy nên bool(0) trả về False."
+    },
+    {
+      "id": "py_28",
+      "language": "python",
+      "level": 1,
+      "code": "s = \"hello\"\nprint(s[-1])",
+      "answer": "o",
+      "wrongAnswers": [
+        "h",
+        "l",
+        "IndexError"
+      ],
+      "explanation": "Chỉ số âm -1 truy cập ký tự cuối cùng của chuỗi."
+    },
+    {
+      "id": "py_29",
+      "language": "python",
+      "level": 1,
+      "code": "print(max(3, 9, 5))",
+      "answer": "9",
+      "wrongAnswers": [
+        "3",
+        "5",
+        "17"
+      ],
+      "explanation": "Hàm max() trả về giá trị lớn nhất trong các đối số truyền vào."
+    },
+    {
+      "id": "py_30",
+      "language": "python",
+      "level": 1,
+      "code": "a = 4\nb = a\na = 10\nprint(b)",
+      "answer": "4",
+      "wrongAnswers": [
+        "10",
+        "14",
+        "None"
+      ],
+      "explanation": "Số nguyên là bất biến; gán lại biến a không làm thay đổi giá trị của b."
+    },
+    {
+      "id": "py_31",
+      "language": "python",
+      "level": 1,
+      "code": "print(type(3.0).__name__)",
+      "answer": "float",
+      "wrongAnswers": [
+        "int",
+        "double",
+        "number"
+      ],
+      "explanation": "Số có phần thập phân như 3.0 mang kiểu float trong Python."
+    },
+    {
+      "id": "py_32",
+      "language": "python",
+      "level": 1,
+      "code": "x = 3\nprint(\"Chan\" if x % 2 == 0 else \"Le\")",
+      "answer": "Le",
+      "wrongAnswers": [
+        "Chan",
+        "False",
+        "1"
+      ],
+      "explanation": "Vì 3 % 2 bằng 1 khác 0 nên điều kiện sai và biểu thức chọn nhánh else."
+    },
+    {
+      "id": "py_33",
+      "language": "python",
+      "level": 2,
+      "code": "print(\"-\".join([\"a\", \"b\", \"c\"]))",
+      "answer": "a-b-c",
+      "wrongAnswers": [
+        "abc",
+        "-a-b-c",
+        "a, b, c"
+      ],
+      "explanation": "Phương thức join() ghép các phần tử trong list bằng dấu phân cách '-'."
+    },
+    {
+      "id": "py_34",
+      "language": "python",
+      "level": 2,
+      "code": "nums = [10, 20, 30, 40]\nprint(nums[1:3])",
+      "answer": "[20, 30]",
+      "wrongAnswers": [
+        "[10, 20, 30]",
+        "[20, 30, 40]",
+        "[10, 20]"
+      ],
+      "explanation": "Cắt lát nums[1:3] lấy từ chỉ số 1 đến trước chỉ số 3."
+    },
+    {
+      "id": "py_35",
+      "language": "python",
+      "level": 2,
+      "code": "s = {1, 2, 2, 3, 1}\nprint(len(s))",
+      "answer": "3",
+      "wrongAnswers": [
+        "5",
+        "4",
+        "2"
+      ],
+      "explanation": "Tập hợp set tự động loại bỏ các phần tử trùng lặp nên chỉ còn 3 phần tử."
+    },
+    {
+      "id": "py_36",
+      "language": "python",
+      "level": 2,
+      "code": "d = {\"a\": 1, \"b\": 2}\nprint(\"a\" in d, 1 in d)",
+      "answer": "True False",
+      "wrongAnswers": [
+        "True True",
+        "False True",
+        "False False"
+      ],
+      "explanation": "Toán tử in trên dictionary chỉ kiểm tra key, không kiểm tra value."
+    },
+    {
+      "id": "py_37",
+      "language": "python",
+      "level": 2,
+      "code": "a = [1, 2, 3]\nprint(a.pop())",
+      "answer": "3",
+      "wrongAnswers": [
+        "[1, 2]",
+        "1",
+        "None"
+      ],
+      "explanation": "Phương thức pop() lấy ra và trả về phần tử ở cuối danh sách."
+    },
+    {
+      "id": "py_38",
+      "language": "python",
+      "level": 2,
+      "code": "n = 1\nwhile n < 8:\n    n *= 2\nprint(n)",
+      "answer": "8",
+      "wrongAnswers": [
+        "4",
+        "7",
+        "16"
+      ],
+      "explanation": "Biến n tăng lần lượt 1 -> 2 -> 4 -> 8; khi n = 8 điều kiện n < 8 sai nên dừng."
+    },
+    {
+      "id": "py_39",
+      "language": "python",
+      "level": 2,
+      "code": "print(\"banana\".count(\"na\"))",
+      "answer": "2",
+      "wrongAnswers": [
+        "1",
+        "3",
+        "0"
+      ],
+      "explanation": "Hàm count() đếm số lần chuỗi con 'na' xuất hiện không chồng lấn là 2 lần."
+    },
+    {
+      "id": "py_40",
+      "language": "python",
+      "level": 2,
+      "code": "a, *b, c = [1, 2, 3, 4]\nprint(b)",
+      "answer": "[2, 3]",
+      "wrongAnswers": [
+        "[2]",
+        "2",
+        "[2, 3, 4]"
+      ],
+      "explanation": "Phép giải nén *b gom toàn bộ các phần tử ở giữa thành list [2, 3]."
+    },
+    {
+      "id": "py_41",
+      "language": "python",
+      "level": 3,
+      "code": "print(True + True + False)",
+      "answer": "2",
+      "wrongAnswers": [
+        "True",
+        "3",
+        "TypeError"
+      ],
+      "explanation": "Kiểu bool kế thừa từ int trong Python với True = 1 và False = 0."
+    },
+    {
+      "id": "py_42",
+      "language": "python",
+      "level": 3,
+      "code": "a = [1, 2, 3]\nb = a[:]\nb.append(4)\nprint(len(a), len(b))",
+      "answer": "3 4",
+      "wrongAnswers": [
+        "4 4",
+        "3 3",
+        "4 3"
+      ],
+      "explanation": "a[:] tạo bản sao danh sách độc lập nên thêm vào b không đổi độ dài của a."
+    },
+    {
+      "id": "py_43",
+      "language": "python",
+      "level": 3,
+      "code": "x = 10\ndef f():\n    global x\n    x = 5\nf()\nprint(x)",
+      "answer": "5",
+      "wrongAnswers": [
+        "10",
+        "15",
+        "UnboundLocalError"
+      ],
+      "explanation": "Từ khóa global x cho phép hàm f() thay đổi trực tiếp biến toàn cục x."
+    },
+    {
+      "id": "py_44",
+      "language": "python",
+      "level": 3,
+      "code": "d = {\"a\": 1}\nprint(d.setdefault(\"a\", 9), d.setdefault(\"b\", 5))",
+      "answer": "1 5",
+      "wrongAnswers": [
+        "9 5",
+        "1 0",
+        "9 0"
+      ],
+      "explanation": "setdefault() giữ nguyên giá trị nếu khóa đã có, chỉ gán mặc định nếu chưa có."
+    },
+    {
+      "id": "py_45",
+      "language": "python",
+      "level": 3,
+      "code": "pairs = list(zip([1, 2], [\"a\", \"b\", \"c\"]))\nprint(len(pairs))",
+      "answer": "2",
+      "wrongAnswers": [
+        "3",
+        "5",
+        "ValueError"
+      ],
+      "explanation": "Hàm zip() dừng ngay khi hết phần tử của danh sách ngắn hơn là 2 cặp."
+    },
+    {
+      "id": "py_46",
+      "language": "python",
+      "level": 3,
+      "code": "print(any([0, \"\", None, 5]))",
+      "answer": "True",
+      "wrongAnswers": [
+        "False",
+        "5",
+        "[5]"
+      ],
+      "explanation": "any() trả về True vì trong danh sách có phần tử 5 mang giá trị truthy."
+    },
+    {
+      "id": "py_47",
+      "language": "python",
+      "level": 3,
+      "code": "a = [[0] * 2] * 2\na[0][0] = 1\nprint(a)",
+      "answer": "[[1, 0], [1, 0]]",
+      "wrongAnswers": [
+        "[[1, 0], [0, 0]]",
+        "[[1, 1], [0, 0]]",
+        "[[1, 0], [0, 1]]"
+      ],
+      "explanation": "Nhân list lồng nhau lặp lại cùng một tham chiếu tới danh sách con."
+    },
+    {
+      "id": "py_48",
+      "language": "python",
+      "level": 3,
+      "code": "print({x: x * 2 for x in range(1, 4)}.get(2, 0))",
+      "answer": "4",
+      "wrongAnswers": [
+        "2",
+        "0",
+        "6"
+      ],
+      "explanation": "Dict comprehension tạo {1: 2, 2: 4, 3: 6} nên khóa 2 có giá trị là 4."
     },
     {
       "id": "c_01",
@@ -649,6 +961,318 @@
         "0"
       ],
       "explanation": "6 = 110, 3 = 011 (nhị phân); AND từng bit cho 010 = 2."
+    },
+    {
+      "id": "c_25",
+      "language": "c",
+      "level": 1,
+      "code": "int a = 10, b = 3;\nprintf(\"%d\", a - b * 2);",
+      "answer": "4",
+      "wrongAnswers": [
+        "14",
+        "7",
+        "6"
+      ],
+      "explanation": "Phép nhân có độ ưu tiên cao hơn phép trừ: 10 - 6 = 4."
+    },
+    {
+      "id": "c_26",
+      "language": "c",
+      "level": 1,
+      "code": "printf(\"%d\", !0);",
+      "answer": "1",
+      "wrongAnswers": [
+        "0",
+        "-1",
+        "true"
+      ],
+      "explanation": "Phép phủ định logic !0 trả về giá trị đúng là 1 trong ngôn ngữ C."
+    },
+    {
+      "id": "c_27",
+      "language": "c",
+      "level": 1,
+      "code": "int x = 8;\nprintf(\"%d\", x == 8 ? 10 : 20);",
+      "answer": "10",
+      "wrongAnswers": [
+        "20",
+        "8",
+        "1"
+      ],
+      "explanation": "Toán tử ba ngôi chọn nhánh đầu tiên vì điều kiện x == 8 đúng."
+    },
+    {
+      "id": "c_28",
+      "language": "c",
+      "level": 1,
+      "code": "printf(\"%d\", 15 / 4);",
+      "answer": "3",
+      "wrongAnswers": [
+        "3.75",
+        "4",
+        "3.0"
+      ],
+      "explanation": "Phép chia hai số nguyên trong C cắt bỏ phần thập phân nên kết quả là 3."
+    },
+    {
+      "id": "c_29",
+      "language": "c",
+      "level": 1,
+      "code": "char c = 'a' + 2;\nprintf(\"%c\", c);",
+      "answer": "c",
+      "wrongAnswers": [
+        "b",
+        "99",
+        "a2"
+      ],
+      "explanation": "Trong bảng mã ASCII, 'a' cộng thêm 2 đơn vị cho ký tự 'c'."
+    },
+    {
+      "id": "c_30",
+      "language": "c",
+      "level": 1,
+      "code": "int a = 5, b = 9;\nprintf(\"%d\", a > b || b > 5);",
+      "answer": "1",
+      "wrongAnswers": [
+        "0",
+        "9",
+        "5"
+      ],
+      "explanation": "Toán tử OR || trả về 1 vì biểu thức b > 5 mang giá trị đúng."
+    },
+    {
+      "id": "c_31",
+      "language": "c",
+      "level": 1,
+      "code": "int x = 3;\nx *= 4;\nprintf(\"%d\", x - 2);",
+      "answer": "10",
+      "wrongAnswers": [
+        "12",
+        "14",
+        "6"
+      ],
+      "explanation": "x *= 4 gán x = 12, sau đó x - 2 cho kết quả 10."
+    },
+    {
+      "id": "c_32",
+      "language": "c",
+      "level": 1,
+      "code": "int n = 0;\nif (n) printf(\"Yes\");\nelse printf(\"No\");",
+      "answer": "No",
+      "wrongAnswers": [
+        "Yes",
+        "0",
+        "Error"
+      ],
+      "explanation": "Số 0 bị coi là sai trong điều kiện if nên nhánh else được thực thi."
+    },
+    {
+      "id": "c_33",
+      "language": "c",
+      "level": 2,
+      "code": "char s[] = \"hello\";\nprintf(\"%d\", (int)sizeof(s));",
+      "answer": "6",
+      "wrongAnswers": [
+        "5",
+        "4",
+        "8"
+      ],
+      "explanation": "Chuỗi C luôn tự động kèm ký tự kết thúc '\\0' nên chiếm 6 byte."
+    },
+    {
+      "id": "c_34",
+      "language": "c",
+      "level": 2,
+      "code": "int a[4] = {2, 4};\nprintf(\"%d\", a[2] + a[3]);",
+      "answer": "0",
+      "wrongAnswers": [
+        "6",
+        "Rác bộ nhớ",
+        "4"
+      ],
+      "explanation": "Khi khởi tạo một phần mảng, các phần tử còn lại tự động nhận giá trị 0."
+    },
+    {
+      "id": "c_35",
+      "language": "c",
+      "level": 2,
+      "code": "int x = 2;\nswitch (x) {\n    case 1: printf(\"A\"); break;\n    case 2: printf(\"B\");\n    case 3: printf(\"C\"); break;\n}",
+      "answer": "BC",
+      "wrongAnswers": [
+        "B",
+        "C",
+        "ABC"
+      ],
+      "explanation": "Thiếu break ở case 2 khiến luồng chạy trôi tiếp sang case 3."
+    },
+    {
+      "id": "c_36",
+      "language": "c",
+      "level": 2,
+      "code": "int i = 5;\ndo {\n    i++;\n} while (i < 5);\nprintf(\"%d\", i);",
+      "answer": "6",
+      "wrongAnswers": [
+        "5",
+        "4",
+        "Vòng lặp vô hạn"
+      ],
+      "explanation": "Vòng lặp do-while luôn chạy thân lệnh trước ít nhất một lần nên i thành 6."
+    },
+    {
+      "id": "c_37",
+      "language": "c",
+      "level": 2,
+      "code": "int a = 1, b = 2;\nint *p = &a;\np = &b;\nprintf(\"%d\", *p);",
+      "answer": "2",
+      "wrongAnswers": [
+        "1",
+        "3",
+        "0"
+      ],
+      "explanation": "Con trỏ p được trỏ sang địa chỉ của b nên *p đọc giá trị của b."
+    },
+    {
+      "id": "c_38",
+      "language": "c",
+      "level": 2,
+      "code": "printf(\"%d\", 1 << 3);",
+      "answer": "8",
+      "wrongAnswers": [
+        "3",
+        "4",
+        "16"
+      ],
+      "explanation": "Phép dịch trái 3 bit (1 << 3) tương đương 1 nhân 2 mũ 3 bằng 8."
+    },
+    {
+      "id": "c_39",
+      "language": "c",
+      "level": 2,
+      "code": "int f(int n) { return n + 1; }\nprintf(\"%d\", f(f(4)));",
+      "answer": "6",
+      "wrongAnswers": [
+        "5",
+        "4",
+        "8"
+      ],
+      "explanation": "Lời gọi bên trong f(4) trả về 5, tiếp theo f(5) trả về 6."
+    },
+    {
+      "id": "c_40",
+      "language": "c",
+      "level": 2,
+      "code": "char s[] = \"abcde\";\ns[3] = '\\0';\nprintf(\"%s\", s);",
+      "answer": "abc",
+      "wrongAnswers": [
+        "abcde",
+        "abcd",
+        "abde"
+      ],
+      "explanation": "Ghi '\\0' vào vị trí chỉ số 3 làm hàm printf dừng in ngay tại ký tự thứ 3."
+    },
+    {
+      "id": "c_41",
+      "language": "c",
+      "level": 3,
+      "code": "void inc() {\n    static int c = 0;\n    c++;\n    printf(\"%d\", c);\n}\ninc(); inc();",
+      "answer": "12",
+      "wrongAnswers": [
+        "11",
+        "01",
+        "22"
+      ],
+      "explanation": "Biến static giữ lại giá trị giữa các lần gọi hàm nên in ra 1 rồi 2."
+    },
+    {
+      "id": "c_42",
+      "language": "c",
+      "level": 3,
+      "code": "int a[] = {10, 20, 30, 40};\nint *p = a + 1;\nprintf(\"%d\", p[2]);",
+      "answer": "40",
+      "wrongAnswers": [
+        "20",
+        "30",
+        "10"
+      ],
+      "explanation": "p trỏ từ phần tử a[1] nên p[2] truy cập vào phần tử a[3] có giá trị 40."
+    },
+    {
+      "id": "c_43",
+      "language": "c",
+      "level": 3,
+      "code": "#define SQ(x) x * x\nprintf(\"%d\", SQ(2 + 3));",
+      "answer": "11",
+      "wrongAnswers": [
+        "25",
+        "13",
+        "10"
+      ],
+      "explanation": "Macro thay nguyên văn thành 2 + 3 * 2 + 3 = 2 + 6 + 3 = 11."
+    },
+    {
+      "id": "c_44",
+      "language": "c",
+      "level": 3,
+      "code": "int a = 0, b = 5;\nif (a && ++b) {}\nprintf(\"%d\", b);",
+      "answer": "5",
+      "wrongAnswers": [
+        "6",
+        "0",
+        "1"
+      ],
+      "explanation": "Phép && đánh giá đoản mạch: a = 0 đã sai nên biểu thức ++b bị bỏ qua."
+    },
+    {
+      "id": "c_45",
+      "language": "c",
+      "level": 3,
+      "code": "printf(\"%d\", 5 | 3);",
+      "answer": "7",
+      "wrongAnswers": [
+        "1",
+        "8",
+        "6"
+      ],
+      "explanation": "5 = 101, 3 = 011 (nhị phân); OR từng bit cho 111 = 7."
+    },
+    {
+      "id": "c_46",
+      "language": "c",
+      "level": 3,
+      "code": "int x = 10;\nprintf(\"%d %d\", x >> 1, x ^ x);",
+      "answer": "5 0",
+      "wrongAnswers": [
+        "5 10",
+        "20 0",
+        "2 1"
+      ],
+      "explanation": "10 >> 1 bằng 5 và một số XOR với chính nó luôn bằng 0."
+    },
+    {
+      "id": "c_47",
+      "language": "c",
+      "level": 3,
+      "code": "int sum(int n) {\n    if (n <= 1) return 1;\n    return n + sum(n - 1);\n}\nprintf(\"%d\", sum(4));",
+      "answer": "10",
+      "wrongAnswers": [
+        "6",
+        "9",
+        "24"
+      ],
+      "explanation": "Hàm đệ quy tính tổng cộng dồn 4 + 3 + 2 + 1 = 10."
+    },
+    {
+      "id": "c_48",
+      "language": "c",
+      "level": 3,
+      "code": "int a = 3, b = 4;\nint *p = &a, *q = &b;\nint t = *p; *p = *q; *q = t;\nprintf(\"%d %d\", a, b);",
+      "answer": "4 3",
+      "wrongAnswers": [
+        "3 4",
+        "4 4",
+        "3 3"
+      ],
+      "explanation": "Hoán đổi qua con trỏ làm thay đổi trực tiếp giá trị của a và b thành 4 3."
     }
   ]
 }

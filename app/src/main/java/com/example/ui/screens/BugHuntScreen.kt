@@ -100,7 +100,10 @@ fun BugHuntScreen(
                 language = bugHuntViewModel.language,
                 bestScore = bugHuntViewModel.bestScore,
                 claimedRanks = bugHuntViewModel.claimedRanks,
-                onSelectLanguage = bugHuntViewModel::setLanguage,
+                onSelectLanguage = { lang ->
+                    bugHuntViewModel.setLanguage(lang)
+                    bugHuntViewModel.syncCatalogOta()
+                },
                 onStart = bugHuntViewModel::startRound,
                 onBack = onBack,
                 maxCorrectToday = bugHuntViewModel.maxCorrectToday,

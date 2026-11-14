@@ -165,5 +165,19 @@ class GameRepositoryTest {
         assertEquals("30", questions[0].answer)
         assertEquals("print(10 + 20)", questions[0].code)
     }
+
+    @Test
+    fun catalogCuTrongRoom_uuTienNganHangTinhMoiHon() = runBlocking {
+        val staleRushJson = """{"revision":1,"questions":[{"id":"py_01","language":"python","answer":"14"}]}"""
+        val staleBugJson = """{"revision":1,"questions":[{"id":"bh_py_01","language":"python","buggyLine":1,"bugName":"Thiếu dấu hai chấm ':'"}]}"""
+        database.gameDao().saveCatalog(GameCatalogEntity("rush", "python", 1, staleRushJson))
+        database.gameDao().saveCatalog(GameCatalogEntity("bughunt", "python", 1, staleBugJson))
+
+        val rushQuestions = repository.getOutputRushQuestions("python")
+        val bugQuestions = repository.getBugHuntQuestions("python")
+
+        assertEquals(48, rushQuestions.size)
+        assertEquals(48, bugQuestions.size)
+    }
 }
 

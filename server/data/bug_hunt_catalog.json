@@ -171,6 +171,150 @@
       "bugName": "File không tồn tại (FileNotFoundError)"
     },
     {
+      "id": "bh_py_25",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Dùng '=' thay vì '==' trong điều kiện"
+    },
+    {
+      "id": "bh_py_26",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Đặt tên biến trùng từ khóa (SyntaxError)"
+    },
+    {
+      "id": "bh_py_27",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Viết sai chữ hoa True/False (NameError)"
+    },
+    {
+      "id": "bh_py_28",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Dùng biến viết sai tên (NameError)"
+    },
+    {
+      "id": "bh_py_29",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "append() sửa trực tiếp list và trả về None"
+    },
+    {
+      "id": "bh_py_30",
+      "language": "python",
+      "buggyLine": 3,
+      "bugName": "Nhân chuỗi với chuỗi (TypeError)"
+    },
+    {
+      "id": "bh_py_31",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Thiếu dấu ngoặc vuông đóng ']'"
+    },
+    {
+      "id": "bh_py_32",
+      "language": "python",
+      "buggyLine": 3,
+      "bugName": "Dùng return bên ngoài hàm (SyntaxError)"
+    },
+    {
+      "id": "bh_py_33",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Tham số không mặc định sau tham số mặc định"
+    },
+    {
+      "id": "bh_py_34",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "remove() phần tử không tồn tại (KeyError)"
+    },
+    {
+      "id": "bh_py_35",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Cộng str từ input() với int (TypeError)"
+    },
+    {
+      "id": "bh_py_36",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Chuỗi là kiểu bất biến (TypeError)"
+    },
+    {
+      "id": "bh_py_37",
+      "language": "python",
+      "buggyLine": 3,
+      "bugName": "Truyền thừa đối số cho hàm (TypeError)"
+    },
+    {
+      "id": "bh_py_38",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Số biến nhận không khớp phần tử (ValueError)"
+    },
+    {
+      "id": "bh_py_39",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "So sánh int với str trong max() (TypeError)"
+    },
+    {
+      "id": "bh_py_40",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Bước nhảy slice bằng 0 (ValueError)"
+    },
+    {
+      "id": "bh_py_41",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Dùng list làm khóa Dictionary (TypeError)"
+    },
+    {
+      "id": "bh_py_42",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Gọi hàm trước lúc def được thực thi (NameError)"
+    },
+    {
+      "id": "bh_py_43",
+      "language": "python",
+      "buggyLine": 3,
+      "bugName": "nonlocal không dùng được cho biến toàn cục"
+    },
+    {
+      "id": "bh_py_44",
+      "language": "python",
+      "buggyLine": 1,
+      "bugName": "Tham số mặc định là đối tượng mutable"
+    },
+    {
+      "id": "bh_py_45",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Phương thức đối tượng thiếu tham số self"
+    },
+    {
+      "id": "bh_py_46",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "Lấy phần tử từ list rỗng (IndexError)"
+    },
+    {
+      "id": "bh_py_47",
+      "language": "python",
+      "buggyLine": 2,
+      "bugName": "int() không parse trực tiếp chuỗi thập phân"
+    },
+    {
+      "id": "bh_py_48",
+      "language": "python",
+      "buggyLine": 4,
+      "bugName": "Quên return kết quả lời gọi đệ quy"
+    },
+    {
       "id": "bh_c_01",
       "language": "c",
       "buggyLine": 3,
@@ -313,6 +457,150 @@
       "language": "c",
       "buggyLine": 3,
       "bugName": "Đệ quy thiếu điều kiện dừng cơ sở"
+    },
+    {
+      "id": "bh_c_25",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Dùng sai đặc tả %d cho kiểu double"
+    },
+    {
+      "id": "bh_c_26",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Không thể gán trực tiếp mảng bằng '='"
+    },
+    {
+      "id": "bh_c_27",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Chia hai số nguyên 1/2 cho kết quả bằng 0"
+    },
+    {
+      "id": "bh_c_28",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Khai báo lại biến trong cùng phạm vi"
+    },
+    {
+      "id": "bh_c_29",
+      "language": "c",
+      "buggyLine": 2,
+      "bugName": "Gọi hàm khi chưa có prototype khai báo trước"
+    },
+    {
+      "id": "bh_c_30",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Truy cập biến ngoài phạm vi block scope"
+    },
+    {
+      "id": "bh_c_31",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Toán tử '%' không áp dụng cho số thực"
+    },
+    {
+      "id": "bh_c_32",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Chuỗi định dạng của printf phải dùng nháy kép"
+    },
+    {
+      "id": "bh_c_33",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Thiếu break gây rơi xuống nhánh kế tiếp"
+    },
+    {
+      "id": "bh_c_34",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Chuỗi thiếu ký tự kết thúc '\\0' ở cuối"
+    },
+    {
+      "id": "bh_c_35",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "Cấp phát malloc nhưng không gọi free()"
+    },
+    {
+      "id": "bh_c_36",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Dereference con trỏ trước khi kiểm tra NULL"
+    },
+    {
+      "id": "bh_c_37",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Dùng '==' so sánh địa chỉ thay vì strcmp()"
+    },
+    {
+      "id": "bh_c_38",
+      "language": "c",
+      "buggyLine": 1,
+      "bugName": "Truyền tham trị không đổi được biến gốc"
+    },
+    {
+      "id": "bh_c_39",
+      "language": "c",
+      "buggyLine": 2,
+      "bugName": "sizeof(arr) trong hàm trả kích thước con trỏ"
+    },
+    {
+      "id": "bh_c_40",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Thiếu +1 byte cho ký tự kết thúc '\\0'"
+    },
+    {
+      "id": "bh_c_41",
+      "language": "c",
+      "buggyLine": 5,
+      "bugName": "Gọi free() trên con trỏ không ở đầu vùng nhớ"
+    },
+    {
+      "id": "bh_c_42",
+      "language": "c",
+      "buggyLine": 2,
+      "bugName": "*p++ tăng con trỏ p thay vì giá trị (*p)++"
+    },
+    {
+      "id": "bh_c_43",
+      "language": "c",
+      "buggyLine": 1,
+      "bugName": "Macro thiếu ngoặc quanh (x + x) gây sai ưu tiên"
+    },
+    {
+      "id": "bh_c_44",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Tràn số nguyên có dấu (Undefined Behavior)"
+    },
+    {
+      "id": "bh_c_45",
+      "language": "c",
+      "buggyLine": 2,
+      "bugName": "'==' ưu tiên hơn '&', phải viết (n & 1) == 0"
+    },
+    {
+      "id": "bh_c_46",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Biểu thức trong sizeof() không được thực thi"
+    },
+    {
+      "id": "bh_c_47",
+      "language": "c",
+      "buggyLine": 4,
+      "bugName": "Gọi free() trên vùng nhớ tĩnh (Stack)"
+    },
+    {
+      "id": "bh_c_48",
+      "language": "c",
+      "buggyLine": 3,
+      "bugName": "char không chứa đủ EOF (-1), phải dùng int"
     }
   ]
 }

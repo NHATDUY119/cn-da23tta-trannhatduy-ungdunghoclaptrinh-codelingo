@@ -52,9 +52,9 @@ class BugHuntTest {
         assertEquals("id phải duy nhất", bank.size, bank.map { it.id }.toSet().size)
         listOf("python", "c").forEach { language ->
             val questions = bank.filter { it.language == language }
-            assertTrue("$language cần ít nhất 24 câu", questions.size >= 24)
+            assertTrue("$language cần ít nhất 48 câu", questions.size >= 48)
             (1..3).forEach { level ->
-                assertTrue("$language mức $level cần ít nhất 8 câu", questions.count { it.level == level } >= 8)
+                assertTrue("$language mức $level cần ít nhất 16 câu", questions.count { it.level == level } >= 16)
             }
         }
         bank.forEach { q ->

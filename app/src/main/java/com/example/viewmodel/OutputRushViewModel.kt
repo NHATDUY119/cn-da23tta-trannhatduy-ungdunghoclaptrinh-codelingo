@@ -52,24 +52,30 @@ class OutputRushViewModel @JvmOverloads constructor(
     val language: String get() = _language
 
     private var cachedQuestions: List<RushQuestion> = OutputRushQuestionBank.forLanguage("Python")
+    private var loadJob: Job? = null
+    private var otaJob: Job? = null
 
     init {
         loadQuestions()
     }
 
     private fun loadQuestions() {
-        viewModelScope.launch {
-            val questions = gameRepository.getOutputRushQuestions(language)
-            if (questions.isNotEmpty()) {
+        val targetLang = language
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val questions = gameRepository.getOutputRushQuestions(targetLang)
+            if (questions.isNotEmpty() && language == targetLang) {
                 cachedQuestions = questions
             }
         }
     }
 
     fun syncCatalogOta() {
-        viewModelScope.launch {
-            if (gameRepository.fetchRushCatalogOta(language)) {
-                if (phase == RushPhase.READY) {
+        val targetLang = language
+        otaJob?.cancel()
+        otaJob = viewModelScope.launch {
+            if (gameRepository.fetchRushCatalogOta(targetLang)) {
+                if (phase == RushPhase.READY && language == targetLang) {
                     loadQuestions()
                 }
             }
@@ -168,6 +174,7 @@ class OutputRushViewModel @JvmOverloads constructor(
         val normalized = if (lang.equals("C", ignoreCase = true)) "C" else "Python"
         if (phase == RushPhase.PLAYING || normalized == language) return
         _language = normalized
+        cachedQuestions = OutputRushQuestionBank.forLanguage(normalized)
         reloadStored()
         loadQuestions()
     }

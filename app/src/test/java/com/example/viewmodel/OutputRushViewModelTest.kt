@@ -288,4 +288,12 @@ class OutputRushViewModelTest {
         assertTrue("Mốc Bronze ở C phải giữ trạng thái đã nhận sau khi đổi tab qua lại", viewModel.claimedRanks.contains(RushTier.BRONZE.rank))
         assertFalse("Không được phép nhận lại mốc đã nhận", viewModel.claimReward(RushTier.BRONZE))
     }
+
+    @Test
+    fun doiNgonNguSangC_startRoundNgayLapTucDungCauHoiC() {
+        viewModel.setLanguage("C")
+        viewModel.startRound()
+
+        assertEquals("c", viewModel.question?.language)
+    }
 }

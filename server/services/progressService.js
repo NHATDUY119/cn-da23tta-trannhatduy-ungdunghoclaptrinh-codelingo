@@ -162,6 +162,86 @@ function validateBugHunt(payload, customCatalog = null) {
   return { correct, wrong, tier, score, bestStreak };
 }
 
+async function applyMinigameEvent(client, uid, day, when, gameType, fallbackCatalog, validator, p, user, data) {
+  if (!['python', 'c'].includes(p.language)) fail('Ngôn ngữ không hợp lệ.');
+  let catalog = null;
+  try {
+    const row = (await client.query('SELECT catalog FROM game_catalogs WHERE game_type=$1 AND language=$2', [gameType, p.language])).rows[0];
+    if (row?.catalog) catalog = row.catalog;
+  } catch {}
+
+  const isManual = p.endReason === 'manual_claim' || (!Array.isArray(p.commands) || p.commands.length === 0);
+  if (isManual) {
+    const cat = catalog || fallbackCatalog;
+    const rank = Number(p.tierRank) || 1;
+    const tier = cat.tiers.find(t => t.rank === rank);
+    if (!tier) fail('Mốc thưởng không hợp lệ.');
+    const newlyClaimedRanks = [];
+    let totalXpGained = 0, totalGemsGained = 0;
+    if (await once(client, uid, `${gameType}:${p.language}:${day}:${tier.rank}`)) {
+      totalXpGained += tier.xp;
+      totalGemsGained += tier.gems;
+      newlyClaimedRanks.push(tier.rank);
+    }
+    user.xp += totalXpGained;
+    user.gems += totalGemsGained;
+    Object.assign(data, {
+      correct: tier.minCorrect,
+      tier: tier.rank,
+      newlyClaimedRanks,
+      xpGained: totalXpGained,
+      gemsGained: totalGemsGained,
+      score: Math.max(0, parseInt(p.score, 10) || 0),
+      bestStreak: Math.max(0, parseInt(p.bestStreak, 10) || 0)
+    });
+    return;
+  }
+
+  const result = validator(p, catalog);
+  // Trao thưởng tích lũy cho tất cả các mốc học viên đã vượt qua hôm nay chưa nhận.
+  const eligibleTiers = (catalog?.tiers || fallbackCatalog.tiers).filter(t => result.correct >= t.minCorrect);
+  let totalXpGained = 0, totalGemsGained = 0;
+  const newlyClaimedRanks = [];
+  for (const t of eligibleTiers) {
+    if (await once(client, uid, `${gameType}:${p.language}:${day}:${t.rank}`)) {
+      totalXpGained += t.xp;
+      totalGemsGained += t.gems;
+      newlyClaimedRanks.push(t.rank);
+    }
+  }
+  user.xp += totalXpGained;
+  user.gems += totalGemsGained;
+  const verifiedScore = (typeof p.score === 'number' && Number.isFinite(p.score) && p.score >= 0 && p.score <= result.score)
+    ? Math.trunc(p.score)
+    : result.score;
+  const verifiedReason = typeof p.endReason === 'string' && p.endReason.trim()
+    ? p.endReason.trim()
+    : (result.wrong >= (catalog?.maxLives || fallbackCatalog.maxLives) ? 'out_of_lives' : 'completed');
+
+  Object.assign(data, {
+    correct: result.correct,
+    tier: result.tier?.rank ?? 0,
+    newlyClaimedRanks,
+    xpGained: totalXpGained,
+    gemsGained: totalGemsGained,
+    score: verifiedScore,
+    bestStreak: result.bestStreak
+  });
+  await saveGameSession(client, uid, {
+    id: p.sessionEventId,
+    gameType,
+    language: p.language,
+    score: verifiedScore,
+    correctCount: result.correct,
+    wrongCount: result.wrong,
+    bestStreak: result.bestStreak,
+    endReason: verifiedReason,
+    tierRank: result.tier?.rank ?? 0,
+    commands: p.commands || [],
+    occurredAt: when
+  });
+}
+
 async function applyEvent(client,uid,event,now = new Date()) {
   if (!event || typeof event.eventId !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(event.eventId) || typeof event.kind !== 'string' || !event.payload || typeof event.payload !== 'object' || Array.isArray(event.payload)) fail('Thao tác không hợp lệ.');
   const when = new Date(event.occurredAt);
@@ -272,127 +352,15 @@ async function applyEvent(client,uid,event,now = new Date()) {
       await client.query('UPDATE quest_activity SET claimed=array_append(claimed,$3) WHERE user_id=$1 AND day=$2',[uid,day,p.questId]);
       Object.assign(data,{claimed:p.questId,rewardType:rule[2],rewardAmount:rule[3]});
     }
-  }else if(event.kind==='rush'){
-    let catalog = null;
-    try {
-      const row = (await client.query('SELECT catalog FROM game_catalogs WHERE game_type=$1 AND language=$2', ['rush', p.language])).rows[0];
-      if (row?.catalog) catalog = row.catalog;
-    } catch {}
-    const isManual = p.endReason === 'manual_claim' || (!Array.isArray(p.commands) || p.commands.length === 0);
-    if (isManual) {
-      const cat = catalog || rush;
-      const rank = Number(p.tierRank) || 1;
-      const tier = cat.tiers.find(t => t.rank === rank);
-      if (!tier) fail('Mốc thưởng không hợp lệ.');
-      const newlyClaimedRanks = [];
-      let totalXpGained = 0, totalGemsGained = 0;
-      if (await once(client, uid, 'rush:' + p.language + ':' + day + ':' + tier.rank)) {
-        totalXpGained += tier.xp;
-        totalGemsGained += tier.gems;
-        newlyClaimedRanks.push(tier.rank);
-      }
-      user.xp += totalXpGained;
-      user.gems += totalGemsGained;
-      Object.assign(data,{correct:tier.minCorrect,tier:tier.rank,newlyClaimedRanks,xpGained:totalXpGained,gemsGained:totalGemsGained,score:p.score || 0,bestStreak:p.bestStreak || 0});
-    } else {
-      const result = validateRush(p, catalog);
-      // Trao thưởng tích lũy cho tất cả các mốc học viên đã vượt qua hôm nay chưa nhận.
-      const eligibleTiers = (catalog?.tiers || rush.tiers).filter(t => result.correct >= t.minCorrect);
-      let totalXpGained = 0, totalGemsGained = 0;
-      const newlyClaimedRanks = [];
-      for (const t of eligibleTiers) {
-        if (await once(client, uid, 'rush:' + p.language + ':' + day + ':' + t.rank)) {
-          totalXpGained += t.xp;
-          totalGemsGained += t.gems;
-          newlyClaimedRanks.push(t.rank);
-        }
-      }
-      user.xp += totalXpGained;
-      user.gems += totalGemsGained;
-      const verifiedScore = (typeof p.score === 'number' && p.score >= 0 && p.score <= result.score) ? p.score : result.score;
-      const verifiedReason = typeof p.endReason === 'string' && p.endReason.trim() ? p.endReason.trim() : (result.wrong >= (catalog?.maxLives || rush.maxLives) ? 'out_of_lives' : 'completed');
-      Object.assign(data,{correct:result.correct,tier:result.tier?.rank ?? 0,newlyClaimedRanks,xpGained:totalXpGained,gemsGained:totalGemsGained,score:verifiedScore,bestStreak:result.bestStreak});
-      await saveGameSession(client, uid, {
-        id: event.eventId,
-        gameType: 'rush',
-        language: p.language,
-        score: verifiedScore,
-        correctCount: result.correct,
-        wrongCount: result.wrong,
-        bestStreak: result.bestStreak,
-        endReason: verifiedReason,
-        tierRank: result.tier?.rank ?? 0,
-        commands: p.commands || [],
-        occurredAt: when
-      });
-    }
-  }else if(event.kind==='bughunt'){
-    let catalog = null;
-    try {
-      const row = (await client.query('SELECT catalog FROM game_catalogs WHERE game_type=$1 AND language=$2', ['bughunt', p.language])).rows[0];
-      if (row?.catalog) catalog = row.catalog;
-    } catch {}
-    const isManual = p.endReason === 'manual_claim' || (!Array.isArray(p.commands) || p.commands.length === 0);
-    if (isManual) {
-      const cat = catalog || bugHunt;
-      const rank = Number(p.tierRank) || 1;
-      const tier = cat.tiers.find(t => t.rank === rank);
-      if (!tier) fail('Mốc thưởng không hợp lệ.');
-      const newlyClaimedRanks = [];
-      let totalXpGained = 0, totalGemsGained = 0;
-      if (await once(client, uid, 'bughunt:' + p.language + ':' + day + ':' + tier.rank)) {
-        totalXpGained += tier.xp;
-        totalGemsGained += tier.gems;
-        newlyClaimedRanks.push(tier.rank);
-      }
-      user.xp += totalXpGained;
-      user.gems += totalGemsGained;
-      Object.assign(data,{correct:tier.minCorrect,tier:tier.rank,newlyClaimedRanks,xpGained:totalXpGained,gemsGained:totalGemsGained,score:p.score || 0,bestStreak:p.bestStreak || 0});
-    } else {
-      const result = validateBugHunt(p, catalog);
-      // Trao thưởng tích lũy cho tất cả các mốc học viên đã vượt qua hôm nay chưa nhận.
-      const eligibleTiers = (catalog?.tiers || bugHunt.tiers).filter(t => result.correct >= t.minCorrect);
-      let totalXpGained = 0, totalGemsGained = 0;
-      const newlyClaimedRanks = [];
-      for (const t of eligibleTiers) {
-        if (await once(client, uid, 'bughunt:' + p.language + ':' + day + ':' + t.rank)) {
-          totalXpGained += t.xp;
-          totalGemsGained += t.gems;
-          newlyClaimedRanks.push(t.rank);
-        }
-      }
-      user.xp += totalXpGained;
-      user.gems += totalGemsGained;
-      const verifiedScore = (typeof p.score === 'number' && p.score >= 0 && p.score <= result.score) ? p.score : result.score;
-      const verifiedReason = typeof p.endReason === 'string' && p.endReason.trim() ? p.endReason.trim() : (result.wrong >= (catalog?.maxLives || bugHunt.maxLives) ? 'out_of_lives' : 'completed');
-      Object.assign(data,{correct:result.correct,tier:result.tier?.rank ?? 0,newlyClaimedRanks,xpGained:totalXpGained,gemsGained:totalGemsGained,score:verifiedScore,bestStreak:result.bestStreak});
-      await saveGameSession(client, uid, {
-        id: event.eventId,
-        gameType: 'bughunt',
-        language: p.language,
-        score: verifiedScore,
-        correctCount: result.correct,
-        wrongCount: result.wrong,
-        bestStreak: result.bestStreak,
-        endReason: verifiedReason,
-        tierRank: result.tier?.rank ?? 0,
-        commands: p.commands || [],
-        occurredAt: when
-      });
-    }
-    await saveGameSession(client, uid, {
-      id: event.eventId,
-      gameType: 'bughunt',
-      language: p.language,
-      score: verifiedScore,
-      correctCount: result.correct,
-      wrongCount: result.wrong,
-      bestStreak: result.bestStreak,
-      endReason: verifiedReason,
-      tierRank: result.tier?.rank ?? 0,
-      commands: p.commands || [],
-      occurredAt: when
-    });
+  }else if(event.kind==='rush' || event.kind==='bughunt'){
+    const isRush = event.kind === 'rush';
+    await applyMinigameEvent(
+      client, uid, day, when, event.kind,
+      isRush ? rush : bugHunt,
+      isRush ? validateRush : validateBugHunt,
+      { ...p, sessionEventId: event.eventId },
+      user, data
+    );
   }else if(event.kind==='boss'){
     // Boss Battle đã được thay bằng Output Rush; bỏ qua thao tác cũ còn tồn trong hàng đợi của APK trước đó.
   }else if(event.kind==='study'){

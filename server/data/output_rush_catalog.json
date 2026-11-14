@@ -147,6 +147,126 @@
       "answer": "[1, 2, 3] [3, 1, 2]"
     },
     {
+      "id": "py_25",
+      "language": "python",
+      "answer": "8"
+    },
+    {
+      "id": "py_26",
+      "language": "python",
+      "answer": "Python"
+    },
+    {
+      "id": "py_27",
+      "language": "python",
+      "answer": "False"
+    },
+    {
+      "id": "py_28",
+      "language": "python",
+      "answer": "o"
+    },
+    {
+      "id": "py_29",
+      "language": "python",
+      "answer": "9"
+    },
+    {
+      "id": "py_30",
+      "language": "python",
+      "answer": "4"
+    },
+    {
+      "id": "py_31",
+      "language": "python",
+      "answer": "float"
+    },
+    {
+      "id": "py_32",
+      "language": "python",
+      "answer": "Le"
+    },
+    {
+      "id": "py_33",
+      "language": "python",
+      "answer": "a-b-c"
+    },
+    {
+      "id": "py_34",
+      "language": "python",
+      "answer": "[20, 30]"
+    },
+    {
+      "id": "py_35",
+      "language": "python",
+      "answer": "3"
+    },
+    {
+      "id": "py_36",
+      "language": "python",
+      "answer": "True False"
+    },
+    {
+      "id": "py_37",
+      "language": "python",
+      "answer": "3"
+    },
+    {
+      "id": "py_38",
+      "language": "python",
+      "answer": "8"
+    },
+    {
+      "id": "py_39",
+      "language": "python",
+      "answer": "2"
+    },
+    {
+      "id": "py_40",
+      "language": "python",
+      "answer": "[2, 3]"
+    },
+    {
+      "id": "py_41",
+      "language": "python",
+      "answer": "2"
+    },
+    {
+      "id": "py_42",
+      "language": "python",
+      "answer": "3 4"
+    },
+    {
+      "id": "py_43",
+      "language": "python",
+      "answer": "5"
+    },
+    {
+      "id": "py_44",
+      "language": "python",
+      "answer": "1 5"
+    },
+    {
+      "id": "py_45",
+      "language": "python",
+      "answer": "2"
+    },
+    {
+      "id": "py_46",
+      "language": "python",
+      "answer": "True"
+    },
+    {
+      "id": "py_47",
+      "language": "python",
+      "answer": "[[1, 0], [1, 0]]"
+    },
+    {
+      "id": "py_48",
+      "language": "python",
+      "answer": "4"
+    },
+    {
       "id": "c_01",
       "language": "c",
       "answer": "14"
@@ -265,6 +385,126 @@
       "id": "c_24",
       "language": "c",
       "answer": "2"
+    },
+    {
+      "id": "c_25",
+      "language": "c",
+      "answer": "4"
+    },
+    {
+      "id": "c_26",
+      "language": "c",
+      "answer": "1"
+    },
+    {
+      "id": "c_27",
+      "language": "c",
+      "answer": "10"
+    },
+    {
+      "id": "c_28",
+      "language": "c",
+      "answer": "3"
+    },
+    {
+      "id": "c_29",
+      "language": "c",
+      "answer": "c"
+    },
+    {
+      "id": "c_30",
+      "language": "c",
+      "answer": "1"
+    },
+    {
+      "id": "c_31",
+      "language": "c",
+      "answer": "10"
+    },
+    {
+      "id": "c_32",
+      "language": "c",
+      "answer": "No"
+    },
+    {
+      "id": "c_33",
+      "language": "c",
+      "answer": "6"
+    },
+    {
+      "id": "c_34",
+      "language": "c",
+      "answer": "0"
+    },
+    {
+      "id": "c_35",
+      "language": "c",
+      "answer": "BC"
+    },
+    {
+      "id": "c_36",
+      "language": "c",
+      "answer": "6"
+    },
+    {
+      "id": "c_37",
+      "language": "c",
+      "answer": "2"
+    },
+    {
+      "id": "c_38",
+      "language": "c",
+      "answer": "8"
+    },
+    {
+      "id": "c_39",
+      "language": "c",
+      "answer": "6"
+    },
+    {
+      "id": "c_40",
+      "language": "c",
+      "answer": "abc"
+    },
+    {
+      "id": "c_41",
+      "language": "c",
+      "answer": "12"
+    },
+    {
+      "id": "c_42",
+      "language": "c",
+      "answer": "40"
+    },
+    {
+      "id": "c_43",
+      "language": "c",
+      "answer": "11"
+    },
+    {
+      "id": "c_44",
+      "language": "c",
+      "answer": "5"
+    },
+    {
+      "id": "c_45",
+      "language": "c",
+      "answer": "7"
+    },
+    {
+      "id": "c_46",
+      "language": "c",
+      "answer": "5 0"
+    },
+    {
+      "id": "c_47",
+      "language": "c",
+      "answer": "10"
+    },
+    {
+      "id": "c_48",
+      "language": "c",
+      "answer": "4 3"
     }
   ]
 }
