@@ -337,8 +337,8 @@ fun BottomNavigationBar(
                 listOf(
                     MoreDestination(AppScreen.QUEST, "Nhiệm vụ", "Xem tiến độ và nhận thưởng", Icons.Default.EmojiEvents),
                     MoreDestination(AppScreen.PLAYGROUND, "Terminal", "Viết và chạy Python hoặc C", Icons.Default.Terminal),
-                    MoreDestination(AppScreen.OUTPUT_RUSH, "Output Rush", "Đoán output code, nối combo", Icons.Default.SportsEsports),
-                    MoreDestination(AppScreen.BUG_HUNT, "Bug Hunt", "Chạm dòng code lỗi, bắt bug", Icons.Default.BugReport),
+                    MoreDestination(AppScreen.OUTPUT_RUSH, "Đoán nhanh Output", "Đoán kết quả chạy mã, giữ chuỗi đúng", Icons.Default.SportsEsports),
+                    MoreDestination(AppScreen.BUG_HUNT, "Săn lỗi Code", "Chạm dòng mã gây lỗi trước khi hết giờ", Icons.Default.BugReport),
                     MoreDestination(AppScreen.SETTINGS, "Cài đặt", "Tài khoản, giao diện và âm thanh", Icons.Default.Settings)
                 ).forEach { (screen, label, description, icon) ->
                     val selected = currentScreen == screen

@@ -17,11 +17,12 @@ class SessionExpiredException : IllegalStateException("Phiên không hợp lệ.
 
 class ProgressSyncRepository(private val context: Context, private val database: AppDatabase = AppDatabase.getDatabase(context),
     private val apiProvider: (String) -> ApiService = { ApiClient.getServiceForToken(context,it) },
-    private val schedule: (Context) -> Unit = SyncWorker::schedule) {
+    private val schedule: (Context) -> Unit = SyncWorker::schedule,
+    private val mutex: Mutex = SessionTransactions.mutex) {
     val pendingFlow = database.syncDao().pendingFlow()
     private val userAdapter=com.squareup.moshi.Moshi.Builder().addLast(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory()).build().adapter(UserDto::class.java)
     suspend fun hasAccount(userId:String)=database.syncDao().progress(userId)!=null
-    suspend fun snapshot(userId:String):Pair<UserProgress,List<LessonProgress>>? = SessionTransactions.mutex.withLock {
+    suspend fun snapshot(userId:String):Pair<UserProgress,List<LessonProgress>>? = mutex.withLock {
         database.withTransaction { database.syncDao().progress(userId)?.let { it to database.syncDao().lessons(userId) } }
     }
     private fun format() = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
@@ -40,7 +41,7 @@ class ProgressSyncRepository(private val context: Context, private val database:
         return dto(user)
     }
 
-    suspend fun selectAccount(userId: String, initial: UserDto? = null) = SessionTransactions.mutex.withLock {
+    suspend fun selectAccount(userId: String, initial: UserDto? = null) = mutex.withLock {
         database.withTransaction {
             database.syncDao().selectAccount(ActiveAccount(userId = userId))
             if (database.syncDao().progress(userId) == null) database.userProgressDao().saveUserProgress(initial?.let(::dto) ?: UserProgress(userId = userId))
@@ -48,8 +49,10 @@ class ProgressSyncRepository(private val context: Context, private val database:
     }
 
     suspend fun record(kind: String, payload: JSONObject, owner: String? = null,
-                       lesson: LessonProgress? = null, mistake: MistakeEntity? = null, eventId: String = UUID.randomUUID().toString(),
-                       transform: (UserProgress) -> UserProgress = { it }): String = SessionTransactions.mutex.withLock {
+                       lesson: LessonProgress? = null, mistake: MistakeEntity? = null,
+                       resolvedQuestionId: String? = null,
+                       eventId: String = UUID.randomUUID().toString(),
+                       transform: (UserProgress) -> UserProgress = { it }): String = mutex.withLock {
         val userId = owner ?: database.syncDao().activeUserId() ?: error("Chưa chọn tài khoản.")
         check(database.syncDao().activeUserId() == userId) { "Phiên làm việc đã thay đổi." }
         database.withTransaction {
@@ -62,7 +65,8 @@ class ProgressSyncRepository(private val context: Context, private val database:
                 val delta = JSONObject().put("xp", after.xp-before.xp).put("gems",after.gems-before.gems)
                     .put("hearts",after.hearts-before.hearts).put("freeze",after.streakFreezeCount-before.streakFreezeCount)
                 lesson?.let { delta.put("lessonId",it.lessonId).put("score",it.lastScorePercent) }
-                if(kind=="mistakeResolve" && after.xp>before.xp)delta.put("resolvedQuestionId",payload.optString("questionId"))
+                val resolvedId = resolvedQuestionId ?: if (kind == "mistakeResolve" && after.xp > before.xp) payload.optString("questionId") else ""
+                if (resolvedId.isNotEmpty()) delta.put("resolvedQuestionId", resolvedId)
                 if(after.currentLanguage!=before.currentLanguage)delta.put("language",after.currentLanguage)
                 if(after.doubleXpEndTimeMillis!=before.doubleXpEndTimeMillis)delta.put("booster",after.doubleXpEndTimeMillis)
                 if(after.lastHeartLostTimeMillis!=before.lastHeartLostTimeMillis)delta.put("heartTime",after.lastHeartLostTimeMillis)
@@ -82,7 +86,7 @@ class ProgressSyncRepository(private val context: Context, private val database:
             lastActiveDate=d.optString("day",p.lastActiveDate),streak=d.optInt("streak",p.streak))
     }
 
-    suspend fun sync(userId: String): Result<ProgressSummaryResponse> = SessionTransactions.mutex.withLock {
+    suspend fun sync(userId: String): Result<ProgressSummaryResponse> = mutex.withLock {
         try {
             if(userId.startsWith("guest_") || userId == "legacy_unassigned") return@withLock Result.success(ProgressSummaryResponse(true))
             check(database.syncDao().activeUserId()==userId) { "Phiên làm việc đã thay đổi." }
@@ -120,7 +124,12 @@ class ProgressSyncRepository(private val context: Context, private val database:
                 database.syncDao().clearLessons(userId)
                 data.completedLessons.forEach { item -> database.lessonProgressDao().saveLessonProgress(LessonProgress(item.lessonId,item.isCompleted,item.bestScore,userId)) }
                 database.syncDao().clearMistakes(userId)
-                database.mistakeDao().insertAllMistakes(mistakes.body()!!.mistakes.map { it.toEntity(userId) })
+                val syncBaseTs = System.currentTimeMillis()
+                database.mistakeDao().insertAllMistakes(
+                    mistakes.body()!!.mistakes.mapIndexed { idx, dto ->
+                        dto.toEntity(userId, fallbackTimestamp = syncBaseTs - idx * 1000L)
+                    }
+                )
                 database.syncDao().pending(userId).filter { it.error.isEmpty() }.forEach { action ->
                     val delta=JSONObject(action.optimisticDelta)
                     if(delta.has("lessonId"))database.lessonProgressDao().saveLessonProgress(LessonProgress(delta.getString("lessonId"),true,delta.optInt("score"),userId=userId))
@@ -158,7 +167,7 @@ class ProgressSyncRepository(private val context: Context, private val database:
         bugHuntPrefs.edit().putStringSet("$userId:claims", HashSet(localBug + serverBug)).apply()
     }
 
-    suspend fun discardRejected(userId: String) = SessionTransactions.mutex.withLock {
+    suspend fun discardRejected(userId: String) = mutex.withLock {
         check(database.syncDao().activeUserId()==userId) { "Phiên làm việc đã thay đổi." }
         database.withTransaction {
             database.syncDao().pending(userId).filter { it.error.isNotEmpty() }.forEach { database.syncDao().acknowledge(it.eventId,userId) }

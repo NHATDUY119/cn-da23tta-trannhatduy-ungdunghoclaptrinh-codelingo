@@ -6,17 +6,27 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.*
 import com.example.data.api.*
 import com.example.data.repository.ProgressSyncRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.lang.reflect.Proxy
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class LessonHeartsTest {
+    @Before fun setUp() { Dispatchers.setMain(Dispatchers.Unconfined) }
+    @After fun tearDown() { Dispatchers.resetMain() }
 
     private fun fakeApi(): ApiService = Proxy.newProxyInstance(
         ApiService::class.java.classLoader,
@@ -49,13 +59,14 @@ class LessonHeartsTest {
     fun `het tim thi startLesson bi chan va goi onNoHearts`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        var vm: LessonViewModel? = null
         try {
-            val repo = ProgressSyncRepository(context, db, { fakeApi() }, {})
+            val repo = ProgressSyncRepository(context, db, { fakeApi() }, {}, Mutex())
             var currentProgress = UserProgress(userId = "u1", hearts = 0, gems = 50)
             var started = false
             var noHeartsCalled = false
 
-            val vm = LessonViewModel(
+            val created = LessonViewModel(
                 progressSyncRepo = repo,
                 ownerId = { "u1" },
                 progress = { currentProgress },
@@ -68,15 +79,17 @@ class LessonHeartsTest {
                 backupCurrentGuestSnapshot = {},
                 clearCodeRunOutput = {}
             )
+            vm = created
 
             val (chapter, lesson) = sampleChapterAndLesson()
-            vm.startLesson(chapter, lesson)
+            created.startLesson(chapter, lesson)
 
             assertFalse(started)
             assertTrue(noHeartsCalled)
-            assertTrue(vm.isOutOfHearts)
-            assertNull(vm.activeLesson)
+            assertTrue(created.isOutOfHearts)
+            assertNull(created.activeLesson)
         } finally {
+            vm?.close()
             db.close()
         }
     }
@@ -85,12 +98,13 @@ class LessonHeartsTest {
     fun `tra loi sai mat tim cuoi giua bai thi chan nextQuestion va checkAnswer cho toi khi hoi tim`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        var vm: LessonViewModel? = null
         try {
-            val repo = ProgressSyncRepository(context, db, { fakeApi() }, {})
+            val repo = ProgressSyncRepository(context, db, { fakeApi() }, {}, Mutex())
             repo.selectAccount("u1")
             var currentProgress = UserProgress(userId = "u1", hearts = 1, gems = 50)
 
-            val vm = LessonViewModel(
+            val created = LessonViewModel(
                 progressSyncRepo = repo,
                 ownerId = { "u1" },
                 progress = { currentProgress },
@@ -103,47 +117,59 @@ class LessonHeartsTest {
                 backupCurrentGuestSnapshot = {},
                 clearCodeRunOutput = {}
             )
+            vm = created
 
             val (chapter, lesson) = sampleChapterAndLesson()
-            vm.startLesson(chapter, lesson)
-            assertFalse(vm.isOutOfHearts)
+            created.startLesson(chapter, lesson)
+            assertFalse(created.isOutOfHearts)
 
             // Chọn sai câu đầu tiên khi chỉ còn 1 tim
-            val firstQuestion = vm.activeLesson!!.questions[0]
+            val firstQuestion = created.activeLesson!!.questions[0]
             val wrongIdx = firstQuestion.options.indexOf("Sai")
-            vm.selectLessonOption(wrongIdx)
-            vm.checkAnswer()
+            created.selectLessonOption(wrongIdx)
+            created.checkAnswer()
 
             // Giả lập trạng thái tim đã tụt về 0
             currentProgress = currentProgress.copy(hearts = 0)
 
-            assertTrue(vm.isAnswerChecked)
-            assertFalse(vm.isCorrectAnswer)
-            assertTrue(vm.isOutOfHearts)
+            assertTrue(created.isAnswerChecked)
+            assertFalse(created.isCorrectAnswer)
+            assertTrue(created.isOutOfHearts)
 
             // Cố bấm tiếp tục khi hết tim phải bị chặn (không qua câu 2)
-            vm.nextQuestion()
-            assertEquals(0, vm.currentQuestionIdx)
-            assertFalse(vm.showLessonFinishedScreen)
+            created.nextQuestion()
+            assertEquals(0, created.currentQuestionIdx)
+            assertFalse(created.showLessonFinishedScreen)
 
             // Giả lập hồi 1 tim thành công
             currentProgress = currentProgress.copy(hearts = 1, gems = 35)
-            vm.clearOutOfHearts()
-            assertFalse(vm.isOutOfHearts)
+            created.clearOutOfHearts()
+            assertFalse(created.isOutOfHearts)
 
             // Bây giờ bấm tiếp tục qua được câu 2
-            vm.nextQuestion()
-            assertEquals(1, vm.currentQuestionIdx)
-            assertFalse(vm.isAnswerChecked)
+            created.nextQuestion()
+            assertEquals(1, created.currentQuestionIdx)
+            assertFalse(created.isAnswerChecked)
 
             // Trả lời đúng câu 2 và hoàn thành bài học
-            val secondQuestion = vm.activeLesson!!.questions[1]
+            val secondQuestion = created.activeLesson!!.questions[1]
             val rightIdx = secondQuestion.options.indexOf("Đúng")
-            vm.selectLessonOption(rightIdx)
-            vm.checkAnswer()
-            vm.nextQuestion()
-            assertTrue(vm.showLessonFinishedScreen)
+            created.selectLessonOption(rightIdx)
+            created.checkAnswer()
+            created.nextQuestion()
+            assertTrue(created.showLessonFinishedScreen)
+            assertEquals(2, created.answerReviews.size)
+            assertEquals(1, created.answerReviews.count { it.isCorrect })
+            assertEquals(1, created.answerReviews.count { !it.isCorrect })
+            val wrongReview = created.answerReviews.first { !it.isCorrect }
+            assertEquals("Sai", wrongReview.userAnswer)
+            assertEquals("Đúng", wrongReview.correctAnswer)
+            val rightReview = created.answerReviews.first { it.isCorrect }
+            assertEquals("Đúng", rightReview.userAnswer)
+            created.abandonLesson()
+            assertTrue(created.answerReviews.isEmpty())
         } finally {
+            vm?.close()
             db.close()
         }
     }

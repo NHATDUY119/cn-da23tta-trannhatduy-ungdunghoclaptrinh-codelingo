@@ -418,7 +418,7 @@ fun LingoHeader(
                         cornerRadius = 18.dp
                     )
                     Text(
-                        text = "Ví Kim cương (Gems)",
+                        text = "Ví Kim cương",
                         color = CyberText,
                         fontFamily = AppFont,
                         fontWeight = FontWeight.ExtraBold,
@@ -430,7 +430,7 @@ fun LingoHeader(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Bạn đang sở hữu $gems Gems. Dùng Gems để hồi tim, mua Đóng băng Streak hoặc mở Rương may mắn trong Cửa hàng.",
+                            text = "Bạn đang sở hữu $gems Kim cương. Dùng Kim cương để hồi tim, mua Đóng băng chuỗi hoặc mở Rương may mắn trong Cửa hàng.",
                             color = CyberText,
                             fontSize = 14.sp,
                             lineHeight = 21.sp,
@@ -547,18 +547,6 @@ fun TerminalCodeBlock(
     val highlightedText = remember(code, language, darkTheme) {
         CodeHighlighter.highlightCode(code, language, darkTheme)
     }
-    
-    // Blinking pixel cursor at the end (khi ở chế độ đọc)
-    val infiniteTransition = rememberInfiniteTransition(label = "blinker")
-    val alpha by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(500, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "cursorAlpha"
-    )
 
     // Nhận diện Light Mode để bo viền nổi khối sắc sảo hơn
     val ideAccent = CyberPrimary
@@ -701,25 +689,15 @@ fun TerminalCodeBlock(
                         }
                     )
                 } else {
-                    // Chế độ chỉ đọc hiển thị highlight cú pháp (dành cho trắc nghiệm)
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = highlightedText,
-                            color = CodeForeground,
-                            fontSize = 14.sp,
-                            fontFamily = JetBrainsMonoFont,
-                            lineHeight = 20.sp,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        
-                        // The flashing cursor
-                        Box(
-                            modifier = Modifier
-                                .padding(start = 2.dp, top = 2.dp)
-                                .size(7.dp, 13.dp)
-                                .background(ideAccent.copy(alpha = alpha))
-                        )
-                    }
+                    // Chế độ chỉ đọc hiển thị highlight cú pháp
+                    Text(
+                        text = highlightedText,
+                        color = CodeForeground,
+                        fontSize = 14.sp,
+                        fontFamily = JetBrainsMonoFont,
+                        lineHeight = 20.sp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 

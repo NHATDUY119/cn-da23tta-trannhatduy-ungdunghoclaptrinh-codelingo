@@ -9,6 +9,14 @@ import com.example.utils.SoundPlayer
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
 
+/** Lưu lại từng câu đã trả lời trong phiên học để thống kê đúng/sai khi kết thúc bài. */
+data class LessonAnswerReview(
+    val question: Question,
+    val userAnswer: String,
+    val correctAnswer: String,
+    val isCorrect: Boolean
+)
+
 /** Một luồng Quiz; dữ liệu và hàng đợi đi qua Repository. */
 class LessonViewModel(
     private val progressSyncRepo: ProgressSyncRepository,
@@ -28,6 +36,9 @@ class LessonViewModel(
     private var lessonRevision = 1
     private var lessonLanguage = "python"
     private val lessonAnswers = linkedMapOf<String,String>()
+    private val reviewEntries = mutableStateListOf<LessonAnswerReview>()
+    val answerReviews: List<LessonAnswerReview>
+        get() = reviewEntries.toList()
 
     var activeChapter by mutableStateOf<Chapter?>(null)
         internal set
@@ -103,6 +114,7 @@ class LessonViewModel(
         lessonRevision = revision()
         lessonLanguage = (progress()?.currentLanguage ?: "Python").lowercase()
         lessonAnswers.clear()
+        reviewEntries.clear()
         lessonStartTimeMillis = System.currentTimeMillis() // Bắt đầu đồng hồ đo thời gian
         onStart()
     }
@@ -144,6 +156,9 @@ class LessonViewModel(
         isCorrectAnswer=if(q.isTextInput()) com.example.domain.AnswerEvaluator.text(answer,q.getCorrectTextAnswer(),codeSnippet=q.codeSnippet)
             else com.example.domain.AnswerEvaluator.choice(selectedOptionIdx,q.correctAnswerIdx,q.options.size)
         lessonAnswers[q.id]=answer
+        val expectedAnswer = if (q.isTextInput()) q.getCorrectTextAnswer() else q.options.getOrNull(q.correctAnswerIdx).orEmpty()
+        reviewEntries.removeAll { it.question.id == q.id }
+        reviewEntries.add(LessonAnswerReview(q, answer, expectedAnswer, isCorrectAnswer))
         if(isCorrectAnswer){SoundPlayer.playCorrect();lessonCorrectCount++;updateQuestProgress(2,1)}else SoundPlayer.playIncorrect()
         val remainingHearts = if (isCorrectAnswer) currentProgress.hearts else maxOf(0, currentProgress.hearts - 1)
         if (remainingHearts <= 0) {
@@ -264,6 +279,8 @@ class LessonViewModel(
         isCorrectAnswer = false
         showLessonFinishedScreen = false
         isOutOfHearts = false
+        lessonAnswers.clear()
+        reviewEntries.clear()
         clearCodeRunOutput()
     }
 

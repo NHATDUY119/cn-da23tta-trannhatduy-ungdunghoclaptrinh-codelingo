@@ -201,10 +201,34 @@ data class MistakeDto(
     @Json(name="lesson_title") val lessonTitle: String,
     val prompt: String, @Json(name="code_snippet") val codeSnippet: String = "",
     val options: List<String> = emptyList(), @Json(name="correct_answer") val correctAnswer: Any?,
-    @Json(name="question_type") val questionType: String, val explanation: String = ""
+    @Json(name="question_type") val questionType: String, val explanation: String = "",
+    @Json(name="created_at") val createdAt: String? = null
 ) {
-    fun toEntity(userId: String) = com.example.data.MistakeEntity(questionId,chapterId,lessonId,lessonTitle,prompt,codeSnippet,
-        (if(questionType=="FILL_BLANK" && options.isEmpty()) listOf(correctAnswer?.toString().orEmpty()) else options).joinToString("||"),if(questionType=="FILL_BLANK")-1 else (correctAnswer as? Number)?.toInt() ?: 0,explanation,userId)
+    fun toEntity(userId: String, fallbackTimestamp: Long = System.currentTimeMillis()): com.example.data.MistakeEntity {
+        val parsedTs = createdAt?.takeIf { it.isNotBlank() }?.let { raw ->
+            listOf("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd HH:mm:ss")
+                .firstNotNullOfOrNull { pattern ->
+                    runCatching {
+                        java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply {
+                            timeZone = java.util.TimeZone.getTimeZone("UTC")
+                        }.parse(raw)?.time
+                    }.getOrNull()
+                }
+        } ?: fallbackTimestamp
+        return com.example.data.MistakeEntity(
+            questionId = questionId,
+            chapterId = chapterId,
+            lessonId = lessonId,
+            lessonTitle = lessonTitle,
+            questionText = prompt,
+            codeSnippet = codeSnippet,
+            optionsJson = (if(questionType=="FILL_BLANK" && options.isEmpty()) listOf(correctAnswer?.toString().orEmpty()) else options).joinToString("||"),
+            correctAnswerIdx = if(questionType=="FILL_BLANK")-1 else (correctAnswer as? Number)?.toInt() ?: 0,
+            explanation = explanation,
+            userId = userId,
+            timestampAdded = parsedTs
+        )
+    }
 }
 
 // ── 6. MINIGAME DTOS (OUTPUT RUSH & BUG HUNT) ──

@@ -72,7 +72,8 @@ test('Migration, giao dịch, retry, CMS và lịch sử trên PostgreSQL trong 
       const question=lesson.questions[0];
       await transact({eventId:randomUUID(),kind:'answer',payload:{attemptId:randomUUID(),language:'python',revision:published,questionId:question.id,answer:'sai'},occurredAt:now.toISOString()});
       assert.equal((await db.query('SELECT hearts FROM users WHERE id=$1',[user.id])).rows[0].hearts,Math.max(0,10-chapters[0].lessons[1].questions.length-1));
-      await transact({eventId:randomUUID(),kind:'mistakeResolve',payload:{questionId:question.id,answer:answers[question.id]},occurredAt:now.toISOString()});
+      const firstResolve=await transact({eventId:randomUUID(),kind:'mistakeResolve',payload:{questionId:question.id,answer:answers[question.id]},occurredAt:now.toISOString()});
+      assert.equal(firstResolve.data.xpGained,2);
       assert.equal((await db.query('SELECT is_resolved FROM user_mistakes WHERE user_id=$1 AND question_id=$2',[user.id,question.id])).rows[0].is_resolved,true);
     });
     await t.test('Hết tim (0 tim) bị chặn trả lời và hoàn thành bài học cho tới khi hồi tim',async()=>{
@@ -90,6 +91,18 @@ test('Migration, giao dịch, retry, CMS và lịch sử trên PostgreSQL trong 
       assert.equal((await db.query('SELECT hearts FROM users WHERE id=$1',[user.id])).rows[0].hearts,1);
       const afterRefill=await transact({eventId:randomUUID(),kind:'answer',payload:{attemptId:randomUUID(),language:'python',revision:published,questionId:qCheck.id,answer:answers[qCheck.id]},occurredAt:now.toISOString()});
       assert.equal(afterRefill.user.hearts,1);
+    });
+    await t.test('Sổ lỗi sai không trừ tim khi ôn tập sai và tối đa +2 XP mỗi câu một ngày',async()=>{
+      await db.query('UPDATE users SET hearts=5 WHERE id=$1',[user.id]);
+      const qRepeat=lesson.questions[0];
+      await transact({eventId:randomUUID(),kind:'answer',payload:{attemptId:randomUUID(),language:'python',revision:published,questionId:qRepeat.id,answer:'sai'},occurredAt:now.toISOString()});
+      const heartsBeforeReview=(await db.query('SELECT hearts FROM users WHERE id=$1',[user.id])).rows[0].hearts;
+      assert.ok(heartsBeforeReview>=2);
+      const wrongReview=await transact({eventId:randomUUID(),kind:'mistakeResolve',payload:{questionId:qRepeat.id,answer:'sai'},occurredAt:now.toISOString()});
+      assert.equal(wrongReview.user.hearts,heartsBeforeReview);
+      assert.equal((await db.query('SELECT is_resolved FROM user_mistakes WHERE user_id=$1 AND question_id=$2',[user.id,qRepeat.id])).rows[0].is_resolved,false);
+      const secondResolveSameDay=await transact({eventId:randomUUID(),kind:'mistakeResolve',payload:{questionId:qRepeat.id,answer:answers[qRepeat.id]},occurredAt:now.toISOString()});
+      assert.equal(secondResolveSameDay.data.xpGained,0);
     });
     await t.test('Xóa câu hỏi khỏi giáo trình, giữ tiến độ và snapshot cũ',async()=>{
       const next=structuredClone(chapters),removed=next[0].lessons[0].questions.pop();

@@ -91,7 +91,7 @@ fun ShopScreen(
             val isBoosterActive = progress.doubleXpEndTimeMillis > now
             val boosterMinutes = if (isBoosterActive) ((progress.doubleXpEndTimeMillis - now) / 60000L + 1) else 0L
 
-            PageIntro("Cửa hàng", "Dùng Gems để hồi tim và hỗ trợ việc học.")
+            PageIntro("Cửa hàng", "Dùng Kim cương để hồi tim và hỗ trợ việc học.")
             NavyHeroCard(shape = RoundedCornerShape(26.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
@@ -101,12 +101,12 @@ fun ShopScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Ví Gems hiện có",
+                                text = "Ví Kim cương hiện có",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = NavyHeroMuted
                             )
                             Text(
-                                text = "${progress.gems} Gems",
+                                text = "${progress.gems} Kim cương",
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = NavyHeroText,
                                 fontWeight = FontWeight.ExtraBold
@@ -124,7 +124,7 @@ fun ShopScreen(
                         color = NavyHeroSurface
                     ) {
                         Text(
-                            text = "Tim: ${progress.hearts}/10 · Đóng băng streak: ${progress.streakFreezeCount}/2",
+                            text = "Tim: ${progress.hearts}/10 · Đóng băng chuỗi: ${progress.streakFreezeCount}/2",
                             style = MaterialTheme.typography.bodyMedium,
                             color = NavyHeroText,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
@@ -146,8 +146,8 @@ fun ShopScreen(
             // Sản phẩm 1: Mua 1 mạng sống (Hearts +1)
             ShopProductItem(
                 title = "Hồi một tim",
-                description = "Nạp nhanh 1 mạng khẩn cấp giúp bạn tiếp tục hành trình trả lời câu hỏi.",
-                cost = "15 Gems",
+                description = "Nạp nhanh 1 tim khẩn cấp giúp bạn tiếp tục trả lời câu hỏi.",
+                cost = "15 Kim cương",
                 costMet = progress.gems >= 15,
                 icon = Icons.Default.Favorite,
                 iconTint = StatusError,
@@ -157,8 +157,8 @@ fun ShopScreen(
             // Sản phẩm 2: Nạp đầy toàn bộ mạng sống (tối đa 10 Hearts)
             ShopProductItem(
                 title = "Hồi đầy tim",
-                description = "Hồi phục toàn bộ bình mạng sống tối đa lập tức (Giới hạn tối đa 10 mạng).",
-                cost = "100 Gems",
+                description = "Hồi phục toàn bộ tim tối đa lập tức (giới hạn 10 tim).",
+                cost = "100 Kim cương",
                 costMet = progress.gems >= 100,
                 icon = Icons.Default.VolunteerActivism,
                 iconTint = StatusError,
@@ -168,30 +168,30 @@ fun ShopScreen(
             // Sản phẩm 3: Rương may mắn — kết quả ngẫu nhiên
             ShopProductItem(
                 title = "Rương may mắn",
-                description = "Mở hộp rương ngẫu nhiên, cơ hội nhận từ +15 đến +60 XP, tới +50 Gems, hoặc 1 - 3 tim!",
-                cost = "30 Gems",
+                description = "Mở hộp rương ngẫu nhiên, cơ hội nhận từ +15 đến +60 XP, tới +50 Kim cương, hoặc 1 - 3 tim!",
+                cost = "30 Kim cương",
                 costMet = progress.gems >= 30,
                 icon = Icons.Default.CardGiftcard,
                 iconTint = CyberSecondary,
                 onPurchase = { viewModel.openLuckyChest() }
             )
 
-            // Sản phẩm 4: Đóng băng streak
+            // Sản phẩm 4: Đóng băng chuỗi
             ShopProductItem(
-                title = "Đóng băng streak",
-                description = "Tự động kích hoạt khi bạn lỡ quên học 1 ngày, giúp bảo toàn toàn bộ chuỗi Streak! (Tối đa dự trữ 2 lượt).",
-                cost = "50 Gems",
+                title = "Đóng băng chuỗi",
+                description = "Tự động kích hoạt khi bạn lỡ quên học 1 ngày, giúp giữ nguyên chuỗi ngày học liên tiếp (tối đa 2 lượt).",
+                cost = "50 Kim cương",
                 costMet = progress.gems >= 50 && progress.streakFreezeCount < 2,
                 icon = Icons.Default.AcUnit,
                 iconTint = CyberPrimary,
                 onPurchase = { viewModel.buyStreakFreeze() }
             )
 
-            // Sản phẩm 5: Kích hoạt 2X XP Booster 15 Phút
+            // Sản phẩm 5: Nhân đôi XP 15 phút
             ShopProductItem(
                 title = "Nhân đôi XP",
                 description = "Nhân đôi toàn bộ điểm XP kiếm được từ mọi bài học hoàn thành trong vòng 15 phút!",
-                cost = "45 Gems",
+                cost = "45 Kim cương",
                 costMet = progress.gems >= 45,
                 icon = Icons.Default.Bolt,
                 iconTint = CyberYellow,

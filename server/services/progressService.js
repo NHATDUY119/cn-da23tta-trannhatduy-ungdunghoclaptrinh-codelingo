@@ -319,9 +319,9 @@ async function applyEvent(client,uid,event,now = new Date()) {
     }
   }else if(event.kind==='purchase'){
     const products={heart:15,refill:100,chest:30,freeze:50,booster:45},cost=products[p.productId];
-    if(!cost || user.gems<cost)fail('Không đủ Gems hoặc sản phẩm không hợp lệ.',409);
+    if(!cost || user.gems<cost)fail('Không đủ Kim cương hoặc sản phẩm không hợp lệ.',409);
     if(['heart','refill'].includes(p.productId)&&user.hearts===10)fail('Tim đã đầy.',409);
-    if(p.productId==='freeze'&&user.streak_freeze_count>=2)fail('Đã có tối đa 2 lượt Freeze.',409);
+    if(p.productId==='freeze'&&user.streak_freeze_count>=2)fail('Đã có tối đa 2 lượt Đóng băng chuỗi.',409);
     user.gems-=cost;
     if(p.productId==='heart')user.hearts++;
     if(p.productId==='refill')user.hearts=10;
@@ -355,11 +355,17 @@ async function applyEvent(client,uid,event,now = new Date()) {
     const q={options:question.question_type==='FILL_BLANK' && !question.options?.length?[String(question.correct_answer)]:question.options,correctAnswerIdx:question.question_type==='FILL_BLANK'?-1:Number(question.correct_answer),codeSnippet:question.code_snippet || question.codeSnippet || ''};
     if(grade(q,p.answer)){
       const resolved=await client.query('UPDATE user_mistakes SET is_resolved=TRUE,resolved_at=NOW() WHERE user_id=$1 AND question_id=$2 AND NOT is_resolved RETURNING id',[uid,p.questionId]);
-      if(resolved.rows.length){user.xp+=2;await activity(client,uid,day,[0,0,1,0]);}
+      if(resolved.rows.length){
+        const rewarded = await once(client, uid, 'mistake_xp:' + day + ':' + p.questionId);
+        if (rewarded) {
+          user.xp += 2;
+          await activity(client, uid, day, [0, 0, 1, 0]);
+        }
+        data.xpGained = rewarded ? 2 : 0;
+      }
     }else {
-      const lostAt = when <= now ? when : now;
-      loseHearts(user,1,lostAt,1);
-      recover(user,now);
+      // Ôn tập Sổ lỗi là khu vực luyện tập an toàn: trả lời sai không trừ tim
+      data.xpGained = 0;
     }
   }else if(event.kind==='quest'){
     const a=(await client.query('SELECT * FROM quest_activity WHERE user_id=$1 AND day=$2 FOR UPDATE',[uid,day])).rows[0];

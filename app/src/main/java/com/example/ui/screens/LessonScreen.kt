@@ -47,6 +47,7 @@ import com.example.utils.AiTtsManager
 import com.example.utils.SoundPlayer
 import com.example.viewmodel.AppScreen
 import com.example.viewmodel.AppViewModel
+import com.example.viewmodel.LessonAnswerReview
 
 @Composable
 fun LessonScreen(
@@ -1327,6 +1328,15 @@ fun LessonCompleteView(viewModel: AppViewModel) {
         label = "percentAnim"
     )
 
+    val reviews = viewModel.lessonAnswerReviews
+    val indexedReviews = remember(reviews) {
+        reviews.mapIndexed { idx, item -> (idx + 1) to item }
+    }
+    val wrongReviews = remember(indexedReviews) { indexedReviews.filter { !it.second.isCorrect } }
+    val correctReviews = remember(indexedReviews) { indexedReviews.filter { it.second.isCorrect } }
+    var isBreakdownExpanded by remember { mutableStateOf(false) }
+    var reviewFilter by remember { mutableIntStateOf(0) } // 0: Tất cả, 1: Câu sai, 2: Câu đúng
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1339,9 +1349,11 @@ fun LessonCompleteView(viewModel: AppViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = if (!isBreakdownExpanded || reviews.isEmpty()) Arrangement.Center else Arrangement.Top,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val infiniteTransition = rememberInfiniteTransition(label = "mascot_bounce")
@@ -1360,18 +1372,18 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 contentDescription = "CodeLingo Mascot Victory 100%",
                 modifier = Modifier
                     .offset(y = offsetY.dp)
-                    .size(164.dp),
+                    .size(136.dp),
                 contentScale = ContentScale.Fit
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             if (isPerfect) {
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = StatusSuccessBg,
                     border = BorderStroke(1.dp, StatusSuccess),
-                    modifier = Modifier.padding(bottom = 10.dp)
+                    modifier = Modifier.padding(bottom = 8.dp)
                 ) {
                     Text(
                         text = "HOÀN HẢO 100%",
@@ -1394,14 +1406,14 @@ fun LessonCompleteView(viewModel: AppViewModel) {
             )
 
             Text(
-                text = "Thêm một bước tiến trên lộ trình học code của bạn.",
+                text = viewModel.activeLesson?.title ?: "Thêm một bước tiến trên lộ trình học code của bạn.",
                 color = CyberMuted,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 6.dp),
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             // ── DASHBOARD THỐNG KÊ BENTO 2x2 ──
             Column(
@@ -1438,6 +1450,7 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 } else {
                     "${totalSec}s"
                 }
+                val totalQ = viewModel.activeLesson?.questions?.size ?: reviews.size
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1445,8 +1458,8 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
                         StatGridItem(
-                            label = "CHÍNH XÁC",
-                            value = "$animatedPercent%",
+                            label = "CHÍNH XÁC ($animatedPercent%)",
+                            value = "${viewModel.lessonCorrectCount}/${totalQ.coerceAtLeast(1)} câu",
                             valueColor = StatusSuccess,
                             icon = Icons.Default.CheckCircle
                         )
@@ -1462,7 +1475,46 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            if (indexedReviews.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(20.dp))
+                LessonResultBreakdownSection(
+                    totalCount = indexedReviews.size,
+                    correctReviews = correctReviews,
+                    wrongReviews = wrongReviews,
+                    isExpanded = isBreakdownExpanded,
+                    onToggleExpand = { isBreakdownExpanded = !isBreakdownExpanded },
+                    selectedFilter = reviewFilter,
+                    onSelectFilter = { reviewFilter = it }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(22.dp))
+
+            if (wrongReviews.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = { viewModel.navigateTo(AppScreen.MISTAKE_BOOK) },
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.5.dp, StatusError),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusErrorText),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.BugReport,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Ôn ngay ${wrongReviews.size} câu sai trong Sổ lỗi",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        fontFamily = AppFont
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
 
             FriendlyButton(
                 onClick = { viewModel.navigateTo(AppScreen.HOME) },
@@ -1475,6 +1527,390 @@ fun LessonCompleteView(viewModel: AppViewModel) {
                     color = NavyHeroText,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LessonResultBreakdownSection(
+    totalCount: Int,
+    correctReviews: List<Pair<Int, LessonAnswerReview>>,
+    wrongReviews: List<Pair<Int, LessonAnswerReview>>,
+    isExpanded: Boolean,
+    onToggleExpand: () -> Unit,
+    selectedFilter: Int,
+    onSelectFilter: (Int) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = CyberSurface,
+        border = BorderStroke(1.dp, CyberSurfaceLight),
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Tổng kết câu đã làm",
+                    color = CyberText,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp,
+                    fontFamily = AppFont
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(shape = CircleShape, color = StatusSuccessBg) {
+                        Text(
+                            text = "${correctReviews.size} đúng",
+                            color = StatusSuccessText,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                    Surface(shape = CircleShape, color = StatusErrorBg) {
+                        Text(
+                            text = "${wrongReviews.size} sai",
+                            color = StatusErrorText,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            // Thanh tỷ lệ Đúng / Sai trực quan
+            val correctRatio = (correctReviews.size.toFloat() / totalCount.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(StatusError)
+            ) {
+                if (correctRatio > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(correctRatio)
+                            .background(StatusSuccess)
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = onToggleExpand,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, CyberSurfaceLight),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = IceBlueContainer,
+                    contentColor = NavyHeroBg
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 42.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = if (isExpanded) "Thu gọn chi tiết" else "Xem chi tiết $totalCount câu đã làm",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = AppFont
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            AnimatedVisibility(visible = isExpanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Bộ lọc Tất cả / Câu sai / Câu đúng
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(IceBlueContainer)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val tabs = listOf(
+                            "Tất cả ($totalCount)",
+                            "Câu sai (${wrongReviews.size})",
+                            "Câu đúng (${correctReviews.size})"
+                        )
+                        tabs.forEachIndexed { idx, label ->
+                            val selected = selectedFilter == idx
+                            Surface(
+                                onClick = { onSelectFilter(idx) },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selected) NavyHeroBg else Color.Transparent,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (selected) NavyHeroText else CyberMuted,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    fontFamily = AppFont,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    when (selectedFilter) {
+                        1 -> {
+                            if (wrongReviews.isEmpty()) {
+                                Text(
+                                    text = "Tuyệt vời! Bạn không làm sai câu nào trong bài này.",
+                                    color = StatusSuccessText,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(vertical = 6.dp)
+                                )
+                            } else {
+                                wrongReviews.forEach { (num, item) ->
+                                    LessonAnswerReviewCard(questionNumber = num, item = item)
+                                }
+                            }
+                        }
+                        2 -> {
+                            if (correctReviews.isEmpty()) {
+                                Text(
+                                    text = "Chưa có câu trả lời đúng nào trong lượt này.",
+                                    color = CyberMuted,
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.padding(vertical = 6.dp)
+                                )
+                            } else {
+                                correctReviews.forEach { (num, item) ->
+                                    LessonAnswerReviewCard(questionNumber = num, item = item)
+                                }
+                            }
+                        }
+                        else -> {
+                            if (wrongReviews.isNotEmpty()) {
+                                Text(
+                                    text = "Cần chú ý · Câu sai (${wrongReviews.size})",
+                                    color = StatusErrorText,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = AppFont
+                                )
+                                wrongReviews.forEach { (num, item) ->
+                                    LessonAnswerReviewCard(questionNumber = num, item = item)
+                                }
+                            }
+                            if (correctReviews.isNotEmpty()) {
+                                Text(
+                                    text = "Đã nắm vững · Câu đúng (${correctReviews.size})",
+                                    color = StatusSuccessText,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = AppFont
+                                )
+                                correctReviews.forEach { (num, item) ->
+                                    LessonAnswerReviewCard(questionNumber = num, item = item)
+                                }
+                            }
+                        }
+                    }
+
+                    TextButton(
+                        onClick = onToggleExpand,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowUp,
+                            contentDescription = null,
+                            tint = CyberPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Thu gọn danh sách",
+                            color = CyberPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = AppFont
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LessonAnswerReviewCard(
+    questionNumber: Int,
+    item: LessonAnswerReview
+) {
+    var showExplanation by remember(item.question.id) { mutableStateOf(!item.isCorrect) }
+    val statusColor = if (item.isCorrect) StatusSuccess else StatusError
+    val statusBg = if (item.isCorrect) StatusSuccessBg else StatusErrorBg
+    val statusText = if (item.isCorrect) StatusSuccessText else StatusErrorText
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = CyberBlack,
+        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.45f))
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Surface(shape = CircleShape, color = IceBlueContainer) {
+                        Text(
+                            text = "Câu $questionNumber",
+                            color = NavyHeroBg,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        )
+                    }
+                    Text(
+                        text = if (item.question.isTextInput()) "Điền code" else "Trắc nghiệm",
+                        color = CyberMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Surface(shape = CircleShape, color = statusBg) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (item.isCorrect) Icons.Default.CheckCircle else Icons.Default.Cancel,
+                            contentDescription = null,
+                            tint = statusColor,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = if (item.isCorrect) "Đúng" else "Sai",
+                            color = statusText,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = item.question.questionText,
+                color = CyberText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 20.sp
+            )
+
+            if (item.question.codeSnippet.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = CodeBackground,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = item.question.codeSnippet.trim(),
+                        color = CodeForeground,
+                        fontSize = 12.sp,
+                        fontFamily = JetBrainsMonoFont,
+                        lineHeight = 17.sp,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+            }
+
+            if (!item.isCorrect) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = StatusErrorBg,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Bạn chọn: ${item.userAnswer}",
+                        color = StatusErrorText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = JetBrainsMonoFont,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = StatusSuccessBg,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Đáp án đúng: ${item.correctAnswer}",
+                        color = StatusSuccessText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = JetBrainsMonoFont,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = StatusSuccessBg,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Đáp án: ${item.userAnswer}",
+                        color = StatusSuccessText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = JetBrainsMonoFont,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+            }
+
+            if (item.question.explanation.isNotBlank()) {
+                if (showExplanation) {
+                    Text(
+                        text = item.question.explanation,
+                        color = CyberMuted,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+                Text(
+                    text = if (showExplanation) "Ẩn giải thích" else "Xem giải thích",
+                    color = CyberPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier
+                        .clickable { showExplanation = !showExplanation }
+                        .padding(vertical = 2.dp)
                 )
             }
         }

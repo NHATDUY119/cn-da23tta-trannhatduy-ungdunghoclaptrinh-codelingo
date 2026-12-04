@@ -11,10 +11,10 @@ class QuestRepository(context:Context) {
     private fun today()=SimpleDateFormat("yyyy-MM-dd",Locale.US).apply { timeZone=TimeZone.getTimeZone("Asia/Bangkok") }.format(Date())
     fun load(owner:String):List<DailyQuest> {
         val defaults=listOf(
-            DailyQuest(1,"Chăm chỉ","Hoàn thành 2 bài học",2,0,false,"HEART",1),
-            DailyQuest(2,"Học giả","Trả lời chính xác 10 câu hỏi",10,0,false,"XP",10),
-            DailyQuest(3,"Thợ sửa ống nước","Sửa thành công 2 lỗi sai",2,0,false,"XP",5),
-            DailyQuest(4,"Thợ săn kho báu","Đạt điểm 100% một bài học bất kỳ",1,0,false,"GEMS",20))
+            DailyQuest(1,"Chăm chỉ mỗi ngày","Hoàn thành 2 bài học",2,0,false,"HEART",1),
+            DailyQuest(2,"Học giả kiên trì","Trả lời chính xác 10 câu hỏi",10,0,false,"XP",10),
+            DailyQuest(3,"Thợ sửa lỗi","Khắc phục thành công 2 lỗi sai",2,0,false,"XP",5),
+            DailyQuest(4,"Chinh phục điểm 100%","Đạt điểm 100% một bài học bất kỳ",1,0,false,"GEMS",20))
         if(prefs.getString("${owner}_quest_date",null)!=today())return defaults
         return defaults.map { it.copy(progress=prefs.getInt("${owner}_quest_${it.id}_prog",0).coerceIn(0,it.target),isClaimed=prefs.getBoolean("${owner}_quest_${it.id}_claimed",false)) }
     }

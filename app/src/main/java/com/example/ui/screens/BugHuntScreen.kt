@@ -199,8 +199,8 @@ fun BugHuntReadyContent(
             )
             Spacer(Modifier.width(12.dp))
             PageIntro(
-                title = "Bug Hunt",
-                description = "Chạm vào dòng code gây lỗi trước khi hết giờ."
+                title = "Săn lỗi Code",
+                description = "Chạm vào dòng mã gây lỗi trước khi hết giờ."
             )
         }
 
@@ -262,7 +262,7 @@ fun BugHuntReadyContent(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Bắt đầu săn Bug",
+                        text = "Bắt đầu săn lỗi",
                         color = Color(0xFF0B2240),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -272,12 +272,12 @@ fun BugHuntReadyContent(
         }
 
         BentoSection(title = "Cách chơi") {
-            HowToRow(Icons.Default.Code, "Đọc đoạn mã", "Mỗi thử thách là một đoạn code có đúng 1 lỗi cú pháp hoặc logic.")
-            HowToRow(Icons.Default.TouchApp, "Chạm dòng gây lỗi", "Chạm trực tiếp vào dòng code bạn nghi ngờ có bug để bắt lỗi.")
+            HowToRow(Icons.Default.Code, "Đọc đoạn mã", "Mỗi thử thách là một đoạn mã có đúng 1 lỗi cú pháp hoặc logic.")
+            HowToRow(Icons.Default.TouchApp, "Chạm dòng gây lỗi", "Chạm trực tiếp vào dòng mã bạn nghi ngờ có lỗi.")
             HowToRow(
                 Icons.Default.Bolt,
-                "Nối chuỗi combo",
-                "Bắt đúng liên tiếp để nhân điểm số. Bắt nhầm ${BugHuntRules.MAX_LIVES} lần là kết thúc."
+                "Giữ chuỗi đúng",
+                "Tìm đúng liên tiếp để nhân điểm số. Chọn nhầm ${BugHuntRules.MAX_LIVES} lần là kết thúc."
             )
         }
 
@@ -294,7 +294,7 @@ fun BugHuntReadyContent(
                 )
             }
             Text(
-                text = "Mỗi mốc nhận 1 lần mỗi ngày cho mỗi ngôn ngữ. Bắt đủ số bug hôm nay để mở khóa nút Nhận.",
+                text = "Mỗi mốc nhận 1 lần mỗi ngày cho mỗi ngôn ngữ. Tìm đúng đủ số lỗi hôm nay để mở khóa nút Nhận.",
                 color = CyberMuted,
                 fontSize = 12.sp
             )
@@ -561,7 +561,7 @@ fun BugHuntPlayContent(
                     val multiplier = BugHuntRules.multiplierFor(streak)
                     StatPill(
                         icon = Icons.Default.LocalFireDepartment,
-                        text = "Combo $streak" + if (multiplier > 1) " · x$multiplier" else "",
+                        text = "Chuỗi $streak" + if (multiplier > 1) " · x$multiplier" else "",
                         container = NavyHeroBg,
                         content = NavyHeroText,
                         tint = NavyHeroAccent
@@ -868,9 +868,9 @@ fun BugHuntResultContent(
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ResultStat(Modifier.weight(1f), "Đã bắt", "${result.correct} bug")
-                    ResultStat(Modifier.weight(1f), "Bắt trượt", result.wrong.toString())
-                    ResultStat(Modifier.weight(1f), "Combo cao nhất", result.bestStreak.toString())
+                    ResultStat(Modifier.weight(1f), "Đã tìm", "${result.correct} lỗi")
+                    ResultStat(Modifier.weight(1f), "Chọn nhầm", result.wrong.toString())
+                    ResultStat(Modifier.weight(1f), "Chuỗi cao nhất", result.bestStreak.toString())
                 }
             }
 
@@ -1045,7 +1045,7 @@ private fun RewardCard(result: BugHuntResult, onClaimReward: () -> Unit = {}) {
             }
             if (nextTier != null) {
                 Text(
-                    "Cần thêm ${nextTier.minCorrect - result.correct} bug để lên mốc ${nextTier.label}.",
+                    "Cần thêm ${nextTier.minCorrect - result.correct} lỗi để lên mốc ${nextTier.label}.",
                     color = CyberMuted,
                     fontSize = 13.sp
                 )

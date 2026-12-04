@@ -363,4 +363,31 @@ test('Admin nhân bản/di chuyển câu hỏi và lọc tài khoản theo vai t
   assert.match(get('studentsTableBody').textContent, /student@example\.test/);
 });
 
+test('Điều hướng câu hỏi hỗ trợ chế độ Ô số gọn, Danh sách đầy đủ và lọc tìm câu hỏi', async t => {
+  const { w, get } = await createUI(t);
+  const nav = get('questionNavBody');
+  assert.ok(nav.classList.contains('question-nav-grid'));
+  assert.equal(nav.querySelectorAll('.question-grid-item').length, 2);
+
+  // Sửa tiêu đề ở chế độ Ô số không lỗi DOM
+  get('questionText').value = 'Tiêu đề mới khi ở lưới';
+  get('questionText').dispatchEvent(new w.Event('input'));
+  assert.match(nav.querySelector('button.active').title, /Tiêu đề mới khi ở lưới/);
+
+  // Chuyển sang chế độ Danh sách để xem tiêu đề dài đầy đủ
+  w.setQuestionListMode('list');
+  assert.ok(nav.classList.contains('question-nav-list'));
+  assert.equal(nav.querySelectorAll('.question-list-item .question-label').length, 2);
+  assert.equal(nav.querySelector('.question-list-item.active .question-label').textContent, 'Tiêu đề mới khi ở lưới');
+
+  // Lọc theo từ khóa hoặc số thứ tự mà không thay thế thanh tìm kiếm
+  const search = get('questionSearchInput');
+  search.value = 'print';
+  search.dispatchEvent(new w.Event('input'));
+  assert.equal(nav.querySelectorAll('.question-list-item').length, 1);
+  assert.equal(nav.querySelector('.question-list-item .question-number').textContent, '2');
+  assert.equal(get('questionSearchInput'), search);
+});
+
+
 

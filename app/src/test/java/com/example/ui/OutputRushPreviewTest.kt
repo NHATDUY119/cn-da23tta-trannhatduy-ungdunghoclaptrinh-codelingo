@@ -70,7 +70,7 @@ class OutputRushPreviewTest {
             RushPlayContent("Python", python, pythonOptions, null, 62_000, 3, 40, 4, {}, {})
         }
         compose.onNodeWithText("Output là gì?").assertIsDisplayed()
-        compose.onNodeWithText("Combo 4 · x2").assertIsDisplayed()
+        compose.onNodeWithText("Chuỗi 4 · x2").assertIsDisplayed()
     }
 
     @Test fun `tra loi dung`() = render("play-correct") {

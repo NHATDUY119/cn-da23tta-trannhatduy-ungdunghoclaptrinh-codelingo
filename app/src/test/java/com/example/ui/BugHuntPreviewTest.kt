@@ -59,7 +59,7 @@ class BugHuntPreviewTest {
 
     @Test fun `man chuan bi`() {
         render("ready") { BugHuntReadyContent("Python", 160, setOf(1), {}, {}, {}) }
-        compose.onNodeWithText("Bắt đầu săn Bug").assertIsDisplayed()
+        compose.onNodeWithText("Bắt đầu săn lỗi").assertIsDisplayed()
         compose.onNodeWithText("Mốc Vàng").assertExists()
     }
 
@@ -70,7 +70,7 @@ class BugHuntPreviewTest {
             BugHuntPlayContent("Python", python, null, 65_000, 3, 30, 3, {}, {})
         }
         compose.onNodeWithText("Chạm vào dòng code gây lỗi", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Combo 3 · x2").assertIsDisplayed()
+        compose.onNodeWithText("Chuỗi 3 · x2").assertIsDisplayed()
     }
 
     @Test fun `chon dung dong loi`() = render("play-correct") {

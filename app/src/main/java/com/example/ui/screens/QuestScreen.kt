@@ -96,7 +96,7 @@ fun QuestScreen(viewModel: AppViewModel) {
             val rewardLabel = when (quest.rewardType) {
                 "XP" -> "+${quest.rewardAmount} XP"
                 "HEART" -> "+${quest.rewardAmount} Tim"
-                "GEMS" -> "+${quest.rewardAmount} Gems"
+                "GEMS" -> "+${quest.rewardAmount} Kim cương"
                 else -> "+${quest.rewardAmount}"
             }
 

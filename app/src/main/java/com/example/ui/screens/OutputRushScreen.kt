@@ -204,8 +204,8 @@ fun RushReadyContent(
             )
             Spacer(Modifier.width(12.dp))
             PageIntro(
-                title = "Output Rush",
-                description = "Đoán output của đoạn code ngắn trước khi hết giờ."
+                title = "Đoán nhanh Output",
+                description = "Đoán kết quả chạy của đoạn mã trước khi hết giờ."
             )
         }
 
@@ -240,7 +240,7 @@ fun RushReadyContent(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HeroChip(Icons.Default.Timer, "${RushRules.ROUND_SECONDS} giây")
                 HeroChip(Icons.Default.Favorite, "${RushRules.MAX_LIVES} mạng")
-                HeroChip(Icons.Default.Bolt, "Nối combo")
+                HeroChip(Icons.Default.Bolt, "Chuỗi đúng")
             }
             Spacer(Modifier.height(16.dp))
             Surface(
@@ -277,11 +277,11 @@ fun RushReadyContent(
         }
 
         BentoSection(title = "Cách chơi") {
-            HowToRow(Icons.Default.Visibility, "Đọc đoạn code", "Mỗi câu là một đoạn code ngắn.")
-            HowToRow(Icons.Default.TouchApp, "Chọn output đúng", "Chạm vào 1 trong 4 đáp án. Câu sau khó dần.")
+            HowToRow(Icons.Default.Visibility, "Đọc đoạn mã", "Mỗi câu là một đoạn mã ngắn.")
+            HowToRow(Icons.Default.TouchApp, "Chọn kết quả đúng", "Chạm vào 1 trong 4 đáp án. Câu sau khó dần.")
             HowToRow(
                 Icons.Default.Bolt,
-                "Nối combo, giữ mạng",
+                "Giữ chuỗi đúng, giữ mạng",
                 "Đúng liên tiếp để nhân điểm. Sai ${RushRules.MAX_LIVES} lần là kết thúc."
             )
         }
@@ -566,7 +566,7 @@ fun RushPlayContent(
                     val multiplier = RushRules.multiplierFor(streak)
                     StatPill(
                         icon = Icons.Default.LocalFireDepartment,
-                        text = "Combo $streak" + if (multiplier > 1) " · x$multiplier" else "",
+                        text = "Chuỗi $streak" + if (multiplier > 1) " · x$multiplier" else "",
                         container = NavyHeroBg,
                         content = NavyHeroText,
                         tint = NavyHeroAccent
@@ -847,7 +847,7 @@ fun RushResultContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ResultStat(Modifier.weight(1f), "Đúng", result.correct.toString())
                     ResultStat(Modifier.weight(1f), "Sai", result.wrong.toString())
-                    ResultStat(Modifier.weight(1f), "Combo cao nhất", result.bestStreak.toString())
+                    ResultStat(Modifier.weight(1f), "Chuỗi cao nhất", result.bestStreak.toString())
                 }
             }
 

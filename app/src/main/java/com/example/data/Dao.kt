@@ -99,10 +99,10 @@ interface MistakeDao {
      * → MistakeBookScreen dùng để hiển thị danh sách lỗi sai cần ôn tập.
      * → Navigation dùng để hiển thị badge "có lỗi chưa sửa" trên BottomNav.
      */
-    @Query("SELECT * FROM mistakes WHERE userId=(SELECT userId FROM active_account WHERE id=1) ORDER BY timestampAdded DESC")
+    @Query("SELECT * FROM mistakes WHERE userId=(SELECT userId FROM active_account WHERE id=1) ORDER BY timestampAdded DESC, questionId ASC")
     fun getAllMistakesFlow(): Flow<List<MistakeEntity>>
 
-    @Query("SELECT * FROM mistakes WHERE userId=(SELECT userId FROM active_account WHERE id=1) ORDER BY timestampAdded DESC")
+    @Query("SELECT * FROM mistakes WHERE userId=(SELECT userId FROM active_account WHERE id=1) ORDER BY timestampAdded DESC, questionId ASC")
     suspend fun getAllMistakesDirect(): List<MistakeEntity>
 
     /**

@@ -28,7 +28,7 @@ class ShopUseCase(
             }
             in 40..74 -> {
                 val amount = random.nextInt(20, 50)
-                ChestReward(type = "gems", amount = amount, description = "+$amount Gems 💎")
+                ChestReward(type = "gems", amount = amount, description = "+$amount Kim cương 💎")
             }
             else -> {
                 val amount = random.nextInt(1, 4)
@@ -50,9 +50,9 @@ class ShopUseCase(
             "booster" -> 45
             else -> error("Sản phẩm không hợp lệ.")
         }
-        check(p.gems >= cost) { "Không đủ Gems." }
+        check(p.gems >= cost) { "Không đủ Kim cương." }
         check(product !in listOf("heart", "refill") || p.hearts < 10) { "Tim đã đầy." }
-        check(product != "freeze" || p.streakFreezeCount < 2) { "Đã có tối đa 2 Freeze." }
+        check(product != "freeze" || p.streakFreezeCount < 2) { "Đã có tối đa 2 lượt Đóng băng chuỗi." }
 
         var result = p.copy(gems = p.gems - cost)
         var chestReward: ChestReward? = null
@@ -67,11 +67,11 @@ class ShopUseCase(
             }
             "freeze" -> {
                 result = result.copy(streakFreezeCount = p.streakFreezeCount + 1)
-                "Đã trang bị 1 Đóng Băng Streak! ❄️"
+                "Đã trang bị 1 lượt Đóng băng chuỗi! ❄️"
             }
             "booster" -> {
                 result = result.copy(doubleXpEndTimeMillis = maxOf(now(), p.doubleXpEndTimeMillis) + 900000)
-                "Đã kích hoạt 2X XP Booster trong 15 phút! ⚡"
+                "Đã kích hoạt Nhân đôi XP trong 15 phút! ⚡"
             }
             "chest" -> {
                 val reward = presetChestReward ?: rollChestReward()

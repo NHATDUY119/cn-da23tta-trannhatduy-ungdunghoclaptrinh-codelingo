@@ -222,16 +222,16 @@ fun HomeScreen(
                     ) {
                         LearningToolBentoCard(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                            title = "Output Rush",
-                            description = "Đoán output code, nối combo.",
+                            title = "Đoán nhanh Output",
+                            description = "Đoán kết quả chạy mã, giữ chuỗi đúng.",
                             icon = Icons.Default.SportsEsports,
                             isPrimaryNavy = true,
                             onClick = { viewModel.navigateTo(AppScreen.OUTPUT_RUSH) }
                         )
                         LearningToolBentoCard(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                            title = "Bug Hunt",
-                            description = "Chạm dòng code lỗi, bắt bug.",
+                            title = "Săn lỗi Code",
+                            description = "Chạm dòng mã gây lỗi trước khi hết giờ.",
                             icon = Icons.Default.BugReport,
                             isPrimaryNavy = false,
                             onClick = { viewModel.navigateTo(AppScreen.BUG_HUNT) }

@@ -447,6 +447,8 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         private set(value){lessonModel.lessonTotalTimeSec=value}
     val isOutOfHearts: Boolean
         get() = lessonModel.isOutOfHearts
+    val lessonAnswerReviews: List<LessonAnswerReview>
+        get() = lessonModel.answerReviews
     val isPurchasingShop: Boolean
         get() = shopModel.isPurchasing
     fun abandonLessonToHome() {
@@ -474,6 +476,8 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     var isMistakeCorrect: Boolean
         get()=reviewModel.isMistakeCorrect
         private set(value){reviewModel.isMistakeCorrect=value}
+    val mistakeLastAwardedXp: Int
+        get() = reviewModel.lastAwardedXp
 
     // ── Trạng thái Cửa hàng ──
     /** Thông báo nổi (Snackbar-like) hiển thị kết quả mua hàng */
@@ -622,9 +626,8 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         SoundPlayer.playClick()
         currentScreen = screen
         shopMessage = null
-        if (screen == AppScreen.HOME) {
-            activeLesson = null
-            showLessonFinishedScreen = false
+        if (screen == AppScreen.HOME || (screen != AppScreen.LESSON && showLessonFinishedScreen)) {
+            lessonModel.abandonLesson()
         }
     }
 
@@ -635,15 +638,15 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         if (currentScreen != screen) {
             currentScreen = screen
             shopMessage = null
-            if (screen == AppScreen.HOME) {
-                activeLesson = null
-                showLessonFinishedScreen = false
+            if (screen == AppScreen.HOME || (screen != AppScreen.LESSON && showLessonFinishedScreen)) {
+                lessonModel.abandonLesson()
             }
         }
     }
 
     fun switchLanguage(language: String) {
         SoundPlayer.playClick()
+        reviewModel.reset()
         viewModelScope.launch {
             val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
             progressSyncRepo.record("language",org.json.JSONObject().put("language",language)) { it.copy(currentLanguage=language) }
@@ -700,14 +703,36 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║         VÒNG LẶP ÔN TẬP SỔ LỖI (Mistake Book Review Loop)        ║
     // ║                                                                    ║
-    // ║  Người dùng xem lại câu sai → trả lời lại → nếu đúng → xóa khỏi ║
-    // ║  sổ lỗi + nhận 2 XP. Nếu sai → trừ 1 mạng (bảo vệ mạng cuối).  ║
+    // ║  Người dùng xem lại câu sai theo questionId cố định → nếu đúng    ║
+    // ║  nhận tối đa +2 XP/câu/ngày và xóa khỏi sổ. Sai không trừ tim.  ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
-    /** Chọn đáp án trong Sổ lỗi (chỉ cho phép khi chưa kiểm tra) */
-    fun selectMistakeOption(idx:Int)=reviewModel.selectOption(idx)
-    fun checkMistakeAnswer(mistake:MistakeEntity)=reviewModel.check(mistake)
-    fun nextMistakePage(currentMistake:MistakeEntity?,listSize:Int)=reviewModel.next(currentMistake,listSize)
+    fun resolveActiveMistake(mistakes: List<MistakeEntity>): MistakeEntity? =
+        reviewModel.resolveDisplayedMistake(mistakes)
+
+    fun bindMistakeState(mistake: MistakeEntity?, mistakes: List<MistakeEntity>) =
+        reviewModel.bindMistake(mistake, mistakes)
+
+    fun mistakeSelectedOptionFor(questionId: String): Int? =
+        reviewModel.selectedOptionFor(questionId)
+
+    fun mistakeInputTextFor(questionId: String): String =
+        reviewModel.inputTextFor(questionId)
+
+    fun isMistakeCheckedFor(questionId: String): Boolean =
+        reviewModel.isCheckedFor(questionId)
+
+    fun isMistakeCorrectFor(questionId: String): Boolean =
+        reviewModel.isCorrectFor(questionId)
+
+    /** Chọn đáp án trong Sổ lỗi gắn theo đúng ID câu hỏi */
+    fun selectMistakeOption(idx: Int, questionId: String? = null) = reviewModel.selectOption(idx, questionId)
+    fun updateMistakeInputText(text: String, questionId: String? = null) = reviewModel.updateInputText(text, questionId)
+    fun selectMistakeItem(mistake: MistakeEntity, mistakes: List<MistakeEntity>) = reviewModel.selectMistake(mistake, mistakes)
+    fun stepMistake(step: Int, currentMistake: MistakeEntity?, mistakes: List<MistakeEntity>) = reviewModel.stepMistake(step, currentMistake, mistakes)
+    fun retryMistake(mistake: MistakeEntity) = reviewModel.retry(mistake)
+    fun checkMistakeAnswer(mistake: MistakeEntity) = reviewModel.check(mistake)
+    fun nextMistakePage(currentMistake: MistakeEntity?, mistakes: List<MistakeEntity>) = reviewModel.next(currentMistake, mistakes)
 
     // ╔══════════════════════════════════════════════════════════════════════╗
     // ║                HỆ THỐNG CỬA HÀNG (Shop System)                       ║

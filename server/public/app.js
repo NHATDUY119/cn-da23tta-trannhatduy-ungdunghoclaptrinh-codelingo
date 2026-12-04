@@ -4,7 +4,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&
 const formatNumber = value => Number(value || 0).toLocaleString('vi-VN');
 let currentLanguage = 'python', currentCurriculum = {chapters:[]};
 let selectedChapterId = null, selectedLessonId = null, selectedQuestionIndex = 0;
-let editorMode = 'edit', hasUnsavedChanges = false, mutationVersion = 0;
+let editorMode = 'edit', questionListMode = 'grid', questionSearchQuery = '', hasUnsavedChanges = false, mutationVersion = 0;
 let isPublishing = false, isLoading = false, loadedLanguage = null, loadGeneration = 0;
 let allStudentsList = [], currentAiGeneratedQuestion = null, generatedLanguage = null, aiGeneration = 0;
 let currentAiSourceMode = 'topic', currentAiFileContent = '', currentAiFileName = '';
@@ -176,7 +176,7 @@ function renderTree() {
 }
 function getActiveLesson() { return currentCurriculum.chapters?.find(ch=>ch.id === selectedChapterId)?.lessons?.find(l=>l.id === selectedLessonId); }
 function selectLesson(chapterId,lessonId) {
-  selectedChapterId = chapterId; selectedLessonId = lessonId; selectedQuestionIndex = 0; editorMode = 'edit';
+  selectedChapterId = chapterId; selectedLessonId = lessonId; selectedQuestionIndex = 0; editorMode = 'edit'; questionSearchQuery = '';
   updateLessonHeader(); renderTree(); renderQuestions();
 }
 function updateLessonHeader() {
@@ -192,18 +192,75 @@ function resetEditorView() {
 }
 function questionType(q) { return q.questionType || (q.correctAnswerIdx === -1 ? 'FILL_BLANK' : 'MULTIPLE_CHOICE'); }
 function typeLabel(type) { return ({MULTIPLE_CHOICE:'Trắc nghiệm',FILL_BLANK:'Điền đáp án'})[type] || 'Dạng chưa hỗ trợ'; }
+function matchingQuestionEntries(questions) {
+  const raw = questionSearchQuery.trim().toLowerCase();
+  const entries = questions.map((item, i) => ({ item, i }));
+  if (!raw) return entries;
+  return entries.filter(({ item, i }) => {
+    const numStr = String(i + 1);
+    return numStr === raw || numStr.startsWith(raw)
+      || (item.questionText || '').toLowerCase().includes(raw)
+      || (item.id || '').toLowerCase().includes(raw)
+      || (item.options || []).some(opt => String(opt || '').toLowerCase().includes(raw));
+  });
+}
+function renderQuestionNavItemsMarkup(questions, index) {
+  const entries = matchingQuestionEntries(questions);
+  if (!entries.length) return '<p class="question-nav-empty">Không tìm thấy câu hỏi phù hợp.</p>';
+  if (questionListMode === 'list') {
+    return entries.map(({ item, i }) => {
+      const qType = questionType(item);
+      const text = item.questionText || 'Câu hỏi mới';
+      return `<button class="question-list-item ${i === index ? 'active' : ''}" aria-pressed="${i === index}" onclick="selectQuestion(${i})" title="${escapeHtml(text)}"><span class="question-number">${i + 1}</span><span class="question-label">${escapeHtml(text)}</span><span class="question-item-type">${qType === 'FILL_BLANK' ? 'Điền' : 'Trắc nghiệm'}</span></button>`;
+    }).join('');
+  }
+  return entries.map(({ item, i }) => {
+    const qType = questionType(item);
+    const text = item.questionText || 'Câu hỏi mới';
+    return `<button class="question-grid-item ${i === index ? 'active' : ''}" aria-pressed="${i === index}" aria-label="Câu ${i + 1}: ${escapeHtml(text)}" onclick="selectQuestion(${i})" title="${i + 1}. ${escapeHtml(text)}"><span class="question-number">${i + 1}</span>${qType === 'FILL_BLANK' ? '<span class="question-kind-dot" aria-hidden="true" title="Điền đáp án">⌨</span>' : ''}</button>`;
+  }).join('');
+}
+function setQuestionListMode(mode) { questionListMode = mode === 'list' ? 'list' : 'grid'; updateQuestionNavBody(); }
+function filterQuestionsNav(value) { questionSearchQuery = String(value ?? ''); updateQuestionNavBody(); }
+function updateQuestionNavBody() {
+  const questions = getActiveLesson()?.questions || [];
+  const nav = $('questionNavBody');
+  if (!nav) return;
+  nav.className = `question-nav ${questionListMode === 'list' ? 'question-nav-list' : 'question-nav-grid'}`;
+  nav.innerHTML = renderQuestionNavItemsMarkup(questions, selectedQuestionIndex);
+  $('questionsContainer').querySelectorAll('[data-qnav-mode]').forEach(btn => {
+    const active = btn.dataset.qnavMode === questionListMode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
 function renderQuestions() {
   const questions = getActiveLesson()?.questions || [];
   if (!questions.length) { $('questionsContainer').innerHTML = emptyState('Bài học chưa có câu hỏi','Chọn “+ Câu hỏi” để tự soạn hoặc “Soạn bằng AI” để tạo bản nháp.'); return; }
   selectedQuestionIndex = Math.max(0,Math.min(selectedQuestionIndex,questions.length-1));
   const index = selectedQuestionIndex, q = questions[index], type = questionType(q), options = q.options || [];
   const supported = ['MULTIPLE_CHOICE','FILL_BLANK'].includes(type);
+  const mcCount = questions.filter(item => questionType(item) === 'MULTIPLE_CHOICE').length;
+  const fbCount = questions.length - mcCount;
   const optionsMarkup = type === 'FILL_BLANK'
     ? `<label for="fillAnswer">Đáp án chính xác</label><input id="fillAnswer" value="${escapeHtml(options[0])}" oninput="updateOptionText(0,this.value)"><p class="field-hint">Giữ đúng hoa/thường và khoảng trắng bên trong đáp án.</p>`
     : `<label>Các lựa chọn</label><p class="field-hint">Chọn nút tròn cạnh phương án đúng.</p><div class="options-list">${options.map((opt,i)=>`<div class="option-row ${q.correctAnswerIdx === i ? 'correct' : ''}"><label for="answer${i}"><input id="answer${i}" type="radio" name="correctAnswer" ${q.correctAnswerIdx === i ? 'checked' : ''} onchange="setCorrectAnswer(${i})" aria-label="Đánh dấu phương án ${String.fromCharCode(65+i)} đúng"><span>${String.fromCharCode(65+i)}</span></label><input type="text" aria-label="Nội dung phương án ${String.fromCharCode(65+i)}" value="${escapeHtml(opt)}" oninput="updateOptionText(${i},this.value)"><span class="correct-label">${q.correctAnswerIdx === i ? 'Đúng' : ''}</span></div>`).join('')}</div>`;
   $('questionsContainer').innerHTML = `
-    <div class="question-list-heading"><strong>Câu hỏi trong bài</strong><span>${questions.length} câu hỏi</span></div>
-    <nav class="question-nav" aria-label="Chọn câu hỏi">${questions.map((item,i)=>`<button class="${i === index ? 'active' : ''}" aria-pressed="${i === index}" onclick="selectQuestion(${i})" title="${escapeHtml(item.questionText)}"><span class="question-number">${i+1}.</span><span class="question-label">${escapeHtml(item.questionText || 'Câu hỏi mới')}</span></button>`).join('')}</nav>
+    <div class="question-list-heading">
+      <div class="question-list-title">
+        <strong>Câu hỏi trong bài</strong>
+        <span class="question-count-badge">${questions.length} câu hỏi</span>
+        <span class="question-type-summary">${mcCount} trắc nghiệm${fbCount ? ` · ${fbCount} điền` : ''}</span>
+      </div>
+      <div class="question-nav-controls">
+        <div class="search-field question-search-field"><span aria-hidden="true">⌕</span><input id="questionSearchInput" type="search" value="${escapeHtml(questionSearchQuery)}" placeholder="Tìm câu hoặc số…" aria-label="Tìm câu hỏi trong bài" oninput="filterQuestionsNav(this.value)"></div>
+        <div class="editor-tabs" role="group" aria-label="Kiểu hiển thị danh sách câu hỏi">
+          <button type="button" data-qnav-mode="grid" class="${questionListMode === 'grid' ? 'active' : ''}" aria-pressed="${questionListMode === 'grid'}" onclick="setQuestionListMode('grid')">Ô số</button>
+          <button type="button" data-qnav-mode="list" class="${questionListMode === 'list' ? 'active' : ''}" aria-pressed="${questionListMode === 'list'}" onclick="setQuestionListMode('list')">Danh sách</button>
+        </div>
+      </div>
+    </div>
+    <nav id="questionNavBody" class="question-nav ${questionListMode === 'list' ? 'question-nav-list' : 'question-nav-grid'}" aria-label="Chọn câu hỏi">${renderQuestionNavItemsMarkup(questions, index)}</nav>
     <div class="question-editor">
       <div class="editor-toolbar">
         <div class="editor-toolbar-left">
@@ -242,8 +299,8 @@ function renderQuestions() {
         </div>`}
       <div class="editor-pagination"><button class="btn" onclick="selectQuestion(${index-1})" ${index === 0 ? 'disabled' : ''}>← Câu trước</button><span class="muted">${index+1} / ${questions.length}</span><button class="btn" onclick="selectQuestion(${index+1})" ${index === questions.length-1 ? 'disabled' : ''}>Câu tiếp →</button></div>
     </div>`;
-  const nav = $('questionsContainer').querySelector('.question-nav'), active = nav.querySelector('.active');
-  nav.scrollLeft = Math.max(0,active.offsetLeft-nav.offsetLeft-nav.clientWidth/3);
+  const nav = $('questionNavBody'), active = nav?.querySelector('.active');
+  active?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }
 function selectQuestion(index) { selectedQuestionIndex = index; renderQuestions(); }
 function setEditorMode(mode) { editorMode = mode; renderQuestions(); }
@@ -260,7 +317,14 @@ function updateUnsavedIndicator() {
 }
 function updateQuestionField(field,value) {
   const q = activeQuestion(); if (!q) return; q[field] = value; markModified();
-  if (field === 'questionText') { const button = $('questionsContainer').querySelector('.question-nav button.active'); button.querySelector('.question-label').textContent = value || 'Câu hỏi mới'; button.title = value; }
+  if (field === 'questionText') {
+    const button = $('questionsContainer').querySelector('#questionNavBody button.active');
+    if (button) {
+      const labelEl = button.querySelector('.question-label');
+      if (labelEl) labelEl.textContent = value || 'Câu hỏi mới';
+      button.title = value ? `${selectedQuestionIndex + 1}. ${value}` : `${selectedQuestionIndex + 1}. Câu hỏi mới`;
+    }
+  }
 }
 function updateOptionText(index,value) { const q = activeQuestion(); if (q) { q.options[index] = value; markModified(); } }
 function setCorrectAnswer(index) {
@@ -492,7 +556,7 @@ function switchMainView(view) {
     curriculum:['viewCurriculum','btnNavCurriculum','Giáo trình','NỘI DUNG HỌC TẬP','Chọn bài học để biên soạn câu hỏi.'],
     analytics:['viewAnalytics','btnNavAnalytics','Học viên','THEO DÕI HỌC TẬP','Xem tiến trình và quản lý trạng thái tài khoản.'],
     ai:['viewAiStudio','btnNavAi','Soạn câu hỏi AI','BIÊN SOẠN NỘI DUNG','Tạo bản nháp, kiểm tra và thêm vào giáo trình.'],
-    games:['viewGames','btnNavGames','Minigame OTA','NGÂN HÀNG CÂU HỎI TRÒ CHƠI','Quản lý đề Output Rush & Bug Hunt, xuất bản OTA cho học viên.']
+    games:['viewGames','btnNavGames','Trò chơi OTA','NGÂN HÀNG CÂU HỎI TRÒ CHƠI','Quản lý đề Đoán nhanh Output & Săn lỗi Code, xuất bản OTA cho học viên.']
   };
   for (const [name,d] of Object.entries(definitions)) {
     $(d[0]).hidden = name !== view; $(d[1]).classList.toggle('active',name === view);
@@ -831,7 +895,7 @@ function renderGameQuestions() {
     return matchId || matchCode || matchAnswer;
   });
 
-  $('gameQuestionsHeading').textContent = `${isRush ? 'Output Rush' : 'Bug Hunt'} · ${currentGameLang.toUpperCase()}`;
+  $('gameQuestionsHeading').textContent = `${isRush ? 'Đoán nhanh Output' : 'Săn lỗi Code'} · ${currentGameLang.toUpperCase()}`;
   $('gameQuestionsSubheading').textContent = `Tổng cộng: ${currentGameCatalog.questions.length} câu (${filtered.length} câu hiển thị)`;
 
   const container = $('gameQuestionsContainer');
@@ -891,7 +955,7 @@ function renderGameQuestions() {
 function openAddGameQuestionModal() {
   editingGameQuestionIndex = -1;
   const isRush = currentGameType === 'rush';
-  $('gameModalTitle').textContent = `Thêm câu hỏi ${isRush ? 'Output Rush' : 'Bug Hunt'}`;
+  $('gameModalTitle').textContent = `Thêm câu hỏi ${isRush ? 'Đoán nhanh Output' : 'Săn lỗi Code'}`;
   $('gameModalDescription').textContent = `Soạn câu hỏi mới cho ngôn ngữ ${currentGameLang.toUpperCase()}.`;
   $('gameModalError').hidden = true;
 

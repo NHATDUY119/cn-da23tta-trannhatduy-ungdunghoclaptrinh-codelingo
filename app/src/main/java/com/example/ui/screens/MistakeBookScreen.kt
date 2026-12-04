@@ -11,7 +11,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -54,6 +59,13 @@ fun MistakeBookScreen(
     val clipboardManager = LocalClipboardManager.current
     val focusManager = LocalFocusManager.current
     val barsPadding = LocalScaffoldBarsPadding.current
+    val displayedMistake = if (selectedTab == 0) viewModel.resolveActiveMistake(mistakes) else null
+
+    LaunchedEffect(selectedTab, displayedMistake?.questionId, mistakes.size) {
+        if (selectedTab == 0) {
+            viewModel.bindMistakeState(displayedMistake, mistakes)
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -90,7 +102,9 @@ fun MistakeBookScreen(
         }
 
         if (selectedTab == 0) {
-            if (mistakes.isEmpty()) {
+            val mistake = displayedMistake
+
+            if (mistake == null) {
                 item(key = "empty_mistakes") {
                     MistakeEmptyStateCard(
                         imageRes = R.drawable.mascot_victory,
@@ -99,17 +113,36 @@ fun MistakeBookScreen(
                         badgeBg = StatusSuccessBg,
                         badgeColor = StatusSuccessText,
                         title = "Chưa có câu trả lời sai",
-                        description = "Các câu trả lời sai khi làm bài sẽ được tự động lưu tại đây để bạn ôn lại và nhận thêm +2 XP.",
+                        description = "Câu làm sai sẽ được lưu tại đây để bạn ôn lại an toàn (không mất tim) và nhận +2 XP cho mỗi câu khắc phục đúng trong ngày.",
                         actionLabel = "Quay lại lộ trình học",
                         onAction = { viewModel.navigateTo(AppScreen.HOME) }
                     )
                 }
             } else {
-                val safeIndex = viewModel.activeMistakeIndex.coerceIn(0, mistakes.size - 1)
-                val mistake = mistakes[safeIndex]
+                val qId = mistake.questionId
+                val displayIdx = mistakes.indexOfFirst { it.questionId == qId }.takeIf { it >= 0 }
+                    ?: viewModel.activeMistakeIndex.coerceIn(0, (mistakes.size - 1).coerceAtLeast(0))
+                val totalCount = maxOf(mistakes.size, displayIdx + 1)
                 val inferredLanguage = inferLanguageFromChapter(mistake.chapterId)
+                val isChecked = viewModel.isMistakeCheckedFor(qId)
+                val isOk = viewModel.isMistakeCorrectFor(qId)
+                val selectedOption = viewModel.mistakeSelectedOptionFor(qId)
+                val typedAnswer = viewModel.mistakeInputTextFor(qId)
 
-                item(key = "review_hero") {
+                if (mistakes.size > 1) {
+                    item(key = "mistake_selector") {
+                        MistakeQueueSelector(
+                            mistakes = mistakes,
+                            activeQuestionId = qId,
+                            onSelectMistake = { target ->
+                                focusManager.clearFocus()
+                                viewModel.selectMistakeItem(target, mistakes)
+                            }
+                        )
+                    }
+                }
+
+                item(key = "review_hero_$qId") {
                     NavyHeroCard(shape = RoundedCornerShape(26.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
@@ -117,24 +150,69 @@ fun MistakeBookScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = NavyHeroSurface
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = NavyHeroSurface
                                     ) {
-                                        LanguageLogo(language = inferredLanguage, size = 15.dp)
-                                        Text(
-                                            text = "Câu ${safeIndex + 1}/${mistakes.size}",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = NavyHeroAccent,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            LanguageLogo(language = inferredLanguage, size = 15.dp)
+                                            Text(
+                                                text = "Câu ${displayIdx + 1}/$totalCount",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = NavyHeroAccent,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                        }
+                                    }
+
+                                    if (mistakes.size > 1) {
+                                        Surface(
+                                            onClick = {
+                                                focusManager.clearFocus()
+                                                viewModel.stepMistake(-1, mistake, mistakes)
+                                            },
+                                            shape = CircleShape,
+                                            color = NavyHeroSurface,
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                                    contentDescription = "Câu trước",
+                                                    tint = NavyHeroText,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                        Surface(
+                                            onClick = {
+                                                focusManager.clearFocus()
+                                                viewModel.stepMistake(1, mistake, mistakes)
+                                            },
+                                            shape = CircleShape,
+                                            color = NavyHeroSurface,
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                    contentDescription = "Câu tiếp",
+                                                    tint = NavyHeroText,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
                                     }
                                 }
+
                                 Text(
                                     text = mistake.lessonTitle,
                                     style = MaterialTheme.typography.labelMedium,
@@ -146,7 +224,7 @@ fun MistakeBookScreen(
                             }
 
                             LinearProgressIndicator(
-                                progress = { (safeIndex + 1).toFloat() / mistakes.size.toFloat() },
+                                progress = { (displayIdx + 1).toFloat() / totalCount.coerceAtLeast(1).toFloat() },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)
@@ -167,7 +245,7 @@ fun MistakeBookScreen(
                 }
 
                 if (mistake.codeSnippet.isNotBlank()) {
-                    item(key = "review_code") {
+                    item(key = "review_code_$qId") {
                         TerminalCodeBlock(
                             code = mistake.codeSnippet,
                             language = inferredLanguage
@@ -175,14 +253,19 @@ fun MistakeBookScreen(
                     }
                 }
 
-                item(key = "review_answer") {
+                item(key = "review_answer_$qId") {
                     if (mistake.isTextInput()) {
                         OutlinedTextField(
-                            value = viewModel.inputTextAnswer,
-                            onValueChange = { if (!viewModel.isMistakeAnswerChecked) viewModel.updateInputTextAnswer(it) },
-                            label = { Text("Gõ đoạn code sửa lỗi chính xác", color = CyberMuted, fontSize = 12.sp) },
-                            singleLine = true,
-                            enabled = !viewModel.isMistakeAnswerChecked,
+                            value = typedAnswer,
+                            onValueChange = { if (!isChecked) viewModel.updateMistakeInputText(it, qId) },
+                            label = { Text("Nhập phần điền vào '...' hoặc đoạn code đúng", color = CyberMuted, fontSize = 12.sp) },
+                            textStyle = LocalTextStyle.current.copy(
+                                fontFamily = JetBrainsMonoFont,
+                                fontSize = 14.sp
+                            ),
+                            minLines = 1,
+                            maxLines = 4,
+                            enabled = !isChecked,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -197,7 +280,7 @@ fun MistakeBookScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else {
-                        val optionsList = remember(mistake) { mistake.optionsJson.split("||") }
+                        val optionsList = remember(qId, mistake.optionsJson) { mistake.optionsJson.split("||") }
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -206,19 +289,24 @@ fun MistakeBookScreen(
                                 MistakeOptionRow(
                                     prefix = ('A' + idx).toString(),
                                     option = option,
-                                    isSelected = viewModel.selectedMistakeOptionIdx == idx,
-                                    isChecked = viewModel.isMistakeAnswerChecked,
+                                    isSelected = selectedOption == idx,
+                                    isChecked = isChecked,
                                     isCorrect = mistake.correctAnswerIdx == idx,
-                                    onSelect = { viewModel.selectMistakeOption(idx) }
+                                    onSelect = { viewModel.selectMistakeOption(idx, qId) }
                                 )
                             }
                         }
                     }
                 }
 
-                if (viewModel.isMistakeAnswerChecked) {
-                    item(key = "review_feedback") {
-                        val isOk = viewModel.isMistakeCorrect
+                if (isChecked) {
+                    item(key = "review_feedback_$qId") {
+                        val xpEarned = viewModel.mistakeLastAwardedXp
+                        val feedbackTitle = when {
+                            isOk && xpEarned > 0 -> "Đã khắc phục thành công (+$xpEarned XP)"
+                            isOk -> "Đã khắc phục (câu này đã nhận +2 XP hôm nay)"
+                            else -> "Chưa chính xác · Ôn Sổ lỗi không mất tim"
+                        }
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(22.dp),
@@ -238,7 +326,7 @@ fun MistakeBookScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = if (isOk) "Đã khắc phục thành công (+2 XP)" else "Chưa chính xác, hãy xem lại gợi ý",
+                                        text = feedbackTitle,
                                         color = if (isOk) StatusSuccessText else StatusErrorText,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 14.sp,
@@ -259,15 +347,18 @@ fun MistakeBookScreen(
                     }
                 }
 
-                item(key = "review_action") {
-                    if (!viewModel.isMistakeAnswerChecked) {
+                item(key = "review_action_$qId") {
+                    if (!isChecked) {
                         val canSubmit = if (mistake.isTextInput()) {
-                            viewModel.inputTextAnswer.isNotBlank()
+                            typedAnswer.isNotBlank()
                         } else {
-                            viewModel.selectedMistakeOptionIdx != null
+                            selectedOption != null
                         }
                         Button(
-                            onClick = { viewModel.checkMistakeAnswer(mistake) },
+                            onClick = {
+                                focusManager.clearFocus()
+                                viewModel.checkMistakeAnswer(mistake)
+                            },
                             enabled = canSubmit,
                             shape = RoundedCornerShape(18.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -287,13 +378,12 @@ fun MistakeBookScreen(
                                 fontFamily = AppFont
                             )
                         }
-                    } else {
-                        val isOk = viewModel.isMistakeCorrect
+                    } else if (isOk) {
                         Button(
-                            onClick = { viewModel.nextMistakePage(mistake, mistakes.size) },
+                            onClick = { viewModel.nextMistakePage(mistake, mistakes) },
                             shape = RoundedCornerShape(18.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isOk) StatusSuccess else StatusError,
+                                containerColor = StatusSuccess,
                                 contentColor = Color.White
                             ),
                             modifier = Modifier
@@ -301,11 +391,51 @@ fun MistakeBookScreen(
                                 .heightIn(min = 52.dp)
                         ) {
                             Text(
-                                text = "Câu tiếp theo",
+                                text = if (mistakes.count { it.questionId != qId } == 0) "Hoàn tất ôn tập" else "Câu tiếp theo",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 15.sp,
                                 fontFamily = AppFont
                             )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { viewModel.retryMistake(mistake) },
+                                shape = RoundedCornerShape(18.dp),
+                                border = BorderStroke(1.5.dp, NavyHeroBg),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = NavyHeroBg),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 52.dp)
+                            ) {
+                                Text(
+                                    text = "Thử lại",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 15.sp,
+                                    fontFamily = AppFont
+                                )
+                            }
+                            Button(
+                                onClick = { viewModel.nextMistakePage(mistake, mistakes) },
+                                shape = RoundedCornerShape(18.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = StatusError,
+                                    contentColor = Color.White
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 52.dp)
+                            ) {
+                                Text(
+                                    text = "Câu tiếp theo",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 15.sp,
+                                    fontFamily = AppFont
+                                )
+                            }
                         }
                     }
                 }
@@ -345,6 +475,51 @@ fun MistakeBookScreen(
 private fun inferLanguageFromChapter(chapterId: String): String {
     val normalized = chapterId.lowercase(Locale.ROOT)
     return if (normalized.startsWith("c_") || normalized.contains("_c")) "C" else "Python"
+}
+
+@Composable
+private fun MistakeQueueSelector(
+    mistakes: List<MistakeEntity>,
+    activeQuestionId: String,
+    onSelectMistake: (MistakeEntity) -> Unit
+) {
+    val listState = rememberLazyListState()
+    val activeIdx = remember(mistakes, activeQuestionId) {
+        mistakes.indexOfFirst { it.questionId == activeQuestionId }.coerceAtLeast(0)
+    }
+    LaunchedEffect(activeIdx) {
+        if (mistakes.isNotEmpty()) {
+            listState.animateScrollToItem(activeIdx)
+        }
+    }
+
+    LazyRow(
+        state = listState,
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        itemsIndexed(mistakes, key = { _, item -> item.questionId }) { idx, item ->
+            val selected = item.questionId == activeQuestionId
+            Surface(
+                onClick = { onSelectMistake(item) },
+                shape = CircleShape,
+                color = if (selected) NavyHeroBg else CyberSurface,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (selected) NavyHeroBg else CyberSurfaceLight
+                )
+            ) {
+                Text(
+                    text = "Câu ${idx + 1}",
+                    color = if (selected) NavyHeroText else CyberText,
+                    fontSize = 12.sp,
+                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    fontFamily = AppFont,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                )
+            }
+        }
+    }
 }
 
 @Composable
