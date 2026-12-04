@@ -234,3 +234,35 @@ test('POST /api/ai/explain luôn đính kèm nguồn tham khảo có URL hợp l
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('GET /api/leaderboard loại tài khoản ADMIN khỏi truy vấn xếp hạng', async () => {
+  let capturedSql = '';
+  let capturedParams = [];
+  const leaderboardRouter = load('routes/leaderboardRoutes.js', {
+    '../db': {
+      query: async (sql, params) => {
+        capturedSql = sql;
+        capturedParams = params;
+        return { rows: [{ userId: 'sv1', displayName: 'Minh', xp: 300, streak: 2, rank: 1 }] };
+      }
+    }
+  });
+  const app = express();
+  app.use('/api/leaderboard', leaderboardRouter);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+
+  try {
+    const res = await fetch(base + '/api/leaderboard?limit=25');
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.success, true);
+    assert.equal(data.leaderboard.length, 1);
+    assert.match(capturedSql, /<> 'ADMIN'/);
+    assert.equal(capturedParams.length, 1);
+    assert.equal(capturedParams[0], 25);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});

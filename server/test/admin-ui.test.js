@@ -343,4 +343,24 @@ test('Admin chọn số lượng câu hỏi và thêm tất cả bộ câu hỏi
   assert.equal(newCount, initialCount + 3);
 });
 
+test('Admin nhân bản/di chuyển câu hỏi và lọc tài khoản theo vai trò', async t => {
+  const { w, get } = await createUI(t);
+  assert.equal(w.getActiveLesson().questions.length, 2);
+  assert.equal(w.activeQuestion().id, 'py_q1');
+
+  w.duplicateQuestion();
+  assert.equal(w.getActiveLesson().questions.length, 3);
+  assert.equal(w.eval('selectedQuestionIndex'), 1);
+
+  w.moveQuestion(-1);
+  assert.equal(w.eval('selectedQuestionIndex'), 0);
+
+  w.switchMainView('analytics');
+  await w.refreshStudents();
+  get('studentRoleFilter').value = 'STUDENT';
+  get('studentRoleFilter').dispatchEvent(new w.Event('change'));
+  assert.equal(get('studentsTableBody').children.length, 1);
+  assert.match(get('studentsTableBody').textContent, /student@example\.test/);
+});
+
 

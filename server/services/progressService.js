@@ -59,15 +59,29 @@ function lessonReward(correct, total, completed, boosted) {
   return { xp: (correct * (completed ? 2 : 5) + (perfect ? completed ? 4 : 10 : 0)) * (boosted ? 2 : 1),
     gems: completed ? 2 : perfect ? 10 : 5, perfect };
 }
+const HEART_RECOVERY_MS = 10 * 60 * 1000;
+
 function recover(user, now) {
-  if (user.hearts >= 10 || !user.last_heart_lost_at) return;
-  const count = Math.max(0, Math.floor((now - new Date(user.last_heart_lost_at)) / 1800000));
+  if (user.hearts >= 10) {
+    user.last_heart_lost_at = null;
+    return;
+  }
+  if (!user.last_heart_lost_at) {
+    user.last_heart_lost_at = now;
+    return;
+  }
+  const count = Math.max(0, Math.floor((now - new Date(user.last_heart_lost_at)) / HEART_RECOVERY_MS));
   user.hearts = Math.min(10, user.hearts + count);
-  user.last_heart_lost_at = user.hearts === 10 ? null : new Date(new Date(user.last_heart_lost_at).getTime() + count * 1800000);
+  user.last_heart_lost_at = user.hearts === 10
+    ? null
+    : new Date(new Date(user.last_heart_lost_at).getTime() + count * HEART_RECOVERY_MS);
 }
 function loseHearts(user, count, now, minimum = 0) {
-  if (count > 0 && user.hearts === 10) user.last_heart_lost_at = now;
-  user.hearts = Math.max(Math.min(minimum,user.hearts), user.hearts - count);
+  const nextHearts = Math.max(Math.min(minimum, user.hearts), user.hearts - count);
+  if (nextHearts < user.hearts && (user.hearts === 10 || !user.last_heart_lost_at)) {
+    user.last_heart_lost_at = now;
+  }
+  user.hearts = nextHearts;
 }
 function streak(user, day) {
   const last = typeof user.last_active_date === 'string' ? user.last_active_date.slice(0,10) : user.last_active_date ? dayOf(user.last_active_date) : null;
@@ -291,7 +305,9 @@ async function applyEvent(client,uid,event,now = new Date()) {
     if(await once(client,uid,'answer:'+p.attemptId+':'+q.id)){
       if(grade(q,p.answer))await activity(client,uid,day,[0,1,0,0]);
       if(!grade(q,p.answer)){
-        loseHearts(user,1,now);
+        const lostAt = when <= now ? when : now;
+        loseHearts(user,1,lostAt);
+        recover(user,now);
         const chapter=chapters.find(ch=>ch.lessons.some(l=>l.questions.some(item=>item.id===q.id)));
         const lesson=chapter.lessons.find(l=>l.questions.some(item=>item.id===q.id));
         const snapshot={question_id:q.id,chapter_id:chapter.id,lesson_id:lesson.id,lesson_title:lesson.title,
@@ -340,7 +356,11 @@ async function applyEvent(client,uid,event,now = new Date()) {
     if(grade(q,p.answer)){
       const resolved=await client.query('UPDATE user_mistakes SET is_resolved=TRUE,resolved_at=NOW() WHERE user_id=$1 AND question_id=$2 AND NOT is_resolved RETURNING id',[uid,p.questionId]);
       if(resolved.rows.length){user.xp+=2;await activity(client,uid,day,[0,0,1,0]);}
-    }else loseHearts(user,1,now,1);
+    }else {
+      const lostAt = when <= now ? when : now;
+      loseHearts(user,1,lostAt,1);
+      recover(user,now);
+    }
   }else if(event.kind==='quest'){
     const a=(await client.query('SELECT * FROM quest_activity WHERE user_id=$1 AND day=$2 FOR UPDATE',[uid,day])).rows[0];
     const rules={1:['lessons',2,'hearts',1],2:['correct_answers',10,'xp',10],3:['mistakes_fixed',2,'xp',5],4:['perfect_lessons',1,'gems',20]},rule=rules[p.questId];
@@ -351,6 +371,7 @@ async function applyEvent(client,uid,event,now = new Date()) {
       fail('Nhiệm vụ chưa hoàn thành hoặc đã nhận thưởng.',409);
     }else{
       user[rule[2]]=Math.min(rule[2]==='hearts'?10:2147483647,user[rule[2]]+rule[3]);
+      if(rule[2]==='hearts' && user.hearts>=10)user.last_heart_lost_at=null;
       await client.query('UPDATE quest_activity SET claimed=array_append(claimed,$3) WHERE user_id=$1 AND day=$2',[uid,day,p.questId]);
       Object.assign(data,{claimed:p.questId,rewardType:rule[2],rewardAmount:rule[3]});
     }

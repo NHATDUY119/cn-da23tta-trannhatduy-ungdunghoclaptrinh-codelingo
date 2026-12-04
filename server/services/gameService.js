@@ -245,7 +245,7 @@ async function getGameLeaderboard(client, { gameType = 'rush', language = 'pytho
       DENSE_RANK() OVER (ORDER BY MAX(s.score) DESC) AS rank
     FROM game_sessions s
     JOIN users u ON s.user_id = u.id
-    WHERE s.game_type = $1 AND s.language = $2 AND u.is_active = true
+    WHERE s.game_type = $1 AND s.language = $2 AND u.is_active = true AND UPPER(COALESCE(u.role, 'STUDENT')) <> 'ADMIN'
     GROUP BY s.user_id, u.full_name, u.avatar_url
     ORDER BY "highScore" DESC
     LIMIT $3

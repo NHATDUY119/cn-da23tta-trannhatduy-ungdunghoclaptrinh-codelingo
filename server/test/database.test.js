@@ -218,5 +218,22 @@ test('Migration, giao dịch, retry, CMS và lịch sử trên PostgreSQL trong 
         e=>e.statusCode===400
       );
     });
+    await t.test('Tài khoản ADMIN không xuất hiện trong bảng xếp hạng XP và minigame',async()=>{
+      const admin=(await db.query("INSERT INTO users(email,password_hash,full_name,role,xp) VALUES('admin-lb@example.com','x','Quan tri vien','ADMIN',99999) RETURNING id")).rows[0];
+      await db.query("INSERT INTO game_sessions(id,user_id,game_type,language,score,correct_count,wrong_count,best_streak,end_reason,tier_rank,commands) VALUES($1,$2,'rush','python',9999,30,0,30,'completed',3,'[]')",[randomUUID(),admin.id]);
+
+      const xpLeaderboard=(await db.query(`
+        SELECT id as "userId", full_name as "displayName", xp, DENSE_RANK() OVER (ORDER BY xp DESC) as rank
+        FROM users
+        WHERE is_active = true AND UPPER(COALESCE(role, 'STUDENT')) <> 'ADMIN'
+        ORDER BY xp DESC
+        LIMIT 50
+      `)).rows;
+      assert.ok(xpLeaderboard.length >= 1);
+      assert.equal(xpLeaderboard.some(row=>row.userId===admin.id),false);
+
+      const gameLeaderboard=await getGameLeaderboard(db,{gameType:'rush',language:'python'});
+      assert.equal(gameLeaderboard.some(row=>row.userId===admin.id),false);
+    });
   } finally { await db.close(); }
 });

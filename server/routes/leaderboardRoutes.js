@@ -13,9 +13,9 @@ const router = express.Router();
  */
 router.get('/', async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit, 10) || 50;
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
 
-    // Sử dụng Window Function DENSE_RANK() của PostgreSQL để xếp hạng chuẩn học thuật!
+    // Sử dụng Window Function DENSE_RANK() của PostgreSQL để xếp hạng học viên (không tính Quản trị viên)
     const sql = `
       SELECT 
         id as "userId",
@@ -27,6 +27,7 @@ router.get('/', async (req, res) => {
         DENSE_RANK() OVER (ORDER BY xp DESC) as rank
       FROM users
       WHERE is_active = true
+        AND UPPER(COALESCE(role, 'STUDENT')) <> 'ADMIN'
       ORDER BY xp DESC
       LIMIT $1;
     `;

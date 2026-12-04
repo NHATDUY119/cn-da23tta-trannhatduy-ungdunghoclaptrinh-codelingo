@@ -24,138 +24,302 @@
       <p class="login-footnote">Dùng tài khoản đã được cấp quyền ADMIN.</p>
     </div>
   </section>
+
   <div id="adminAppContainer" class="app-shell" hidden>
     <aside class="app-sidebar" aria-label="Điều hướng quản trị">
       <a class="brand" href="#curriculum" onclick="switchMainView('curriculum'); return false"><span class="brand-mark" aria-hidden="true">&lt;/&gt;</span><span>CodeLingo<small>Trang quản trị</small></span></a>
-      <div class="nav-caption">KHÔNG GIAN LÀM VIỆC</div>
-      <nav class="main-nav" aria-label="Chức năng">
-        <button id="btnNavCurriculum" class="nav-item active" onclick="switchMainView('curriculum')" aria-current="page"><span aria-hidden="true">▤</span>Giáo trình</button>
-        <button id="btnNavAnalytics" class="nav-item" onclick="switchMainView('analytics')"><span aria-hidden="true">♙</span>Học viên</button>
-        <button id="btnNavAi" class="nav-item" onclick="switchMainView('ai')"><span aria-hidden="true">✦</span>Soạn câu hỏi AI</button>
-        <button id="btnNavGames" class="nav-item" onclick="switchMainView('games')"><span aria-hidden="true">🎮</span>Minigames (OTA)</button>
+
+      <div class="nav-caption">BIÊN SOẠN NỘI DUNG</div>
+      <nav class="main-nav" aria-label="Chức năng biên soạn">
+        <button id="btnNavCurriculum" class="nav-item active" onclick="switchMainView('curriculum')" aria-current="page"><span class="nav-icon" aria-hidden="true">▤</span><span>Giáo trình</span></button>
+        <button id="btnNavAi" class="nav-item" onclick="switchMainView('ai')"><span class="nav-icon" aria-hidden="true">✦</span><span>Soạn câu hỏi AI</span></button>
+        <button id="btnNavGames" class="nav-item" onclick="switchMainView('games')"><span class="nav-icon" aria-hidden="true">◈</span><span>Minigames OTA</span></button>
       </nav>
+
+      <div class="nav-caption">VẬN HÀNH</div>
+      <nav class="main-nav" aria-label="Quản lý hệ thống">
+        <button id="btnNavAnalytics" class="nav-item" onclick="switchMainView('analytics')"><span class="nav-icon" aria-hidden="true">◔</span><span>Học viên</span></button>
+      </nav>
+
       <div class="sidebar-bottom">
         <button id="btnThemeToggle" class="theme-button" onclick="toggleTheme()"><span id="themeIcon" aria-hidden="true">◐</span><span id="themeText">Giao diện tối</span></button>
         <div id="serverStatusBadge" class="server-status"><span class="status-dot"></span><span>Đang kiểm tra kết nối</span></div>
-        <div class="account"><span id="adminAvatar" class="avatar">AD</span><div><strong id="adminUserFullName">Quản trị viên</strong><button class="text-button" onclick="handleAdminLogout()">Đăng xuất</button></div></div>
+        <div class="account">
+          <span id="adminAvatar" class="avatar">AD</span>
+          <div>
+            <strong id="adminUserFullName">Quản trị viên</strong>
+            <button class="text-button" onclick="handleAdminLogout()">Đăng xuất</button>
+          </div>
+        </div>
       </div>
     </aside>
+
     <main id="mainContent" class="main-content" tabindex="-1">
       <header class="page-header">
-        <div><div id="pageEyebrow" class="eyebrow">NỘI DUNG HỌC TẬP</div><h1 id="pageTitle">Giáo trình</h1><p id="pageDescription" class="muted">Chọn bài học để biên soạn câu hỏi.</p></div>
-        <div id="publishActions" class="publish-actions"><span id="unsavedIndicator" class="save-status" role="status">Đã lưu</span><button id="btnPublishTop" class="btn primary" onclick="saveAndPublish()" disabled>Lưu và xuất bản</button></div>
+        <div>
+          <div id="pageEyebrow" class="eyebrow">NỘI DUNG HỌC TẬP</div>
+          <h1 id="pageTitle">Giáo trình</h1>
+          <p id="pageDescription" class="muted">Chọn bài học để biên soạn câu hỏi.</p>
+        </div>
+        <div id="publishActions" class="publish-actions">
+          <span id="unsavedIndicator" class="save-status" role="status">Đã lưu</span>
+          <button id="btnPublishTop" class="btn primary" onclick="saveAndPublish()" disabled>Lưu và xuất bản</button>
+        </div>
       </header>
+
       <section id="viewCurriculum" class="curriculum-layout" aria-label="Biên soạn giáo trình">
         <aside class="curriculum-sidebar" aria-label="Danh sách bài học">
           <div class="curriculum-toolbar">
-            <div class="language-tabs" role="group" aria-label="Ngôn ngữ giáo trình"><button id="tabPython" class="active" onclick="switchLanguage('python')" aria-pressed="true">Python</button><button id="tabC" onclick="switchLanguage('c')" aria-pressed="false">C</button></div>
-            <div class="curriculum-summary"><span id="curriculumSummary">Đang tải giáo trình…</span><span id="curriculumRevision" class="revision-badge">—</span></div>
-            <label class="sr-only" for="lessonSearchInput">Tìm bài học hoặc chương</label><div class="search-field"><span aria-hidden="true">⌕</span><input id="lessonSearchInput" type="search" placeholder="Tìm bài học, chương…" oninput="renderTree()"></div>
-            <div class="tree-heading"><span>CHƯƠNG &amp; BÀI HỌC</span><button class="text-button" onclick="openAddChapterModal()">+ Thêm chương</button></div>
+            <div class="language-tabs" role="group" aria-label="Ngôn ngữ giáo trình">
+              <button id="tabPython" class="active" onclick="switchLanguage('python')" aria-pressed="true">Python</button>
+              <button id="tabC" onclick="switchLanguage('c')" aria-pressed="false">C</button>
+            </div>
+            <div class="curriculum-summary">
+              <span id="curriculumSummary">Đang tải giáo trình…</span>
+              <span id="curriculumRevision" class="revision-badge">—</span>
+            </div>
+            <label class="sr-only" for="lessonSearchInput">Tìm bài học hoặc chương</label>
+            <div class="search-field"><span aria-hidden="true">⌕</span><input id="lessonSearchInput" type="search" placeholder="Tìm bài học, chương…" oninput="renderTree()"></div>
+            <div class="tree-heading">
+              <span>CHƯƠNG &amp; BÀI HỌC</span>
+              <button class="text-button" onclick="openAddChapterModal()">+ Thêm chương</button>
+            </div>
           </div>
           <div id="curriculumTree" class="curriculum-tree"></div>
-          <div class="curriculum-footer"><span id="treeLessonCount">0 bài học</span><button class="text-button" onclick="reloadCurriculum()">Tải lại</button></div>
+          <div class="curriculum-footer">
+            <span id="treeLessonCount">0 bài học</span>
+            <button class="text-button" onclick="reloadCurriculum()">↻ Tải lại từ server</button>
+          </div>
         </aside>
+
         <section class="lesson-workspace" aria-label="Chi tiết bài học">
           <div id="lessonMetaBox" class="lesson-header">
-            <div><p id="currentChapterSubtitle" class="breadcrumb">Giáo trình</p><h2 id="currentLessonTitle">Chọn bài học</h2><p id="currentLessonDesc" class="muted">Bắt đầu từ danh sách chương ở bên trái.</p></div>
-            <div id="lessonActions" class="lesson-actions" hidden><button class="btn" onclick="openEditLessonModal()">Thông tin bài</button><button class="btn" onclick="openAiModalForCurrentLesson()">Soạn bằng AI</button><button class="btn primary" onclick="addNewQuestion()">+ Câu hỏi</button></div>
+            <div class="lesson-header-info">
+              <p id="currentChapterSubtitle" class="breadcrumb">Giáo trình</p>
+              <h2 id="currentLessonTitle">Chọn bài học</h2>
+              <p id="currentLessonDesc" class="muted">Bắt đầu từ danh sách chương ở bên trái.</p>
+            </div>
+            <div id="lessonActions" class="lesson-actions" hidden>
+              <div class="lesson-actions-group">
+                <button class="btn subtle" onclick="moveActiveLesson(-1)" title="Đưa bài lên trên">↑</button>
+                <button class="btn subtle" onclick="moveActiveLesson(1)" title="Đưa bài xuống dưới">↓</button>
+                <button class="btn" onclick="openEditLessonModal()">Thông tin bài</button>
+                <button class="btn danger subtle" onclick="deleteActiveLesson()">Xóa bài</button>
+              </div>
+              <div class="lesson-actions-group">
+                <button class="btn" onclick="openAiModalForCurrentLesson()">✦ Soạn bằng AI</button>
+                <button class="btn primary" onclick="addNewQuestion()">+ Câu hỏi</button>
+              </div>
+            </div>
           </div>
           <div id="questionsContainer" class="question-workspace"></div>
         </section>
       </section>
+
       <section id="viewAnalytics" class="analytics-view" aria-label="Quản lý học viên" hidden>
-        <div class="metrics-grid"><article class="metric-card"><p>Tài khoản</p><strong id="analyticTotalUsers">—</strong></article><article class="metric-card"><p>XP trung bình</p><strong id="analyticAvgXp">—</strong></article><article class="metric-card"><p>Lượt hoàn thành bài</p><strong id="analyticCompletedLessons">—</strong></article><article class="metric-card"><p>Lỗi cần ôn lại</p><strong id="analyticActiveMistakes">—</strong></article></div>
+        <div class="metrics-grid">
+          <article class="metric-card"><p>Tổng tài khoản</p><strong id="analyticTotalUsers">—</strong></article>
+          <article class="metric-card"><p>XP trung bình</p><strong id="analyticAvgXp">—</strong></article>
+          <article class="metric-card"><p>Lượt hoàn thành bài</p><strong id="analyticCompletedLessons">—</strong></article>
+          <article class="metric-card"><p>Lỗi chưa khắc phục</p><strong id="analyticActiveMistakes">—</strong></article>
+        </div>
         <section class="panel">
-          <div class="panel-toolbar"><div><h2>Danh sách học viên</h2><p id="studentCount" class="muted">Đang tải dữ liệu…</p></div><div class="student-filters"><label class="sr-only" for="studentSearchInput">Tìm học viên</label><div class="search-field"><span aria-hidden="true">⌕</span><input id="studentSearchInput" type="search" placeholder="Tên hoặc email…" oninput="filterStudents()"></div><label class="sr-only" for="studentStatusFilter">Trạng thái tài khoản</label><select id="studentStatusFilter" onchange="filterStudents()"><option value="all">Mọi trạng thái</option><option value="active">Hoạt động</option><option value="locked">Bị khóa</option></select><button class="btn" onclick="refreshStudents()">Làm mới</button></div></div>
-          <div class="table-scroll"><table><thead><tr><th scope="col">Học viên</th><th scope="col">Vai trò</th><th scope="col">XP / Gems</th><th scope="col">Tiến trình</th><th scope="col">Hoạt động gần nhất</th><th scope="col">Trạng thái</th><th scope="col"><span class="sr-only">Thao tác</span></th></tr></thead><tbody id="studentsTableBody"></tbody></table></div>
+          <div class="panel-toolbar">
+            <div>
+              <h2>Danh sách tài khoản</h2>
+              <p id="studentCount" class="muted">Đang tải dữ liệu…</p>
+            </div>
+            <div class="student-filters">
+              <label class="sr-only" for="studentSearchInput">Tìm học viên</label>
+              <div class="search-field"><span aria-hidden="true">⌕</span><input id="studentSearchInput" type="search" placeholder="Tên hoặc email…" oninput="filterStudents()"></div>
+              <label class="sr-only" for="studentRoleFilter">Vai trò</label>
+              <select id="studentRoleFilter" onchange="filterStudents()">
+                <option value="all">Mọi vai trò</option>
+                <option value="STUDENT">Học viên</option>
+                <option value="ADMIN">Quản trị</option>
+              </select>
+              <label class="sr-only" for="studentStatusFilter">Trạng thái tài khoản</label>
+              <select id="studentStatusFilter" onchange="filterStudents()">
+                <option value="all">Mọi trạng thái</option>
+                <option value="active">Hoạt động</option>
+                <option value="locked">Bị khóa</option>
+              </select>
+              <label class="sr-only" for="studentSortSelect">Sắp xếp</label>
+              <select id="studentSortSelect" onchange="filterStudents()">
+                <option value="xp">XP cao nhất</option>
+                <option value="lessons">Hoàn thành nhiều</option>
+                <option value="recent">Hoạt động gần nhất</option>
+                <option value="name">Tên A-Z</option>
+              </select>
+              <button class="btn" onclick="refreshStudents()">↻ Làm mới</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Tài khoản</th>
+                  <th scope="col">Vai trò</th>
+                  <th scope="col">XP / Gems</th>
+                  <th scope="col">Tiến trình</th>
+                  <th scope="col">Hoạt động gần nhất</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col"><span class="sr-only">Thao tác</span></th>
+                </tr>
+              </thead>
+              <tbody id="studentsTableBody"></tbody>
+            </table>
+          </div>
         </section>
       </section>
+
       <section id="viewAiStudio" class="ai-view" aria-label="Soạn câu hỏi AI" hidden>
-        <div class="ai-layout"><form class="panel ai-form" onsubmit="generateAiQuestion(event)"><div class="panel-heading"><span class="step-number">1</span><div><h2>Yêu cầu câu hỏi</h2><p class="muted">Chọn nguồn kiến thức và dạng bài cần soạn.</p></div></div>
-          <label for="aiLangSelect">Ngôn ngữ</label><select id="aiLangSelect" onchange="switchAiLanguage(this.value)"><option value="Python">Python</option><option value="C">C</option></select>
-          <label>Nguồn nội dung</label>
-          <div class="segmented-control ai-source-tabs" role="tablist" aria-label="Chọn nguồn nội dung">
-            <button type="button" id="tabAiModeTopic" class="active" onclick="switchAiSourceMode('topic')" role="tab" aria-selected="true">Chủ đề</button>
-            <button type="button" id="tabAiModeText" onclick="switchAiSourceMode('text')" role="tab" aria-selected="false">Dán văn bản</button>
-            <button type="button" id="tabAiModeFile" onclick="switchAiSourceMode('file')" role="tab" aria-selected="false">Tải file tài liệu</button>
-          </div>
-          <div id="aiModeTopicBox">
-            <label for="aiTopicInput">Chủ đề</label><input id="aiTopicInput" placeholder="Ví dụ: Vòng lặp For, Con trỏ trong C...">
-          </div>
-          <div id="aiModeTextBox" hidden>
-            <label for="aiSourceTextInput">Đoạn văn bản / Giáo trình nguồn</label>
-            <textarea id="aiSourceTextInput" rows="6" placeholder="Dán nội dung bài giảng, tài liệu lý thuyết, ghi chú code vào đây..." oninput="updateAiTextCharCount()"></textarea>
-            <div class="field-char-counter"><span class="muted">Tối đa 50.000 ký tự</span><span id="aiTextCharCount" class="muted">0 ký tự</span></div>
-          </div>
-          <div id="aiModeFileBox" hidden>
-            <label for="aiFileInput">File tài liệu nguồn (.txt, .md, .py, .c, .json)</label>
-            <div class="ai-file-zone">
-              <input type="file" id="aiFileInput" accept=".txt,.md,.markdown,.py,.c,.h,.json,.csv" onchange="handleAiFileUpload(event)">
-              <div id="aiFilePreviewMeta" hidden></div>
+        <div class="ai-layout">
+          <form class="panel ai-form" onsubmit="generateAiQuestion(event)">
+            <div class="panel-heading">
+              <span class="step-number">1</span>
+              <div><h2>Cấu hình yêu cầu AI</h2><p class="muted">Chọn ngôn ngữ, nguồn kiến thức và số lượng câu cần tạo.</p></div>
             </div>
-          </div>
-          <div id="aiExtraTopicBox" hidden>
-            <label for="aiExtraTopicInput">Định hướng trọng tâm (tùy chọn)</label>
-            <input id="aiExtraTopicInput" placeholder="Ví dụ: Tập trung vào cú pháp, lỗi hay gặp hoặc câu hỏi vận dụng...">
-          </div>
-          <div class="form-row">
-            <div><label for="aiCountSelect">Số lượng câu</label><select id="aiCountSelect"><option value="1">1 câu</option><option value="3" selected>3 câu</option><option value="5">5 câu</option><option value="10">10 câu</option></select></div>
-            <div><label for="aiDifficultySelect">Độ khó</label><select id="aiDifficultySelect"><option value="Dễ">Cơ bản</option><option value="Trung bình" selected>Trung bình</option><option value="Khó">Nâng cao</option></select></div>
-          </div>
-          <label for="aiQuestionTypeSelect">Dạng câu hỏi</label><select id="aiQuestionTypeSelect"><option value="MULTIPLE_CHOICE">Trắc nghiệm</option><option value="FILL_BLANK">Điền đáp án</option></select>
-          <p class="field-hint">AI sẽ đính kèm nguồn tham khảo tương ứng để kiểm tra trước khi xuất bản.</p><button id="btnTriggerAi" class="btn primary" type="submit">Tạo câu hỏi</button>
-        </form>
-        <section class="panel ai-preview"><div class="panel-heading"><span class="step-number">2</span><div><h2>Kiểm tra kết quả</h2><p id="previewStatusBadge" class="muted" role="status">Chưa có câu hỏi</p></div></div>
-        <div id="aiBatchNav" class="ai-batch-nav" style="padding: 12px 24px 0; display: flex; gap: 6px; flex-wrap: wrap;" hidden></div>
-        <div id="aiPreviewContent" class="preview-body"><div class="empty-state"><span class="empty-symbol" aria-hidden="true">✦</span><h3>Xem trước câu hỏi AI</h3><p>Điền yêu cầu, chọn “Tạo câu hỏi” và kiểm tra kết quả tại đây.</p></div></div>
-        <div id="aiPreviewFooter" class="preview-footer" hidden><label for="aiTargetLessonSelect">Thêm vào bài học</label><select id="aiTargetLessonSelect"></select>
-          <div style="display: flex; gap: 8px; margin-top: 12px;">
-            <button id="btnInsertAi" class="btn" type="button" onclick="insertAiQuestionToLesson(false)">Thêm câu này</button>
-            <button id="btnInsertAllAi" class="btn primary" type="button" onclick="insertAiQuestionToLesson(true)">Thêm tất cả vào giáo trình</button>
-          </div>
-          <p class="field-hint">Sau khi thêm, chọn “Lưu và xuất bản” để cập nhật giáo trình.</p>
-        </div></section></div>
+
+            <label for="aiLangSelect">Ngôn ngữ lập trình</label>
+            <select id="aiLangSelect" onchange="switchAiLanguage(this.value)">
+              <option value="Python">Python</option>
+              <option value="C">C</option>
+            </select>
+
+            <label>Nguồn kiến thức</label>
+            <div class="segmented-control ai-source-tabs" role="tablist" aria-label="Chọn nguồn nội dung">
+              <button type="button" id="tabAiModeTopic" class="active" onclick="switchAiSourceMode('topic')" role="tab" aria-selected="true">Chủ đề</button>
+              <button type="button" id="tabAiModeText" onclick="switchAiSourceMode('text')" role="tab" aria-selected="false">Dán văn bản</button>
+              <button type="button" id="tabAiModeFile" onclick="switchAiSourceMode('file')" role="tab" aria-selected="false">Tải file tài liệu</button>
+            </div>
+
+            <div id="aiModeTopicBox">
+              <label for="aiTopicInput">Chủ đề bài học</label>
+              <input id="aiTopicInput" placeholder="Ví dụ: Vòng lặp For, Con trỏ trong C...">
+            </div>
+
+            <div id="aiModeTextBox" hidden>
+              <label for="aiSourceTextInput">Đoạn văn bản / Giáo trình nguồn</label>
+              <textarea id="aiSourceTextInput" rows="6" placeholder="Dán nội dung bài giảng, tài liệu lý thuyết, ghi chú code vào đây..." oninput="updateAiTextCharCount()"></textarea>
+              <div class="field-char-counter"><span class="muted">Tối đa 50.000 ký tự</span><span id="aiTextCharCount" class="muted">0 ký tự</span></div>
+            </div>
+
+            <div id="aiModeFileBox" hidden>
+              <label for="aiFileInput">File tài liệu nguồn (.txt, .md, .py, .c, .json)</label>
+              <div class="ai-file-zone">
+                <input type="file" id="aiFileInput" accept=".txt,.md,.markdown,.py,.c,.h,.json,.csv" onchange="handleAiFileUpload(event)">
+                <div id="aiFilePreviewMeta" hidden></div>
+              </div>
+            </div>
+
+            <div id="aiExtraTopicBox" hidden>
+              <label for="aiExtraTopicInput">Định hướng trọng tâm (tùy chọn)</label>
+              <input id="aiExtraTopicInput" placeholder="Ví dụ: Tập trung vào cú pháp, lỗi hay gặp hoặc câu hỏi vận dụng...">
+            </div>
+
+            <div class="form-row-3">
+              <div>
+                <label for="aiCountSelect">Số lượng</label>
+                <select id="aiCountSelect">
+                  <option value="1">1 câu</option>
+                  <option value="3" selected>3 câu</option>
+                  <option value="5">5 câu</option>
+                  <option value="10">10 câu</option>
+                </select>
+              </div>
+              <div>
+                <label for="aiDifficultySelect">Độ khó</label>
+                <select id="aiDifficultySelect">
+                  <option value="Dễ">Cơ bản</option>
+                  <option value="Trung bình" selected>Trung bình</option>
+                  <option value="Khó">Nâng cao</option>
+                </select>
+              </div>
+              <div>
+                <label for="aiQuestionTypeSelect">Dạng bài</label>
+                <select id="aiQuestionTypeSelect">
+                  <option value="MULTIPLE_CHOICE">Trắc nghiệm</option>
+                  <option value="FILL_BLANK">Điền đáp án</option>
+                </select>
+              </div>
+            </div>
+
+            <p class="field-hint">AI luôn đính kèm nguồn tham khảo chính thức hoặc từ tài liệu bạn cung cấp để đối chiếu.</p>
+            <button id="btnTriggerAi" class="btn primary" type="submit">✦ Tạo câu hỏi</button>
+          </form>
+
+          <section class="panel ai-preview">
+            <div class="panel-heading">
+              <span class="step-number">2</span>
+              <div><h2>Kiểm tra kết quả &amp; Đưa vào bài</h2><p id="previewStatusBadge" class="muted" role="status">Chưa có câu hỏi</p></div>
+            </div>
+            <div id="aiBatchNav" class="ai-batch-nav" hidden></div>
+            <div id="aiPreviewContent" class="preview-body">
+              <div class="empty-state">
+                <span class="empty-symbol" aria-hidden="true">✦</span>
+                <h3>Xem trước câu hỏi AI</h3>
+                <p>Điền yêu cầu ở bước 1, chọn “Tạo câu hỏi” và đối chiếu nguồn tham khảo tại đây.</p>
+              </div>
+            </div>
+            <div id="aiPreviewFooter" class="preview-footer" hidden>
+              <label for="aiTargetLessonSelect">Chọn bài học nhận câu hỏi</label>
+              <select id="aiTargetLessonSelect"></select>
+              <div class="ai-footer-actions">
+                <button id="btnInsertAi" class="btn" type="button" onclick="insertAiQuestionToLesson(false)">Thêm câu này</button>
+                <button id="btnInsertAllAi" class="btn primary" type="button" onclick="insertAiQuestionToLesson(true)">Thêm tất cả vào giáo trình</button>
+              </div>
+              <p class="field-hint">Sau khi thêm vào bài học, bấm “Lưu và xuất bản” ở góc trên để phát hành cho học viên.</p>
+            </div>
+          </section>
+        </div>
       </section>
+
       <section id="viewGames" class="games-view" aria-label="Quản lý Minigame OTA" hidden>
         <div class="panel games-toolbar">
-          <div class="games-controls-row">
-            <div class="game-select-group">
-              <span class="control-label">Trò chơi:</span>
-              <div class="segmented-control" role="group" aria-label="Chọn minigame">
-                <button id="tabGameRush" class="active" onclick="switchGameType('rush')">Output Rush</button>
-                <button id="tabGameBugHunt" onclick="switchGameType('bughunt')">Bug Hunt</button>
+          <div class="games-toolbar-top">
+            <div class="games-switchers">
+              <div class="game-select-group">
+                <span class="control-label">Trò chơi</span>
+                <div class="segmented-control" role="group" aria-label="Chọn minigame">
+                  <button id="tabGameRush" class="active" onclick="switchGameType('rush')">Output Rush</button>
+                  <button id="tabGameBugHunt" onclick="switchGameType('bughunt')">Bug Hunt</button>
+                </div>
+              </div>
+              <div class="game-select-group">
+                <span class="control-label">Ngôn ngữ</span>
+                <div class="segmented-control" role="group" aria-label="Chọn ngôn ngữ game">
+                  <button id="tabGameLangPython" class="active" onclick="switchGameLang('python')">Python</button>
+                  <button id="tabGameLangC" onclick="switchGameLang('c')">C</button>
+                </div>
               </div>
             </div>
-            <div class="game-select-group">
-              <span class="control-label">Ngôn ngữ:</span>
-              <div class="segmented-control" role="group" aria-label="Chọn ngôn ngữ game">
-                <button id="tabGameLangPython" class="active" onclick="switchGameLang('python')">Python</button>
-                <button id="tabGameLangC" onclick="switchGameLang('c')">C</button>
+
+            <div class="games-actions-bar">
+              <div class="games-meta-badge">
+                <span class="badge-label">OTA</span>
+                <strong id="gameRevisionBadge">v1</strong>
+                <span id="gameLastUpdated" class="muted">—</span>
               </div>
-            </div>
-            <div class="games-meta-badge">
-              <span class="badge-label">OTA REVISION</span>
-              <strong id="gameRevisionBadge">v1</strong>
-              <span id="gameLastUpdated" class="muted">—</span>
-            </div>
-            <div class="games-actions">
               <button class="btn" onclick="openAddGameQuestionModal()">+ Thêm câu hỏi</button>
               <button id="btnPublishGameOta" class="btn primary" onclick="publishGameOta()">Xuất bản OTA</button>
             </div>
           </div>
+
           <div class="game-config-summary">
-            <div class="config-item">
-              <label for="cfgRoundSeconds">Thời gian (giây):</label>
-              <input id="cfgRoundSeconds" type="number" min="30" max="300" value="75" onchange="markGameUnsaved()">
-            </div>
-            <div class="config-item">
-              <label for="cfgMaxLives">Số mạng:</label>
-              <input id="cfgMaxLives" type="number" min="1" max="10" value="3" onchange="markGameUnsaved()">
-            </div>
-            <div class="config-item">
-              <label for="cfgMaxAnswers">Số câu tối đa / ván:</label>
-              <input id="cfgMaxAnswers" type="number" min="10" max="100" value="30" onchange="markGameUnsaved()">
+            <div class="config-inputs-group">
+              <div class="config-item">
+                <label for="cfgRoundSeconds">Thời gian (giây)</label>
+                <input id="cfgRoundSeconds" type="number" min="30" max="300" value="75" onchange="markGameUnsaved()">
+              </div>
+              <div class="config-item">
+                <label for="cfgMaxLives">Số mạng</label>
+                <input id="cfgMaxLives" type="number" min="1" max="10" value="3" onchange="markGameUnsaved()">
+              </div>
+              <div class="config-item">
+                <label for="cfgMaxAnswers">Số câu / ván</label>
+                <input id="cfgMaxAnswers" type="number" min="10" max="100" value="30" onchange="markGameUnsaved()">
+              </div>
             </div>
             <div class="config-item-tiers">
               <span class="tier-pill bronze">Đồng: ≥<span id="tierBronzeCount">4</span> đúng (+10 XP)</span>
@@ -171,9 +335,18 @@
               <h2 id="gameQuestionsHeading">Danh sách câu hỏi</h2>
               <p id="gameQuestionsSubheading" class="muted">Đang tải...</p>
             </div>
-            <div class="search-field">
-              <span aria-hidden="true">⌕</span>
-              <input id="gameQuestionSearch" type="search" placeholder="Tìm theo mã câu, code, đáp án…" oninput="renderGameQuestions()">
+            <div class="game-filters">
+              <div class="search-field">
+                <span aria-hidden="true">⌕</span>
+                <input id="gameQuestionSearch" type="search" placeholder="Tìm theo mã câu, code, đáp án…" oninput="renderGameQuestions()">
+              </div>
+              <label class="sr-only" for="gameLevelFilter">Lọc độ khó</label>
+              <select id="gameLevelFilter" onchange="renderGameQuestions()">
+                <option value="all">Mọi độ khó</option>
+                <option value="1">Cấp 1 - Dễ</option>
+                <option value="2">Cấp 2 - Vừa</option>
+                <option value="3">Cấp 3 - Khó</option>
+              </select>
             </div>
           </div>
           <div id="gameQuestionsContainer" class="game-questions-grid"></div>
@@ -181,7 +354,22 @@
       </section>
     </main>
   </div>
-  <dialog id="contentModal" class="modal" aria-labelledby="modalTitle"><form id="contentModalForm"><header class="modal-header"><div><h2 id="modalTitle"></h2><p id="modalDescription" class="muted"></p></div><button type="button" class="icon-button" onclick="closeModal()" aria-label="Đóng">×</button></header><div id="modalFields" class="modal-body"></div><div id="modalError" class="notice error" role="alert" hidden></div><footer class="modal-footer"><button class="btn" type="button" onclick="closeModal()">Hủy</button><button id="modalSubmit" class="btn primary" type="submit">Lưu</button></footer></form></dialog>
+
+  <dialog id="contentModal" class="modal" aria-labelledby="modalTitle">
+    <form id="contentModalForm">
+      <header class="modal-header">
+        <div><h2 id="modalTitle"></h2><p id="modalDescription" class="muted"></p></div>
+        <button type="button" class="icon-button" onclick="closeModal()" aria-label="Đóng">×</button>
+      </header>
+      <div id="modalFields" class="modal-body"></div>
+      <div id="modalError" class="notice error" role="alert" hidden></div>
+      <footer class="modal-footer">
+        <button class="btn" type="button" onclick="closeModal()">Hủy</button>
+        <button id="modalSubmit" class="btn primary" type="submit">Lưu</button>
+      </footer>
+    </form>
+  </dialog>
+
   <dialog id="gameQuestionModal" class="modal" aria-labelledby="gameModalTitle">
     <form id="gameQuestionModalForm" onsubmit="saveGameQuestion(event)">
       <header class="modal-header">

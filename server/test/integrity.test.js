@@ -47,11 +47,13 @@ test('Giữ thưởng lần đầu, luyện lại và booster',()=>{
   assert.equal(lessonReward(0,2,false,false).xp,0);
 });
 test('Ngày học dùng UTC+7',()=>assert.equal(dayOf(new Date('2026-10-05T17:01:00Z')),'2026-10-06'));
-test('Tim hồi đúng 30 phút và không vượt 10',()=>{
-  const now=new Date('2026-10-06T00:00:00Z'),user={hearts:8,last_heart_lost_at:new Date(now-1799999)};
+test('Tim hồi đúng 10 phút và không vượt 10',()=>{
+  const now=new Date('2026-10-06T00:00:00Z'),user={hearts:8,last_heart_lost_at:new Date(now-599999)};
   recover(user,now);assert.equal(user.hearts,8);
-  user.last_heart_lost_at=new Date(now-1800000);recover(user,now);assert.equal(user.hearts,9);
-  user.last_heart_lost_at=new Date(now-3600000);recover(user,now);assert.equal(user.hearts,10);assert.equal(user.last_heart_lost_at,null);
+  user.last_heart_lost_at=new Date(now-600000);recover(user,now);assert.equal(user.hearts,9);
+  user.last_heart_lost_at=new Date(now-1200000);recover(user,now);assert.equal(user.hearts,10);assert.equal(user.last_heart_lost_at,null);
+  const broken={hearts:6,last_heart_lost_at:null};
+  recover(broken,now);assert.equal(broken.hearts,6);assert.equal(broken.last_heart_lost_at.getTime(),now.getTime());
 });
 const reply=data=>({ok:true,text:async()=>JSON.stringify(data)});
 test('Terminal giữ stdout và không sửa mã C',async()=>{
