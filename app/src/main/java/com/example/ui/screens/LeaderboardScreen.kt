@@ -45,6 +45,7 @@ fun LeaderboardScreen(
     val leaderboardUsers by viewModel.leaderboardUsers.collectAsState()
     val isSyncing = viewModel.isSyncingCloud
     val syncMsg = viewModel.syncMessage
+    val barsPadding = com.example.ui.LocalScaffoldBarsPadding.current
 
     val infiniteTransition = rememberInfiniteTransition(label = "sync_rotation")
     val rotationAngle by infiniteTransition.animateFloat(
@@ -62,7 +63,10 @@ fun LeaderboardScreen(
             .fillMaxSize()
             .background(CyberBlack)
             .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(
+            top = 8.dp + barsPadding.calculateTopPadding(),
+            bottom = 24.dp + barsPadding.calculateBottomPadding()
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // 1. Header gọn gàng (Bỏ nút Back dư thừa vì Xếp hạng là tab chính)

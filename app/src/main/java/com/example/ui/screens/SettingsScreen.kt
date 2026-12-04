@@ -58,8 +58,6 @@ fun SettingsScreen(viewModel: AppViewModel) {
     val pendingActions by viewModel.pendingActions.collectAsState()
 
     val currentProgress by viewModel.userProgress.collectAsState()
-    val currentLang = currentProgress?.currentLanguage ?: "Python"
-    val curriculumVersion = viewModel.currentCurriculumVersion
     val isPublishing = viewModel.isAdminPublishing
     val publishMsg = viewModel.adminPublishMessage
 
@@ -77,12 +75,19 @@ fun SettingsScreen(viewModel: AppViewModel) {
         label = "rotation"
     )
 
+    val barsPadding = com.example.ui.LocalScaffoldBarsPadding.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBlack)
             .verticalScroll(scrollState)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp + barsPadding.calculateTopPadding(),
+                bottom = 24.dp + barsPadding.calculateBottomPadding()
+            ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         PageIntro("Cài đặt", "Quản lý tài khoản, giao diện và đồng bộ tiến độ.")
@@ -537,160 +542,6 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         }
                     }
                 )
-            }
-        }
-
-        // ╔══════════════════════════════════════════════════════════════════╗
-        // ║            PHẦN 3: ĐỒNG BỘ GIÁO TRÌNH & MÁY CHỦ (OTA)            ║
-        // ╚══════════════════════════════════════════════════════════════════╝
-        val customServerUrl = viewModel.customServerUrl
-        val isPinging = viewModel.isPingingServer
-        val pingMsg = viewModel.serverPingMessage
-
-        Text(
-            text = "Đồng bộ giáo trình (OTA)",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = CyberText
-        )
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = CyberSurface,
-            border = BorderStroke(1.dp, CyberSurfaceLight)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(IceBlueContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Dns,
-                                contentDescription = null,
-                                tint = CyberPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "Giáo trình $currentLang",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = CyberText
-                            )
-                            Text(
-                                text = "Cập nhật bài học mới từ máy chủ",
-                                fontSize = 12.sp,
-                                color = CyberMuted
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = IceBlueContainer
-                    ) {
-                        Text(
-                            text = "v$curriculumVersion",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = AppFont,
-                            color = CyberPrimary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-
-                var inputUrl by remember(customServerUrl) { mutableStateOf(customServerUrl) }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = inputUrl,
-                        onValueChange = {
-                            inputUrl = it
-                            viewModel.updateCustomServerUrl(it)
-                        },
-                        modifier = Modifier.weight(1f),
-                        textStyle = androidx.compose.ui.text.TextStyle(
-                            fontFamily = AppFont,
-                            fontSize = 13.sp,
-                            color = CyberText
-                        ),
-                        singleLine = true,
-                        placeholder = { Text("http://10.0.2.2:3000", fontSize = 12.sp, color = CyberMuted) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = CyberPrimary,
-                            unfocusedBorderColor = CyberSurfaceLight
-                        ),
-                        shape = RoundedCornerShape(14.dp)
-                    )
-
-                    Button(
-                        onClick = { viewModel.pingCustomServer() },
-                        enabled = !isPinging,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = IceBlueContainer, contentColor = CyberPrimary),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        if (isPinging) {
-                            CircularProgressIndicator(modifier = Modifier.size(14.dp), color = CyberPrimary, strokeWidth = 2.dp)
-                        } else {
-                            Text("Kiểm tra", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = CyberPrimary, maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-
-                if (pingMsg != null) {
-                    Text(
-                        text = pingMsg,
-                        fontSize = 12.sp,
-                        color = if (pingMsg.contains("thành công")) StatusSuccess else StatusError,
-                        fontFamily = AppFont
-                    )
-                }
-
-                Button(
-                    onClick = { viewModel.clearAndReloadCurriculum() },
-                    enabled = !isSyncing,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = NavyHeroBg, contentColor = NavyHeroText)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "Sync",
-                        tint = NavyHeroText,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Cập nhật giáo trình ngay",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = NavyHeroText,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
             }
         }
 

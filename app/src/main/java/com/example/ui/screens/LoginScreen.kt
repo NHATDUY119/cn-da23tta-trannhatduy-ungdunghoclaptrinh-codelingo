@@ -20,9 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -49,9 +47,7 @@ fun LoginScreen(viewModel: AppViewModel) {
     
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var showServerConfigDialog by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    val context = LocalContext.current
 
     Box(
         modifier = Modifier
@@ -60,37 +56,6 @@ fun LoginScreen(viewModel: AppViewModel) {
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        // ── NÚT CẤU HÌNH SERVER RÕ RÀNG TRÊN MÀN HÌNH Đăng nhập ──
-        Surface(
-            onClick = { showServerConfigDialog = true },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 16.dp, end = 8.dp)
-                .heightIn(min = 44.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = IceBlueContainer,
-            border = BorderStroke(1.dp, CyberSurfaceLight)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Cloud,
-                    contentDescription = "Cấu hình Server",
-                    tint = CyberPrimary,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = "Máy chủ Cloud",
-                    color = CyberPrimary,
-                    fontSize = 13.sp,
-                    fontFamily = AppFont,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -353,114 +318,6 @@ fun LoginScreen(viewModel: AppViewModel) {
                     color = CyberPrimary
                 )
             }
-        }
-
-        // ── DIALOG CẤU HÌNH SERVER REST API TRỰC TIẾP ──
-        if (showServerConfigDialog) {
-            var tempUrl by remember { mutableStateOf(viewModel.customServerUrl) }
-            var pingResult by remember { mutableStateOf<String?>(null) }
-            var isPinging by remember { mutableStateOf(false) }
-            val coroutineScope = rememberCoroutineScope()
-
-            AlertDialog(
-                onDismissRequest = { showServerConfigDialog = false },
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Dns, contentDescription = null, tint = CyberSecondary)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Cấu hình Máy Chủ API", fontWeight = FontWeight.Bold, color = CyberText, fontSize = 16.sp)
-                    }
-                },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            "Chọn hoặc nhập địa chỉ máy chủ Node.js REST API:",
-                            fontSize = 14.sp,
-                            color = CyberMuted
-                        )
-                        OutlinedTextField(
-                            value = tempUrl,
-                            onValueChange = { tempUrl = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            placeholder = { Text("http://localhost:3000", fontSize = 12.sp) },
-                            textStyle = androidx.compose.ui.text.TextStyle(
-                                fontFamily = AppFont,
-                                fontSize = 14.sp,
-                                color = CyberText
-                            )
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { tempUrl = "https://codelingo-server.vercel.app" },
-                                modifier = Modifier.weight(1.2f),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
-                            ) {
-                                Text("☁️ Vercel Cloud", fontSize = 12.sp, color = CyberYellow, fontWeight = FontWeight.Bold)
-                            }
-                            OutlinedButton(
-                                onClick = { tempUrl = "http://localhost:3000" },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
-                            ) {
-                                Text("USB (Cáp)", fontSize = 12.sp, color = CyberPrimary)
-                            }
-                            OutlinedButton(
-                                onClick = { tempUrl = "http://192.168.0.105:3000" },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)
-                            ) {
-                                Text("Wi-Fi LAN", fontSize = 12.sp, color = CyberSecondary)
-                            }
-                        }
-                        Button(
-                            onClick = {
-                                viewModel.updateCustomServerUrl(tempUrl)
-                                isPinging = true
-                                pingResult = "Đang kiểm tra..."
-                                coroutineScope.launch {
-                                    val (ok, msg) = com.example.data.api.ApiClient.pingServer(context)
-                                    isPinging = false
-                                    pingResult = msg
-                                }
-                            },
-                            enabled = !isPinging,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = CyberSecondary)
-                        ) {
-                            Text(if (isPinging) "Đang kiểm tra..." else "Kiểm tra kết nối (Ping)", color = CyberBlack, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                        if (pingResult != null) {
-                            Text(
-                                text = pingResult ?: "",
-                                fontSize = 12.sp,
-                                color = if (pingResult?.contains("thành công") == true) CyberPrimary else CyberAccent,
-                                fontFamily = AppFont
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            viewModel.updateCustomServerUrl(tempUrl)
-                            showServerConfigDialog = false
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = CyberPrimary)
-                    ) {
-                        Text("Lưu & Đóng", color = CyberBlack, fontWeight = FontWeight.Bold)
-                    }
-                },
-                containerColor = CyberSurface,
-                shape = RoundedCornerShape(24.dp)
-            )
         }
     }
 }

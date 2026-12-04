@@ -61,26 +61,52 @@ class UserProgressRepository(
         return SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Bangkok") }.format(Date(nowMillis()))
     }
 
-    /** Kiểm tra và tự động hồi mạng sống (1 tim / 30 phút, tối đa 10 tim) */
+    /** Kiểm tra và tự động hồi mạng sống (1 tim / 10 phút, tối đa 10 tim) */
     suspend fun checkAndRecoverHearts(previous: UserProgress) = SessionTransactions.mutex.withLock {
-        val progress=userProgressDao.getUserProgressDirect()?.takeIf { it.userId==previous.userId } ?: return@withLock
-        if (progress.hearts >= 10) return@withLock
-        val lastLost = progress.lastHeartLostTimeMillis
-        if (lastLost <= 0L) return@withLock
+        val progress = userProgressDao.getUserProgressDirect()?.takeIf { it.userId == previous.userId } ?: return@withLock
+        if (progress.hearts >= MAX_HEARTS) {
+            if (progress.lastHeartLostTimeMillis != 0L) {
+                saveUserProgress(progress.copy(lastHeartLostTimeMillis = 0L))
+            }
+            return@withLock
+        }
 
         val now = nowMillis()
-        val elapsed = now - lastLost
-        val recoverInterval = 30 * 60 * 1000L // 30 phút = 1 tim
+        val lastLost = progress.lastHeartLostTimeMillis
+        if (lastLost <= 0L) {
+            saveUserProgress(progress.copy(lastHeartLostTimeMillis = now))
+            return@withLock
+        }
 
-        if (elapsed >= recoverInterval) {
-            val heartsToRecover = (elapsed / recoverInterval).toInt()
-            val newHearts = minOf(10, progress.hearts + heartsToRecover)
-            val newLastLost = if (newHearts >= 10) 0L else (lastLost + heartsToRecover * recoverInterval)
+        val elapsed = now - lastLost
+        if (elapsed >= HEART_RECOVERY_INTERVAL_MS) {
+            val heartsToRecover = (elapsed / HEART_RECOVERY_INTERVAL_MS).toInt()
+            val newHearts = minOf(MAX_HEARTS, progress.hearts + heartsToRecover)
+            val newLastLost = if (newHearts >= MAX_HEARTS) 0L else (lastLost + heartsToRecover * HEART_RECOVERY_INTERVAL_MS)
 
             saveUserProgress(progress.copy(
                 hearts = newHearts,
                 lastHeartLostTimeMillis = newLastLost
             ))
+        }
+    }
+
+    companion object {
+        const val MAX_HEARTS = 10
+        const val HEART_RECOVERY_INTERVAL_MS = 10 * 60 * 1000L // 10 phút = 1 tim
+
+        fun formatHeartRecoveryCountdown(hearts: Int, lastHeartLostTimeMillis: Long, nowMillis: Long): String {
+            if (hearts >= MAX_HEARTS) return "00:00"
+            if (lastHeartLostTimeMillis <= 0L) return "10:00"
+            val elapsed = nowMillis - lastHeartLostTimeMillis
+            if (elapsed < 0L) return "10:00"
+            if (elapsed >= HEART_RECOVERY_INTERVAL_MS) return "00:00"
+
+            val remainingMs = HEART_RECOVERY_INTERVAL_MS - elapsed
+            val secondsTotal = (remainingMs + 999L) / 1000L
+            val minutes = secondsTotal / 60
+            val seconds = secondsTotal % 60
+            return String.format(Locale.US, "%02d:%02d", minutes, seconds)
         }
     }
 

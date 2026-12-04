@@ -58,12 +58,18 @@ import com.example.ui.*
 fun QuestScreen(viewModel: AppViewModel) {
     // Lấy danh sách Daily Quests từ ViewModel (được generate mỗi ngày)
     val quests = viewModel.dailyQuests
+    val barsPadding = LocalScaffoldBarsPadding.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 16.dp + barsPadding.calculateTopPadding(),
+                bottom = 24.dp + barsPadding.calculateBottomPadding()
+            ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         PageIntro("Nhiệm vụ", "Hoàn thành mục tiêu trong ngày để nhận thưởng. Nhiệm vụ làm mới mỗi ngày.")

@@ -12,6 +12,4 @@ class LearningToolsRepository(private val context: Context) {
     suspend fun deleteNote(id: Long) = notes.deleteAiNote(id)
     suspend fun explain(request: AiExplainRequest) = ApiClient.getService(context).explainQuestion(request)
     suspend fun run(request: CodeRunRequest) = ApiClient.getService(context).runCode(request)
-    suspend fun ping() = ApiClient.pingServer(context)
-    fun setServer(url: String) = ApiClient.setBaseUrl(context,url)
 }

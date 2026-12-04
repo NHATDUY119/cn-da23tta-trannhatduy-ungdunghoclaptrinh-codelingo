@@ -87,7 +87,8 @@ class FriendlyUiTest {
             if (screen == AppScreen.QUEST) {
                 compose.mainClock.advanceTimeBy(500)
                 compose.waitForIdle()
-                captureScreenRoboImage("../work/design/android-preview/more-menu-light.png")
+                val previewDir = File("build/outputs/roborazzi").apply { mkdirs() }
+                captureScreenRoboImage(File(previewDir, "more-menu-light.png").path)
             }
             compose.onNodeWithText(label).performClick()
             compose.onNodeWithContentDescription("Khác").assertIsSelected()
@@ -116,7 +117,8 @@ class FriendlyUiTest {
         compose.onNodeWithContentDescription("123456789 Gems").assertIsDisplayed()
         compose.onNodeWithContentDescription("300 ngày").assertIsDisplayed()
         compose.onNodeWithContentDescription("Tim: 5/10").assertIsDisplayed()
-        compose.onRoot().captureRoboImage("../work/design/android-preview/header-large-text.png")
+        val previewDir = File("build/outputs/roborazzi").apply { mkdirs() }
+        compose.onRoot().captureRoboImage(File(previewDir, "header-large-text.png").path)
     }
 
     @Test fun `thanh tren giu cac thao tac ngon ngu tim va cua hang`() {
@@ -164,7 +166,7 @@ class FriendlyUiTest {
         compose.onNodeWithText("Biến và kiểu dữ liệu").assertIsDisplayed()
         compose.onNodeWithContentDescription("Cửa hàng").assertIsDisplayed()
         compose.onNodeWithContentDescription("Xếp hạng").assertIsDisplayed()
-        val directory = File("../work/design/android-preview").apply { mkdirs() }
+        val directory = File("build/outputs/roborazzi").apply { mkdirs() }
         compose.onRoot().captureRoboImage(File(directory, name).absolutePath)
     }
 

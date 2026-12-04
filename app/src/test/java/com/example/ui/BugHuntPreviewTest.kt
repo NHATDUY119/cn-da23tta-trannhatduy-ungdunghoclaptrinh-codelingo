@@ -43,7 +43,7 @@ import org.robolectric.annotation.GraphicsMode
 class BugHuntPreviewTest {
     @get:Rule val compose = createComposeRule()
 
-    private val directory = File("../work/design/android-preview/bug-hunt").apply { mkdirs() }
+    private val directory = File("build/outputs/roborazzi/bug-hunt").apply { mkdirs() }
     private val python = BugHuntQuestionBank.ALL.first { it.id == "bh_py_01" }
     private val clang = BugHuntQuestionBank.ALL.first { it.id == "bh_c_01" }
 

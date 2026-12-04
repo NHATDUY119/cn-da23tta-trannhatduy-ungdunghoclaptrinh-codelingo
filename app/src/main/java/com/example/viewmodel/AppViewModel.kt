@@ -107,22 +107,6 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     var adminPublishMessage by mutableStateOf<String?>(null)
         private set
 
-    /** Chế độ máy chủ hiện tại: "CUSTOM_SERVER" (Node.js REST API + PostgreSQL) */
-    var serverMode by mutableStateOf("CUSTOM_SERVER")
-        private set
-
-    /** URL máy chủ riêng (Node.js Express REST API) */
-    var customServerUrl by mutableStateOf(curriculumRepo.getCustomServerUrl())
-        private set
-
-    /** Trạng thái đang Ping kiểm tra kết nối tới Máy Chủ Riêng */
-    var isPingingServer by mutableStateOf(false)
-        private set
-
-    /** Thông điệp phản hồi từ Ping Test */
-    var serverPingMessage by mutableStateOf<String?>(null)
-        private set
-
     /** Luồng trạng thái người dùng hiện tại (AppUser Flow từ Node.js REST API & Session) */
     val currentUser = authRepo.currentUserFlow
 
@@ -172,7 +156,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
 
                 // Đồng bộ giáo trình OTA trực tiếp từ REST API Server
                 val lang = userProgress.value?.currentLanguage ?: "Python"
-                val curriculumResult = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, lang)
+                val curriculumResult = curriculumRepo.syncCurriculumWithCloud(lang)
                 if(!curriculumResult.success)error(curriculumResult.message)
                 if (curriculumResult.hasUpdate) {
                     refreshCurriculum(lang)
@@ -203,7 +187,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         viewModelScope.launch {
             isSyncingCloud = true
             try {
-                val result = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, language)
+                val result = curriculumRepo.syncCurriculumWithCloud(language)
                 if (result.hasUpdate) {
                     refreshCurriculum(language)
                 }
@@ -214,35 +198,6 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
                 isSyncingCloud = false
                 delay(3500)
                 syncMessage = null
-            }
-        }
-    }
-
-    /** Cập nhật chế độ máy chủ */
-    fun switchServerMode(mode: String) {
-        serverMode = "CUSTOM_SERVER"
-        curriculumRepo.setServerMode("CUSTOM_SERVER")
-    }
-
-    /** Cập nhật URL máy chủ riêng */
-    fun updateCustomServerUrl(url: String) {
-        customServerUrl = url
-        curriculumRepo.setCustomServerUrl(url)
-        toolsRepository.setServer(url)
-    }
-
-    /** Kiểm tra kết nối tới Máy Chủ Riêng (Ping Test) */
-    fun pingCustomServer() {
-        viewModelScope.launch {
-            isPingingServer = true
-            serverPingMessage = "Đang kiểm tra kết nối tới máy chủ..."
-            try {
-                val (success, msg) = toolsRepository.ping()
-                serverPingMessage = msg
-            } catch (e: Exception) {
-                serverPingMessage = "Lỗi: ${e.localizedMessage} 🔴"
-            } finally {
-                isPingingServer = false
             }
         }
     }
@@ -373,7 +328,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
      * Thông báo xuất bản giáo trình
      */
     fun publishCurriculum(language: String) {
-        adminPublishMessage = "Vui lòng sử dụng Web Admin CMS tại cổng http://localhost:3000/admin để cập nhật giáo trình!"
+        adminPublishMessage = "Vui lòng sử dụng Web Admin CMS tại https://codelingo-server.vercel.app/admin để cập nhật giáo trình!"
         viewModelScope.launch {
             delay(4000)
             adminPublishMessage = null
@@ -566,7 +521,6 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
 
     init {
         SoundPlayer.isSoundEnabled = isSoundEnabled
-        toolsRepository.setServer(customServerUrl)
 
         if(enableBackgroundWork) {
             viewModelScope.launch {
@@ -625,7 +579,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
                 kotlinx.coroutines.delay(1000)
                 val lang = userProgress.value?.currentLanguage ?: "Python"
                 try {
-                    val result = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, lang)
+                    val result = curriculumRepo.syncCurriculumWithCloud(lang)
                     if (result.hasUpdate) {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                             refreshCurriculum(lang)
@@ -696,7 +650,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
             // Tự động kiểm tra OTA cho ngôn ngữ vừa chuyển
             launch(kotlinx.coroutines.Dispatchers.IO) {
                 try {
-                    val result = curriculumRepo.syncCurriculumWithCustomServer(customServerUrl, language)
+                    val result = curriculumRepo.syncCurriculumWithCloud(language)
                     if (result.hasUpdate) {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                             refreshCurriculum(language)
@@ -712,6 +666,12 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     private fun checkAndRecoverHearts(progress: UserProgress) {
         viewModelScope.launch {
             userProgressRepo.checkAndRecoverHearts(progress)
+        }
+    }
+
+    fun refreshHeartsIfNeeded() {
+        viewModelScope.launch {
+            userProgressRepo.getUserProgressDirect()?.let { userProgressRepo.checkAndRecoverHearts(it) }
         }
     }
 

@@ -174,61 +174,19 @@ class CurriculumRepository(
     }
 
     // ╔══════════════════════════════════════════════════════════════════════╗
-    // ║            MÁY CHỦ RIÊNG (CUSTOM NODE.JS SERVER REST API)            ║
+    // ║                 MÁY CHỦ CLOUD VERCEL (REST API)                     ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
-    /** Lấy chế độ máy chủ hiện tại */
-    fun getServerMode(): String {
-        return prefs.getString("server_mode", "CUSTOM_SERVER") ?: "CUSTOM_SERVER"
-    }
-
-    /** Đổi chế độ máy chủ */
-    fun setServerMode(mode: String) {
-        prefs.edit().putString("server_mode", mode).apply()
-    }
-
-    /** Lấy địa chỉ máy chủ riêng đã lưu (Tự động chuyển IP LAN sang Vercel Cloud) */
+    /** Trả về địa chỉ máy chủ Vercel Cloud chính thức */
     fun getCustomServerUrl(): String {
-        val saved = prefs.getString("custom_server_url", null)
-        if (saved.isNullOrBlank() || !(saved.startsWith("https://") || saved.startsWith("http://"))) {
-            setCustomServerUrl("https://codelingo-server.vercel.app")
-            return "https://codelingo-server.vercel.app"
+        if (prefs.contains("custom_server_url") || prefs.contains("server_mode")) {
+            prefs.edit().remove("custom_server_url").remove("server_mode").apply()
         }
-        return saved
-    }
-
-    /** Lưu địa chỉ máy chủ riêng */
-    fun setCustomServerUrl(url: String) {
-        prefs.edit().putString("custom_server_url", url).apply()
-    }
-
-    /** Kiểm tra kết nối tới Máy Chủ Riêng (Ping Test) */
-    suspend fun pingServer(baseUrl: String): Pair<Boolean, String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val cleanUrl = baseUrl.trim().removeSuffix("/")
-        try {
-            val url = java.net.URL("$cleanUrl/api/status")
-            val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
-                connectTimeout = 4000
-                readTimeout = 4000
-                requestMethod = "GET"
-            }
-            if (conn.responseCode == 200) {
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                val obj = org.json.JSONObject(body)
-                val appName = obj.optString("appName", "CodeLingo Server")
-                val port = obj.optInt("port", 3000)
-                Pair(true, "Kết nối thành công! [$appName - Port $port] 🟢")
-            } else {
-                Pair(false, "Máy chủ phản hồi HTTP ${conn.responseCode} 🔴")
-            }
-        } catch(e:kotlinx.coroutines.CancellationException){throw e
-        } catch (e: Exception) {
-            Pair(false, "Không thể kết nối ($cleanUrl): ${e.localizedMessage} 🔴")
-        }
+        return "https://codelingo-server.vercel.app"
     }
 
     /**
-     * Đồng bộ giáo trình từ Máy Chủ Riêng (Node.js Express REST API & PostgreSQL).
+     * Đồng bộ giáo trình từ Máy Chủ Cloud (Node.js Express REST API & PostgreSQL).
      */
     suspend fun syncCurriculumWithCustomServer(baseUrl: String, language: String): CurriculumSyncResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val langKey = language.lowercase().trim()

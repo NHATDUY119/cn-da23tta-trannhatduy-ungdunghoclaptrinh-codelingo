@@ -10,20 +10,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.ui.CircleArrowBadge
+import com.example.ui.LanguageLogo
 import com.example.ui.SoftIconBox
 import com.example.ui.theme.*
 
@@ -98,9 +96,9 @@ fun LanguagePickerDialog(
                 // Python Option Card
                 LanguageOptionBentoCard(
                     title = "Python",
+                    languageKey = "Python",
                     badgeText = "PY",
                     description = "Cú pháp trực quan, phù hợp bắt đầu học thuật toán.",
-                    icon = Icons.Default.Terminal,
                     isSelected = currentLanguage == "Python",
                     onClick = { onSelect("Python") }
                 )
@@ -108,9 +106,9 @@ fun LanguagePickerDialog(
                 // C Option Card
                 LanguageOptionBentoCard(
                     title = "Ngôn ngữ C",
+                    languageKey = "C",
                     badgeText = "C",
                     description = "Quản lý bộ nhớ, con trỏ và nền tảng lập trình hệ thống.",
-                    icon = Icons.Default.Memory,
                     isSelected = currentLanguage == "C",
                     onClick = { onSelect("C") }
                 )
@@ -122,9 +120,9 @@ fun LanguagePickerDialog(
 @Composable
 private fun LanguageOptionBentoCard(
     title: String,
+    languageKey: String,
     badgeText: String,
     description: String,
-    icon: ImageVector,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
@@ -141,13 +139,14 @@ private fun LanguageOptionBentoCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SoftIconBox(
-                icon = icon,
-                iconTint = if (isSelected) NavyHeroAccent else CyberPrimary,
-                containerColor = if (isSelected) NavyHeroSurface else CyberSurface,
-                size = 46.dp,
-                cornerRadius = 15.dp
-            )
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .background(if (isSelected) NavyHeroSurface else CyberSurface, RoundedCornerShape(15.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                LanguageLogo(language = languageKey, size = 30.dp)
+            }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -18,12 +18,10 @@ object ApiClient {
 
     private const val PREFS_NAME = "codelingo_api_prefs"
     private const val KEY_TOKEN = "jwt_auth_token"
-    private const val KEY_BASE_URL = "api_base_url"
 
-    // Mặc định: Kết nối thẳng tới máy chủ Vercel Cloud 24/7 chính thức
+    // Máy chủ Vercel Cloud chính thức
     const val DEFAULT_BASE_URL = "https://codelingo-server.vercel.app/api/"
 
-    private var currentBaseUrl: String = DEFAULT_BASE_URL
     private var apiServiceInstance: ApiService? = null
 
     private val moshi: Moshi by lazy {
@@ -46,23 +44,13 @@ object ApiClient {
         getPrefs(context).edit().putString(KEY_TOKEN, token).apply()
     }
 
-    /** Lấy Base URL hiện tại (Mặc định là Vercel Cloud, hỗ trợ tùy chỉnh IP LAN/Local) */
+    /** Trả về Base URL máy chủ Vercel Cloud chính thức */
     fun getBaseUrl(context: Context): String {
-        val saved = getPrefs(context).getString(KEY_BASE_URL, null)
-        if (saved.isNullOrBlank()) {
-            setBaseUrl(context, DEFAULT_BASE_URL)
-            return DEFAULT_BASE_URL
+        val prefs = getPrefs(context)
+        if (prefs.contains("api_base_url")) {
+            prefs.edit().remove("api_base_url").apply()
         }
-        return saved
-    }
-
-    /** Cập nhật Base URL máy chủ mới (ví dụ khi kết nối qua IP Wi-Fi) */
-    fun setBaseUrl(context: Context, newUrl: String) {
-        val clean = if (newUrl.endsWith("/")) newUrl else "$newUrl/"
-        val finalUrl = if (clean.endsWith("api/")) clean else "${clean}api/"
-        getPrefs(context).edit().putString(KEY_BASE_URL, finalUrl).apply()
-        currentBaseUrl = finalUrl
-        apiServiceInstance = null // Xóa instance cũ để Retrofit tạo lại với URL mới
+        return DEFAULT_BASE_URL
     }
 
     /** Lấy hoặc khởi tạo ApiService */
@@ -71,8 +59,7 @@ object ApiClient {
             return apiServiceInstance!!
         }
 
-        currentBaseUrl = getBaseUrl(context)
-
+        getBaseUrl(context)
         apiServiceInstance = createService(context) { getAuthToken(context) }
         return apiServiceInstance!!
     }
@@ -109,23 +96,6 @@ object ApiClient {
             .build()
 
         return retrofit.create(ApiService::class.java)
-    }
-
-    /** Kiểm tra kết nối tới Server thông qua Endpoint /api/status */
-    suspend fun pingServer(context: Context): Pair<Boolean, String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        try {
-            val service = getService(context)
-            val res = service.getStatus()
-            if (res.isSuccessful && res.body() != null) {
-                val body = res.body()!!
-                val name = body.appName ?: "CodeLingo Server"
-                Pair(true, "Kết nối thành công! [$name - Port ${body.port}] 🟢")
-            } else {
-                Pair(false, "Máy chủ phản hồi HTTP ${res.code()} 🔴")
-            }
-        } catch (e: Exception) {
-            Pair(false, "Không thể kết nối (${getBaseUrl(context)}): ${e.localizedMessage} 🔴")
-        }
     }
 }
 

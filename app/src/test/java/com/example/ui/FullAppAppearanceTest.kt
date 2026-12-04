@@ -46,7 +46,7 @@ class FullAppAppearanceTest {
         val question = Question("preview", "Giá trị được in ra là bao nhiêu?", "total = 1 + 2\nprint(total)", listOf("1", "2", "3", "4"), 2, "1 + 2 bằng 3, nên print(total) in ra 3.")
         val lesson = Lesson("preview_lesson", "Biến và kiểu dữ liệu", "Làm quen với Python", questions = listOf(question))
         val chapter = Chapter("preview_chapter", "Bắt đầu với Python", "Từng bước học code", listOf(lesson))
-        val directory = File("../work/design/android-preview/full-app").apply { mkdirs() }
+        val directory = File("build/outputs/roborazzi/full-app").apply { mkdirs() }
         try {
             compose.setContent {
                 key(screen.value, dark.value) {

@@ -157,7 +157,7 @@ class LessonViewModel(
         viewModelScope.launch {
             try {
                 progressSyncRepo.record("answer",payload,owner,mistake=mistake) { p ->
-                    if(correct)p else p.copy(hearts=maxOf(0,p.hearts-1),lastHeartLostTimeMillis=if(p.hearts==10)System.currentTimeMillis() else p.lastHeartLostTimeMillis)
+                    if(correct)p else p.withLostHeart(System.currentTimeMillis())
                 }
                 backupCurrentGuestSnapshot()
             }catch(e: kotlinx.coroutines.CancellationException){throw e}catch(e: Exception){onError(e.localizedMessage ?: "Không lưu được tiến độ.")}

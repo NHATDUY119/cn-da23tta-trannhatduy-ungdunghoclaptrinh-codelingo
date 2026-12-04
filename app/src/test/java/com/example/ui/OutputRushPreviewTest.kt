@@ -42,7 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 class OutputRushPreviewTest {
     @get:Rule val compose = createComposeRule()
 
-    private val directory = File("../work/design/android-preview/output-rush").apply { mkdirs() }
+    private val directory = File("build/outputs/roborazzi/output-rush").apply { mkdirs() }
     private val python = OutputRushQuestionBank.ALL.first { it.id == "py_14" }
     private val clang = OutputRushQuestionBank.ALL.first { it.id == "c_22" }
     private val pythonOptions = listOf("[1, 2]", python.answer, "[3]", "[1, 2, 3, 3]")

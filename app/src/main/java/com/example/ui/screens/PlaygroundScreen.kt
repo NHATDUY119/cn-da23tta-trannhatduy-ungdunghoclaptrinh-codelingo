@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.LanguageLogo
 import com.example.ui.TerminalCodeBlock
 import com.example.ui.glassmorphism
 import com.example.ui.neonGlow
@@ -241,10 +242,13 @@ fun PlaygroundScreen(
                         shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) NavyHeroBg else Color.Transparent
                     ) {
-                        Box(
-                            modifier = Modifier.padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
+                            LanguageLogo(language = langKey, size = 16.dp)
+                            Spacer(Modifier.width(6.dp))
                             Text(
                                 text = label,
                                 fontSize = 13.sp,

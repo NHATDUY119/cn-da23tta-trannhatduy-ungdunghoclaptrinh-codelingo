@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
+import com.example.ui.LanguageLogo
 import com.example.data.BugHuntEndReason
 import com.example.data.BugHuntHistoryItem
 import com.example.data.BugHuntMistake
@@ -319,7 +320,13 @@ private fun LanguageTabs(selected: String, onSelect: (String) -> Unit) {
                         .weight(1f)
                         .heightIn(min = 44.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LanguageLogo(language = lang, size = 18.dp)
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             text = lang,
                             color = if (active) NavyHeroText else CyberMuted,

@@ -38,8 +38,7 @@ class MistakeReviewViewModel(private val repository:MistakeRepository,private va
         viewModelScope.launch {
             try {
                 sync.record("mistakeResolve",JSONObject().put("questionId",mistake.questionId).put("answer",answer),owner) { p ->
-                    if(correct)p.copy(xp=p.xp+2) else p.copy(hearts=if(p.hearts>1)p.hearts-1 else p.hearts,
-                        lastHeartLostTimeMillis=if(p.hearts==10)System.currentTimeMillis() else p.lastHeartLostTimeMillis)
+                    if(correct)p.copy(xp=p.xp+2) else p.withLostHeart(System.currentTimeMillis(), minimumHearts = 1)
                 }
             }catch(e:CancellationException){throw e}catch(e:Exception){onError(e.localizedMessage ?: "Không lưu được kết quả ôn tập.")}
         }

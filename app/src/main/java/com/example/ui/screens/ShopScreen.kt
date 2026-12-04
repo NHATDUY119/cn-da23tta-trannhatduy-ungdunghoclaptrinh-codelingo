@@ -71,13 +71,20 @@ fun ShopScreen(
         }
     }
 
-    // Box ngoài cùng cho phép xếp chồng thông báo nổi lên trên danh sách sản phẩm
+    val barsPadding = LocalScaffoldBarsPadding.current
+
+    // Box ngoài cho phép xếp chồng thông báo nổi lên trên danh sách sản phẩm
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 16.dp + barsPadding.calculateTopPadding(),
+                    bottom = 24.dp + barsPadding.calculateBottomPadding()
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             val now = System.currentTimeMillis()
@@ -192,7 +199,7 @@ fun ShopScreen(
             )
 
             // Khoảng trống cuối trang để nội dung không bị che bởi BottomNavigationBar
-            Spacer(modifier = Modifier.height(80.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
         // ── THÔNG BÁO NỔI (Floating Notification) ──
@@ -204,7 +211,7 @@ fun ShopScreen(
             exit = androidx.compose.animation.slideOutVertically(targetOffsetY = { -it }) + androidx.compose.animation.fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                .padding(top = 12.dp + barsPadding.calculateTopPadding(), start = 16.dp, end = 16.dp)
         ) {
             if (shopMessage != null) {
                 Box(

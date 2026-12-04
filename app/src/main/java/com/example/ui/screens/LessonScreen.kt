@@ -637,7 +637,7 @@ fun LessonScreen(
                         fontFamily = AppFont
                     )
                     Text(
-                        text = "Không thể trả lời tiếp khi hết tim. Hồi tim ngay bằng Gems (${progress.gems} 💎) để học tiếp hoặc chờ 30 phút hồi 1 tim.",
+                        text = "Không thể trả lời tiếp khi hết tim. Hồi tim ngay bằng Gems (${progress.gems} 💎) để học tiếp hoặc chờ 10 phút hồi 1 tim.",
                         color = CyberMuted,
                         fontSize = 13.sp,
                         lineHeight = 19.sp,

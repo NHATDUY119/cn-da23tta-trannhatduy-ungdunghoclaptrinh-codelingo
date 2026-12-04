@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -12,14 +13,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ui.theme.*
+
+val LocalScaffoldBarsPadding = compositionLocalOf { PaddingValues(0.dp) }
 
 @Composable
 fun PageIntro(title: String, description: String, modifier: Modifier = Modifier) {
@@ -114,4 +121,22 @@ fun NavyHeroCard(
             content = content
         )
     }
+}
+
+/**
+ * Hiển thị logo ngôn ngữ lập trình (Python hoặc C) từ resource drawable.
+ */
+@Composable
+fun LanguageLogo(
+    language: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 18.dp
+) {
+    val isC = language.trim().equals("c", ignoreCase = true)
+    Image(
+        painter = painterResource(if (isC) R.drawable.logo_c else R.drawable.logo_python),
+        contentDescription = if (isC) "Logo C" else "Logo Python",
+        modifier = modifier.size(size),
+        contentScale = ContentScale.Fit
+    )
 }

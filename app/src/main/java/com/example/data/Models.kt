@@ -32,7 +32,7 @@ import androidx.room.PrimaryKey
  * - [xp]: Điểm kinh nghiệm tích lũy. Dùng để đổi mạng sống ở Cửa hàng.
  * - [hearts]: Số mạng sống hiện tại (tối đa 10). Mất 1 mạng khi trả lời sai.
  * - [lastHeartLostTimeMillis]: Mốc thời gian (milliseconds) lần cuối bị mất mạng.
- *   Dùng để tính toán cơ chế tự động hồi mạng (mỗi 30 phút hồi 1 tim).
+ *   Dùng để tính toán cơ chế tự động hồi mạng (mỗi 10 phút hồi 1 tim).
  *   Giá trị = 0L nghĩa là mạng đang đầy (10/10), không cần hồi.
  * - [currentLanguage]: Ngôn ngữ lập trình đang học ("Python" hoặc "C").
  * - [streak]: Số ngày học liên tiếp (chuỗi streak). Reset về 0 nếu bỏ lỡ 1 ngày.
@@ -52,6 +52,17 @@ data class UserProgress(
     val userId: String = "guest_local",
     val doubleXpEndTimeMillis: Long = 0L    // Mốc thời gian kết thúc hiệu ứng 2X XP Booster (0 = không kích hoạt)
 )
+
+/** Trừ 1 tim an toàn và tự khởi tạo mốc hồi tim nếu tim dưới mức tối đa nhưng mất mốc. */
+fun UserProgress.withLostHeart(nowMillis: Long, minimumHearts: Int = 0): UserProgress {
+    val nextHearts = maxOf(minOf(minimumHearts, hearts), hearts - 1)
+    val nextLostTime = if (nextHearts < hearts && (hearts >= 10 || lastHeartLostTimeMillis <= 0L)) {
+        nowMillis
+    } else {
+        lastHeartLostTimeMillis
+    }
+    return copy(hearts = nextHearts, lastHeartLostTimeMillis = nextLostTime)
+}
 
 /**
  * [LessonProgress] - Bảng lưu trạng thái hoàn thành của từng bài học.

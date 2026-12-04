@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
 import com.example.ui.theme.*
 import com.example.data.UserCompetency
+import com.example.data.repository.UserProgressRepository
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.example.utils.CodeHighlighter
@@ -163,6 +164,13 @@ fun LingoHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    0.0f to CyberBlack.copy(alpha = 0.88f),
+                    0.58f to CyberBlack.copy(alpha = 0.42f),
+                    1.0f to Color.Transparent
+                )
+            )
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -199,11 +207,13 @@ fun LingoHeader(
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(IceBlueContainer)
+                    .background(IceBlueContainer.copy(alpha = 0.94f))
                     .clickable(onClick = onLangClick)
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                LanguageLogo(language = currentLanguage, size = 16.dp)
+                Spacer(Modifier.width(5.dp))
                 Text(
                     currentLanguage,
                     fontSize = 12.sp,
@@ -225,7 +235,7 @@ fun LingoHeader(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(CyberSurface)
+                    .background(CyberSurface.copy(alpha = 0.94f))
                     .border(1.dp, CyberSurfaceLight, CircleShape)
                     .clickable(onClick = onSettingsClick)
                     .semantics { contentDescription = "Cài đặt" },
@@ -237,9 +247,10 @@ fun LingoHeader(
 
         // Hàng 2: Thanh chỉ số mỏng gọn trên 1 dải (Slim Inline Stat Bar ~32dp)
         Surface(
-            color = CyberSurface,
+            color = CyberSurface.copy(alpha = 0.94f),
             shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, CyberSurfaceLight)
+            border = BorderStroke(1.dp, CyberSurfaceLight),
+            shadowElevation = 2.dp
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
                 val useTwoColumns = maxWidth < 290.dp || fontScale > 1.2f || maxOf(gems, xp, streak) >= 100000
@@ -823,31 +834,26 @@ fun HeartStatusDialog(
     hearts: Int,
     lastHeartLostTimeMillis: Long,
     onDismiss: () -> Unit,
-    onShopClick: () -> Unit
+    onShopClick: () -> Unit,
+    onCheckRecover: () -> Unit = {}
 ) {
-    var timeLeftString by remember { mutableStateOf("") }
-    
-    // Ticker chạy mỗi giây để cập nhật thời gian đếm ngược
-    if (hearts < 10 && lastHeartLostTimeMillis > 0L) {
-        LaunchedEffect(key1 = lastHeartLostTimeMillis) {
-            while (true) {
-                val now = System.currentTimeMillis()
-                val elapsed = now - lastHeartLostTimeMillis
-                val recoveryInterval = 10 * 60 * 1000L // 10 phút
-                
-                if (elapsed < 0) {
-                    timeLeftString = "10:00"
-                } else {
-                    val remainingInCurrentInterval = elapsed % recoveryInterval
-                    val timeLeftToNextHeart = recoveryInterval - remainingInCurrentInterval
-                    
-                    val secondsTotal = timeLeftToNextHeart / 1000
-                    val minutes = secondsTotal / 60
-                    val seconds = secondsTotal % 60
-                    timeLeftString = String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds)
-                }
-                delay(1000)
+    var timeLeftString by remember { mutableStateOf("10:00") }
+
+    // Ticker chạy mỗi giây để cập nhật thời gian đếm ngược (1 tim / 10 phút)
+    LaunchedEffect(hearts, lastHeartLostTimeMillis) {
+        if (hearts >= UserProgressRepository.MAX_HEARTS) return@LaunchedEffect
+        onCheckRecover()
+        while (true) {
+            val now = System.currentTimeMillis()
+            timeLeftString = UserProgressRepository.formatHeartRecoveryCountdown(
+                hearts = hearts,
+                lastHeartLostTimeMillis = lastHeartLostTimeMillis,
+                nowMillis = now
+            )
+            if (lastHeartLostTimeMillis > 0L && now - lastHeartLostTimeMillis >= UserProgressRepository.HEART_RECOVERY_INTERVAL_MS) {
+                onCheckRecover()
             }
+            delay(1000)
         }
     }
 
@@ -926,6 +932,13 @@ fun HeartStatusDialog(
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = AppFont
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Tự động hồi +1 tim mỗi 10 phút (tối đa 10)",
+                                color = CyberMuted,
+                                fontSize = 11.sp,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }

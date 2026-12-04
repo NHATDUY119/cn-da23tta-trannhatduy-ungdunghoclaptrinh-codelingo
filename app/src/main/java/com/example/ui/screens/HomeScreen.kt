@@ -59,10 +59,16 @@ fun HomeScreen(
         .firstOrNull { (_, lesson) -> lesson.id in unlockedLessonIds && lesson.id !in completedIds }
     val totalLessons = chapters.sumOf { it.lessons.size }
     val finishedLessons = chapters.sumOf { chapter -> chapter.lessons.count { it.id in completedIds } }
+    val barsPadding = LocalScaffoldBarsPadding.current
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 6.dp + barsPadding.calculateTopPadding(),
+            bottom = 24.dp + barsPadding.calculateBottomPadding()
+        ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // 1. Greeting Row gọn nhẹ (giống "Good Morning, Sara Wilson" trong ảnh mẫu 1)

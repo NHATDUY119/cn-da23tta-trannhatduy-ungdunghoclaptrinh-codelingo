@@ -50,9 +50,9 @@ class UserProgressRepositoryTest {
     }
 
     @Test
-    fun checkAndRecoverHearts_recoversOneHeartAfterThirtyMinutes() = runTest {
-        // Arrange: 8 tim, mất tim từ 30 phút trước (15 * 60 * 1000 ms)
-        val lostTime = System.currentTimeMillis() - (30 * 60 * 1000L)
+    fun checkAndRecoverHearts_recoversOneHeartAfterTenMinutes() = runTest {
+        // Arrange: 8 tim, mất tim từ 10 phút trước (10 * 60 * 1000 ms)
+        val lostTime = System.currentTimeMillis() - (10 * 60 * 1000L)
         val initialProgress = UserProgress(hearts = 8, lastHeartLostTimeMillis = lostTime)
         fakeDao.savedProgress = initialProgress
 
@@ -100,5 +100,26 @@ class UserProgressRepositoryTest {
         assertEquals(250, saved?.xp)
         assertEquals(85, saved?.gems)
         assertEquals(7, saved?.hearts)
+    }
+
+    @Test
+    fun checkAndRecoverHearts_initializesTimestampWhenMissingBelowMax() = runTest {
+        val initial = UserProgress(hearts = 7, lastHeartLostTimeMillis = 0L)
+        fakeDao.savedProgress = initial
+
+        repository.checkAndRecoverHearts(initial)
+
+        val updated = fakeDao.savedProgress
+        assertEquals(7, updated?.hearts)
+        org.junit.Assert.assertTrue((updated?.lastHeartLostTimeMillis ?: 0L) > 0L)
+    }
+
+    @Test
+    fun formatHeartRecoveryCountdown_usesTenMinuteInterval() {
+        val now = 10_000_000L
+        assertEquals("10:00", UserProgressRepository.formatHeartRecoveryCountdown(8, 0L, now))
+        assertEquals("09:00", UserProgressRepository.formatHeartRecoveryCountdown(8, now - 60_000L, now))
+        assertEquals("00:00", UserProgressRepository.formatHeartRecoveryCountdown(8, now - 10 * 60_000L, now))
+        assertEquals("00:00", UserProgressRepository.formatHeartRecoveryCountdown(10, 0L, now))
     }
 }

@@ -174,7 +174,10 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                     currentLanguage = safeProgress.currentLanguage,
                     gems = safeProgress.gems,
                     onLangClick = { showLanguageDialog = true },
-                    onHeartClick = { showHeartDialog = true },
+                    onHeartClick = {
+                        viewModel.refreshHeartsIfNeeded()
+                        showHeartDialog = true
+                    },
                     onShopClick = { viewModel.navigateTo(AppScreen.SHOP) },
                     onSettingsClick = { viewModel.navigateTo(AppScreen.SETTINGS) }
                 )
@@ -190,14 +193,17 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
             }
         },
         containerColor = CyberBlack,
-        contentWindowInsets = WindowInsets.navigationBars
+        contentWindowInsets = if (showBars) WindowInsets(0, 0, 0, 0) else WindowInsets.navigationBars
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .background(CyberBlack)
+        CompositionLocalProvider(
+            com.example.ui.LocalScaffoldBarsPadding provides if (showBars) innerPadding else PaddingValues(0.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (showBars) Modifier else Modifier.padding(innerPadding))
+                    .background(CyberBlack)
+            ) {
             androidx.navigation.compose.NavHost(
                 navController = navController,
                 startDestination = "home",
@@ -267,9 +273,11 @@ fun AppNavigationContainer(viewModel: AppViewModel) {
                     hearts = safeProgress.hearts,
                     lastHeartLostTimeMillis = safeProgress.lastHeartLostTimeMillis,
                     onDismiss = { showHeartDialog = false },
-                    onShopClick = { viewModel.navigateTo(AppScreen.SHOP) }
+                    onShopClick = { viewModel.navigateTo(AppScreen.SHOP) },
+                    onCheckRecover = { viewModel.refreshHeartsIfNeeded() }
                 )
             }
+        }
         }
     }
 }
@@ -295,9 +303,9 @@ fun BottomNavigationBar(
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Surface(
             shape = RoundedCornerShape(32.dp),
-            color = CyberSurface,
+            color = CyberSurface.copy(alpha = 0.94f),
             border = BorderStroke(1.dp, CyberSurfaceLight),
-            shadowElevation = 6.dp
+            shadowElevation = 10.dp
         ) {
             Row(
                 Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 8.dp, vertical = 6.dp),
