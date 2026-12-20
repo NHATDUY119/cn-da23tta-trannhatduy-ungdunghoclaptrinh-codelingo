@@ -251,6 +251,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     fun deleteAiNote(note: AiNoteEntity) = learningTools.deleteAiNote(note)
     fun clearAiNoteSavedMessage() = learningTools.clearAiNoteSavedMessage()
     fun clearAiExplanation() = learningTools.clearAiExplanation()
+    fun warmUpTerminalServer() = learningTools.warmUpServer()
     fun runCodeOnline(code: String, language: String, stdin: String = "") = learningTools.runCodeOnline(code, language, stdin)
     fun clearCodeRunOutput() = learningTools.clearCodeRunOutput()
 
@@ -761,10 +762,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     // ║  4 nhiệm vụ mặc định, reset mỗi ngày mới.                        ║
     // ║  Tiến độ lưu trong SharedPreferences (không dùng Room).           ║
     // ║  Mapping questId:                                                  ║
-    // ║    1 = "Chăm chỉ"         → Hoàn thành bài học                    ║
-    // ║    2 = "Học giả"           → Trả lời đúng câu hỏi                ║
-    // ║    3 = "Thợ sửa ống nước" → Sửa lỗi sai trong Sổ lỗi            ║
-    // ║    4 = "Thợ săn kho báu"  → Đạt điểm 100% bài học (Thưởng Gems)   ║
+    // ║    1 = "Hoàn thành bài học"     → Hoàn thành 2 bài học trong ngày ║
+    // ║    2 = "Luyện tập chính xác"    → Trả lời đúng 10 câu hỏi bất kỳ  ║
+    // ║    3 = "Ôn tập Sổ lỗi"          → Khắc phục 2 câu sai trong Sổ lỗi║
+    // ║    4 = "Bài học điểm tuyệt đối" → Đạt 100% độ chính xác 1 bài học ║
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     fun loadDailyQuests()=questModel.load()

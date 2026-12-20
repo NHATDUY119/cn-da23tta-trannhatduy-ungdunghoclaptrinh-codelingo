@@ -72,6 +72,31 @@ test('Terminal phân biệt compile/runtime/timeout',async()=>{
   assert.equal((await executeCode({language:'python',code:'1/0'},async()=>reply({status:'1',program_error:'division'}))).status,'RUNTIME_ERROR');
   assert.equal((await executeCode({language:'python',code:'1/0'},async()=>{throw Object.assign(Error(),{name:'TimeoutError'});})).status,'TIMEOUT');
 });
+test('Terminal ưu tiên Judge0 CE và tự động dự phòng sang Wandbox khi Judge0 lỗi hoặc Wandbox lỗi container 126',async()=>{
+  const j0 = await executeCode({language:'python',code:'print("ok")',stdin:''},async(url,options)=>{
+    assert.ok(url.includes('ce.judge0.com'));
+    const body = JSON.parse(options.body);
+    assert.equal(body.language_id, 71);
+    return reply({status:{id:3,description:'Accepted'},stdout:'ok\n',stderr:null,compile_output:null});
+  });
+  assert.equal(j0.success,true);assert.equal(j0.status,'COMPLETED');assert.equal(j0.stdout,'ok\n');assert.equal(j0.engine,'Judge0 Cloud Sandbox');
+
+  const j0Compile = await executeCode({language:'c',code:'bad'},async()=>reply({status:{id:6,description:'Compilation Error'},compile_output:'err'}));
+  assert.equal(j0Compile.status,'COMPILE_ERROR');
+  const j0Timeout = await executeCode({language:'python',code:'while True: pass'},async()=>reply({status:{id:5,description:'Time Limit Exceeded'}}));
+  assert.equal(j0Timeout.status,'TIMEOUT');
+
+  const calls=[];
+  const fallback = await executeCode({language:'python',code:'print(1)'},async(url,options)=>{
+    calls.push(url);
+    if(url.includes('ce.judge0.com')) return {ok:false,status:503};
+    const body = JSON.parse(options.body);
+    if(body.compiler==='cpython-3.14.10') return reply({status:'126',compiler_error:'Error: OCI runtime error: crun: clone: Resource temporarily unavailable'});
+    return reply({status:'0',program_output:'1\n'});
+  });
+  assert.equal(fallback.success,true);assert.equal(fallback.stdout,'1\n');assert.equal(fallback.engine,'Wandbox Cloud Sandbox');
+  assert.equal(calls.length,3);
+});
 test('Terminal từ chối ngôn ngữ và kiểu input sai',async()=>{
   for(const value of [{language:'ruby',code:'1'},{language:'python',code:12},{language:'python',code:'1',stdin:{}},{language:'python',code:'x'.repeat(50001)}])await assert.rejects(executeCode(value),e=>e.statusCode===400);
 });

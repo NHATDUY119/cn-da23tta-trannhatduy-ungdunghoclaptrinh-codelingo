@@ -394,9 +394,9 @@ WHERE id = 'py_ch1_l1_q3';
 -- 6. Danh mục Nhiệm vụ hàng ngày mặc định
 INSERT INTO daily_quests (id, title, description, target_count, quest_type, reward_type, reward_amount)
 VALUES 
-    (1, 'Chăm chỉ mỗi ngày', 'Hoàn thành ít nhất 2 bài học', 2, 'LESSONS_COMPLETED', 'HEARTS', 1),
-    (2, 'Học giả xuất chúng', 'Trả lời chính xác 10 câu hỏi', 10, 'CORRECT_ANSWERS', 'XP', 20),
-    (3, 'Thợ sửa lỗi', 'Khắc phục thành công 2 lỗi sai trong Sổ lỗi', 2, 'MISTAKES_FIXED', 'GEMS', 15)
+    (1, 'Hoàn thành bài học', 'Hoàn thành 2 bài học trong ngày', 2, 'LESSONS_COMPLETED', 'HEARTS', 1),
+    (2, 'Luyện tập chính xác', 'Trả lời đúng 10 câu hỏi bất kỳ', 10, 'CORRECT_ANSWERS', 'XP', 10),
+    (3, 'Ôn tập Sổ lỗi', 'Khắc phục 2 câu sai trong Sổ lỗi', 2, 'MISTAKES_FIXED', 'XP', 5)
 ON CONFLICT (id) DO NOTHING;
 
 -- 7. Danh mục Vật phẩm trong Shop

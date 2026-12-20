@@ -6,10 +6,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -42,17 +44,22 @@ fun LoginScreen(viewModel: AppViewModel) {
     var isSignUpMode by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var confirmPasswordVisible by remember { mutableStateOf(false) }
     
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
+    val passwordsMismatch = isSignUpMode && confirmPassword.isNotEmpty() && confirmPassword != password
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBlack)
+            .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -192,7 +199,7 @@ fun LoginScreen(viewModel: AppViewModel) {
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done
+                    imeAction = if (isSignUpMode) ImeAction.Next else ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -204,16 +211,65 @@ fun LoginScreen(viewModel: AppViewModel) {
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // ── FORM NHẬP LẠI MẬT KHẨU (KHI ĐĂNG KÝ) ──
+            AnimatedVisibility(visible = isSignUpMode) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it; errorMessage = null },
+                        label = { Text("Nhập lại mật khẩu", color = CyberMuted) },
+                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = CyberPrimary) },
+                        trailingIcon = {
+                            IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
+                                Icon(
+                                    imageVector = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                    contentDescription = "Hiện/ẩn mật khẩu nhập lại",
+                                    tint = CyberMuted
+                                )
+                            }
+                        },
+                        isError = passwordsMismatch,
+                        supportingText = if (passwordsMismatch) {
+                            { Text("Mật khẩu nhập lại chưa khớp", color = StatusError) }
+                        } else null,
+                        singleLine = true,
+                        visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = CyberPrimary,
+                            unfocusedBorderColor = CyberSurfaceLight,
+                            errorBorderColor = StatusError,
+                            focusedTextColor = CyberText,
+                            unfocusedTextColor = CyberText
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── NÚT Đăng nhập / ĐĂNG KÝ CHÍNH ──
             Button(
                 onClick = {
                     focusManager.clearFocus()
-                    isLoading = true
                     errorMessage = null
 
                     if (isSignUpMode) {
+                        if (confirmPassword.isBlank()) {
+                            errorMessage = "Vui lòng nhập lại mật khẩu để xác nhận."
+                            return@Button
+                        }
+                        if (password != confirmPassword) {
+                            errorMessage = "Mật khẩu nhập lại không khớp."
+                            return@Button
+                        }
+                        isLoading = true
                         viewModel.signUpWithEmail(email, password, displayName) { success, msg ->
                             isLoading = false
                             if (success) {
@@ -223,6 +279,7 @@ fun LoginScreen(viewModel: AppViewModel) {
                             }
                         }
                     } else {
+                        isLoading = true
                         viewModel.signInWithEmail(email, password) { success, msg ->
                             isLoading = false
                             if (success) {
@@ -277,6 +334,8 @@ fun LoginScreen(viewModel: AppViewModel) {
                     color = CyberSecondary,
                     modifier = Modifier.clickable {
                         isSignUpMode = !isSignUpMode
+                        confirmPassword = ""
+                        confirmPasswordVisible = false
                         errorMessage = null
                     }
                 )

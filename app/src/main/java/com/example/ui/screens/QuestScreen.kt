@@ -72,7 +72,46 @@ fun QuestScreen(viewModel: AppViewModel) {
             ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        PageIntro("Nhiệm vụ", "Hoàn thành mục tiêu trong ngày để nhận thưởng. Nhiệm vụ làm mới mỗi ngày.")
+        val completedCount = quests.count { it.progress >= it.target }
+        val totalCount = quests.size.coerceAtLeast(1)
+
+        PageIntro("Nhiệm vụ hằng ngày", "Hoàn thành các mục tiêu học tập trong ngày để nhận thưởng. Tiến độ tự động làm mới mỗi ngày.")
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = CyberSurface,
+            border = BorderStroke(1.dp, CyberSurfaceLight)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Tiến độ hôm nay",
+                        color = CyberText,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                    Text(
+                        text = "$completedCount / ${quests.size} mục tiêu",
+                        color = CyberPrimary,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp,
+                        fontFamily = AppFont
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { (completedCount.toFloat() / totalCount.toFloat()).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(12.dp)),
+                    color = CyberPrimary,
+                    trackColor = IceBlueContainer
+                )
+            }
+        }
 
         // ── VÒNG LẶP HIỂN THỊ TỪNG QUEST ──
         // forEach duyệt qua danh sách quest và render từng item
@@ -188,9 +227,9 @@ fun QuestScreen(viewModel: AppViewModel) {
                             enabled = isCompleted && !quest.isClaimed
                         ) {
                             Text(
-                                text = if (quest.isClaimed) "ĐÃ NHẬN"
-                                       else if (isCompleted) "NHẬN THƯỞNG"
-                                       else "CHƯA XONG",
+                                text = if (quest.isClaimed) "Đã nhận"
+                                       else if (isCompleted) "Nhận thưởng"
+                                       else "Chưa đạt",
                                 color = if (quest.isClaimed) CyberMuted 
                                        else if (isCompleted) NavyHeroText 
                                        else CyberMuted,

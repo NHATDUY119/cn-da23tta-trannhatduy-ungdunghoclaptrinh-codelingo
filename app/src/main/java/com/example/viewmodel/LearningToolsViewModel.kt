@@ -233,6 +233,22 @@ class LearningToolsViewModel(application: Application, private val authRepo: Aut
         private set
     var codeRunExecutionTime by mutableStateOf<Long?>(null)
         private set
+    private var lastWarmUpMillis: Long = 0L
+
+    fun warmUpServer() {
+        val now = System.currentTimeMillis()
+        if (now - lastWarmUpMillis < 180_000L) return
+        lastWarmUpMillis = now
+        viewModelScope.launch {
+            try {
+                repository.warmUp()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                lastWarmUpMillis = 0L
+            }
+        }
+    }
 
     fun runCodeOnline(code: String, language: String, stdin: String = "") {
         runJob?.cancel()

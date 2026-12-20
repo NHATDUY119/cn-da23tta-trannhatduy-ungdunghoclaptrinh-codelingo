@@ -127,6 +127,11 @@ fun PlaygroundScreen(
 
     var showSnippetsBottomSheet by remember { mutableStateOf(false) }
 
+    // Đánh thức trước máy chủ Vercel/DB ngay khi mở Terminal để giảm độ trễ lần chạy đầu
+    LaunchedEffect(Unit) {
+        viewModel.warmUpTerminalServer()
+    }
+
     // Tự động nạp mã nguồn được gửi từ Gia sư AI hoặc Bí kíp ôn tập
     LaunchedEffect(viewModel.playgroundInitialCode) {
         viewModel.playgroundInitialCode?.let { initCode ->
@@ -228,7 +233,7 @@ fun PlaygroundScreen(
                     .padding(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                listOf("Python" to "Python (Wandbox)", "C" to "C (GCC 13)").forEach { (langKey, label) ->
+                listOf("Python" to "Python 3", "C" to "C (GCC)").forEach { (langKey, label) ->
                     val isSelected = selectedLanguage == langKey
                     Surface(
                         onClick = {

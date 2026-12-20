@@ -182,10 +182,11 @@ data class Chapter(
 /**
  * [DailyQuest] - Đại diện cho MỘT nhiệm vụ hàng ngày.
  *
- * Hệ thống có 3 nhiệm vụ mặc định, được reset mỗi ngày mới:
- * 1. "Chăm chỉ" → Hoàn thành 2 bài học → Thưởng 1 Heart
- * 2. "Học giả" → Trả lời đúng 10 câu → Thưởng 10 XP
- * 3. "Thợ sửa ống nước" → Sửa 2 lỗi sai trong Sổ lỗi → Thưởng 5 XP
+ * Hệ thống có 4 nhiệm vụ mặc định, được làm mới mỗi ngày:
+ * 1. "Hoàn thành bài học" → Hoàn thành 2 bài học trong ngày → Thưởng +1 Tim
+ * 2. "Luyện tập chính xác" → Trả lời đúng 10 câu hỏi bất kỳ → Thưởng +10 XP
+ * 3. "Ôn tập Sổ lỗi" → Khắc phục 2 câu sai trong Sổ lỗi → Thưởng +5 XP
+ * 4. "Bài học điểm tuyệt đối" → Đạt 100% độ chính xác ở 1 bài học → Thưởng +20 Kim cương
  *
  * Tiến độ được lưu trong SharedPreferences (không dùng Room cho phần này).
  */
