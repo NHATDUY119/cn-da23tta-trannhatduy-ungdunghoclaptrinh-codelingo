@@ -148,10 +148,9 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         }
                     }
 
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (hasRejected) {
                             Button(
@@ -159,28 +158,36 @@ fun SettingsScreen(viewModel: AppViewModel) {
                                 enabled = !isSyncing,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = CyberRed,
-                                    contentColor = Color.White
+                                    contentColor = Color.White,
+                                    disabledContainerColor = CyberRed.copy(alpha = 0.6f),
+                                    disabledContentColor = Color.White.copy(alpha = 0.8f)
                                 ),
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Bỏ thao tác lỗi & Đồng bộ lại", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Bỏ thao tác lỗi & Đồng bộ lại",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
                         OutlinedButton(
                             onClick = { viewModel.syncWithCloud() },
                             enabled = !isSyncing,
                             shape = RoundedCornerShape(12.dp),
-                            modifier = if (hasRejected) Modifier else Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             if (isSyncing) {
                                 CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Đang đồng bộ...", fontSize = 12.sp)
+                                Text("Đang đồng bộ...", fontSize = 12.sp, maxLines = 1, softWrap = false)
                             } else {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Đồng bộ lại", fontSize = 12.sp)
+                                Text("Đồng bộ lại", fontSize = 12.sp, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -265,6 +272,8 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = NavyHeroAccent,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
@@ -277,38 +286,43 @@ fun SettingsScreen(viewModel: AppViewModel) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = "${currentProgress?.xp ?: 0}",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = NavyHeroText
+                                color = NavyHeroText,
+                                maxLines = 1,
+                                softWrap = false
                             )
-                            Text("Tổng XP", fontSize = 12.sp, color = NavyHeroMuted)
+                            Text("Tổng XP", fontSize = 12.sp, color = NavyHeroMuted, maxLines = 1, softWrap = false)
                         }
                         Box(Modifier.width(1.dp).height(28.dp).background(NavyHeroMuted.copy(alpha = 0.25f)))
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = "${currentProgress?.streak ?: 0} ngày",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = NavyHeroText
+                                color = NavyHeroText,
+                                maxLines = 1,
+                                softWrap = false
                             )
-                            Text("Chuỗi Streak", fontSize = 12.sp, color = NavyHeroMuted)
+                            Text("Chuỗi Streak", fontSize = 12.sp, color = NavyHeroMuted, maxLines = 1, softWrap = false)
                         }
                         Box(Modifier.width(1.dp).height(28.dp).background(NavyHeroMuted.copy(alpha = 0.25f)))
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = "${currentProgress?.gems ?: 0}",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = NavyHeroText
+                                color = NavyHeroText,
+                                maxLines = 1,
+                                softWrap = false
                             )
-                            Text("Kim cương", fontSize = 12.sp, color = NavyHeroMuted)
+                            Text("Kim cương", fontSize = 12.sp, color = NavyHeroMuted, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -324,8 +338,16 @@ fun SettingsScreen(viewModel: AppViewModel) {
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RoundedCornerShape(16.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NavyHeroText),
-                        border = BorderStroke(1.dp, NavyHeroMuted.copy(alpha = 0.45f))
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = NavyHeroText,
+                            disabledContainerColor = NavyHeroSurface.copy(alpha = 0.65f),
+                            disabledContentColor = NavyHeroText.copy(alpha = 0.85f)
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSyncing) NavyHeroAccent.copy(alpha = 0.6f) else NavyHeroMuted.copy(alpha = 0.45f)
+                        )
                     ) {
                         Icon(
                             imageVector = Icons.Default.Sync,
@@ -333,7 +355,13 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             modifier = if (isSyncing) Modifier.size(15.dp).rotate(rotationAngle) else Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Đồng bộ", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text(
+                            text = if (isSyncing) "Đồng bộ..." else "Đồng bộ",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
 
                     if (isGuest || email == null) {
@@ -354,7 +382,11 @@ fun SettingsScreen(viewModel: AppViewModel) {
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             shape = RoundedCornerShape(16.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFCA5A5)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = Color(0xFFFCA5A5),
+                                disabledContentColor = Color(0xFFFCA5A5).copy(alpha = 0.55f)
+                            ),
                             border = BorderStroke(1.dp, Color(0xFFFCA5A5).copy(alpha = 0.6f))
                         ) {
                             Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(15.dp))

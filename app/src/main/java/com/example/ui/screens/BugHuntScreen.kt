@@ -173,6 +173,7 @@ fun BugHuntScreen(
 // ╔══════════════════════════════════════════════════════════════════════╗
 // ║ 1. MÀN HÌNH CHUẨN BỊ                                                 ║
 // ╚══════════════════════════════════════════════════════════════════════╝
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BugHuntReadyContent(
     language: String,
@@ -232,7 +233,10 @@ fun BugHuntReadyContent(
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 HeroChip(Icons.Default.Timer, "${BugHuntRules.ROUND_SECONDS} giây")
                 HeroChip(Icons.Default.Favorite, "${BugHuntRules.MAX_LIVES} mạng")
                 HeroChip(Icons.Default.TouchApp, "Chạm dòng lỗi")
@@ -349,7 +353,7 @@ private fun HeroChip(icon: ImageVector, text: String) {
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(icon, contentDescription = null, tint = NavyHeroAccent, modifier = Modifier.size(14.dp))
-            Text(text, color = NavyHeroText, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(text, color = NavyHeroText, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     }
 }

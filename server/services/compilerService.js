@@ -1,4 +1,4 @@
-const JUDGE0_URL = 'https://ce.judge0.com/submissions?base64_encoded=false&wait=true';
+const JUDGE0_URL = 'https://ce.judge0.com/submissions?base64_encoded=true&wait=true';
 const WANDBOX_URL = 'https://wandbox.org/api/compile.json';
 
 const JUDGE0_LANGUAGE_IDS = {
@@ -22,14 +22,23 @@ function normalizeOutput(stdout, stderr, fallbackMsg = '(Chương trình không 
   return [stdout, stderr].filter(Boolean).join('\n') || fallbackMsg;
 }
 
+function encodeBase64(value) {
+  return Buffer.from(String(value ?? ''), 'utf8').toString('base64');
+}
+
+function decodeBase64(value) {
+  if (typeof value !== 'string' || !value) return '';
+  return Buffer.from(value, 'base64').toString('utf8');
+}
+
 async function runWithJudge0({ language, code, stdin }, fetchImpl, start, timeoutMs) {
   const response = await fetchImpl(JUDGE0_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      source_code: code,
+      source_code: encodeBase64(code),
       language_id: JUDGE0_LANGUAGE_IDS[language],
-      stdin,
+      stdin: encodeBase64(stdin),
       cpu_time_limit: 5,
       wall_time_limit: 8
     }),
@@ -45,9 +54,9 @@ async function runWithJudge0({ language, code, stdin }, fetchImpl, start, timeou
     throw new Error(data.status.description || 'Lỗi hạ tầng Judge0.');
   }
 
-  const stdout = typeof data.stdout === 'string' ? data.stdout : '';
-  const compileOut = typeof data.compile_output === 'string' ? data.compile_output : '';
-  const runtimeErr = typeof data.stderr === 'string' ? data.stderr : '';
+  const stdout = decodeBase64(data.stdout);
+  const compileOut = decodeBase64(data.compile_output);
+  const runtimeErr = decodeBase64(data.stderr);
   const stderr = [compileOut, runtimeErr].filter(Boolean).join('\n');
 
   if (statusId === 5) {

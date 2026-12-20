@@ -384,8 +384,20 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     // ╚══════════════════════════════════════════════════════════════════════╝
 
     /** Tiến độ tổng thể: XP, hearts, streak, ngôn ngữ đang học */
-    val userProgress: StateFlow<UserProgress?> = combine(authRepo.currentUserFlow,userProgressRepo.userProgressFlow) { user,progress -> progress?.takeIf { it.userId==user?.uid } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    private val optimisticLanguage = MutableStateFlow<Pair<String, String>?>(null)
+    private val lastCurriculumCheckMillis = mutableMapOf<String, Long>()
+    private var languageRecordJob: kotlinx.coroutines.Job? = null
+    private var languageCurriculumJob: kotlinx.coroutines.Job? = null
+
+    val userProgress: StateFlow<UserProgress?> = combine(
+        authRepo.currentUserFlow,
+        userProgressRepo.userProgressFlow,
+        optimisticLanguage
+    ) { user, progress, optLang ->
+        progress?.takeIf { it.userId == user?.uid }?.let { p ->
+            if (optLang != null && optLang.first == p.userId) p.copy(currentLanguage = optLang.second) else p
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     /** Danh sách trạng thái hoàn thành của tất cả bài học */
     val lessonProgressList: StateFlow<List<LessonProgress>> = combine(authRepo.currentUserFlow,lessonRepo.allLessonProgressFlow) { user,lessons -> lessons.filter { it.userId==user?.uid } }
@@ -455,6 +467,8 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         get() = lessonModel.answerReviews
     val isPurchasingShop: Boolean
         get() = shopModel.isPurchasing
+    val purchasingShopProduct: String?
+        get() = shopModel.purchasingProduct
     fun abandonLessonToHome() {
         lessonModel.abandonLesson()
         shopMessage = null
@@ -579,6 +593,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
                     learningTools.clearAiExplanation()
                     learningTools.clearCodeRunOutput()
                     clearPlaygroundInitialData()
+                    optimisticLanguage.value = null
                     syncMessage = null
                     syncStatus = SyncStatus.IDLE
                 }
@@ -661,11 +676,42 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     fun switchLanguage(language: String) {
         SoundPlayer.playClick()
         reviewModel.reset()
-        viewModelScope.launch {
-            val progress = userProgressRepo.getUserProgressDirect() ?: UserProgress()
-            progressSyncRepo.record("language",org.json.JSONObject().put("language",language)) { it.copy(currentLanguage=language) }
-            // Tự động kiểm tra OTA cho ngôn ngữ vừa chuyển
-            launch(kotlinx.coroutines.Dispatchers.IO) {
+        val uid = authRepo.getCurrentUserId()
+        if (uid != null) {
+            optimisticLanguage.value = uid to language
+        }
+        // Cập nhật UI và giáo trình từ cache/assets ngay lập tức, không chờ mutex đồng bộ Cloud
+        refreshCurriculum(language)
+
+        languageRecordJob?.cancel()
+        languageRecordJob = viewModelScope.launch {
+            try {
+                if (uid != null) {
+                    progressSyncRepo.record(
+                        "language",
+                        org.json.JSONObject().put("language", language),
+                        uid
+                    ) { it.copy(currentLanguage = language) }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("AppViewModel", "Lỗi lưu ngôn ngữ: ${e.message}")
+            } finally {
+                if (uid != null && optimisticLanguage.value == (uid to language)) {
+                    optimisticLanguage.value = null
+                }
+            }
+        }
+
+        // Chỉ kiểm tra cập nhật giáo trình OTA nền tối đa 1 lần / 5 phút mỗi ngôn ngữ
+        val langKey = language.lowercase().trim()
+        val now = System.currentTimeMillis()
+        val lastCheck = lastCurriculumCheckMillis[langKey] ?: 0L
+        if (now - lastCheck >= 300_000L) {
+            lastCurriculumCheckMillis[langKey] = now
+            languageCurriculumJob?.cancel()
+            languageCurriculumJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 try {
                     val result = curriculumRepo.syncCurriculumWithCloud(language)
                     if (result.hasUpdate) {
@@ -673,7 +719,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
                             refreshCurriculum(language)
                         }
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
+                    lastCurriculumCheckMillis[langKey] = 0L
                     android.util.Log.w("AppViewModel", "Lỗi sync OTA switchLanguage: ${e.message}")
                 }
             }

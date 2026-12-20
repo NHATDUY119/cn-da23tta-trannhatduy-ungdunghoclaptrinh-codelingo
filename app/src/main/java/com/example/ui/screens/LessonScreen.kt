@@ -788,18 +788,24 @@ fun LessonScreen(
                                     cornerRadius = 12.dp
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
-                                Column {
+                                Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                                     Text(
-                                        text = "Gia sư AI CodeLingo",
+                                        text = "Gia sư AI",
                                         color = NavyHeroText,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 15.sp,
-                                        fontFamily = AppFont
+                                        fontFamily = AppFont,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "Giải đáp cú pháp & tư duy 24/7",
+                                        text = "Hỗ trợ cú pháp 24/7",
                                         color = NavyHeroMuted,
-                                        fontSize = 11.sp
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -836,7 +842,9 @@ fun LessonScreen(
                                                 color = Color.White,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                fontFamily = AppFont
+                                                fontFamily = AppFont,
+                                                maxLines = 1,
+                                                softWrap = false
                                             )
                                         }
                                     }
@@ -945,19 +953,19 @@ fun LessonScreen(
                                                 overflow = TextOverflow.Ellipsis
                                             )
 
-                                            Row(
+                                            Column(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 // Pill câu trả lời của bạn
                                                 Surface(
                                                     shape = RoundedCornerShape(12.dp),
                                                     color = if (isUserRight) StatusSuccessBg else StatusErrorBg,
                                                     border = BorderStroke(1.dp, if (isUserRight) StatusSuccess.copy(alpha = 0.4f) else StatusError.copy(alpha = 0.4f)),
-                                                    modifier = Modifier.weight(1f)
+                                                    modifier = Modifier.fillMaxWidth()
                                                 ) {
                                                     Row(
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                                         verticalAlignment = Alignment.CenterVertically
                                                     ) {
                                                         Icon(
@@ -966,13 +974,13 @@ fun LessonScreen(
                                                             tint = if (isUserRight) StatusSuccess else StatusError,
                                                             modifier = Modifier.size(14.dp)
                                                         )
-                                                        Spacer(modifier = Modifier.width(5.dp))
+                                                        Spacer(modifier = Modifier.width(6.dp))
                                                         Text(
                                                             text = if (lastAns.isNotBlank()) "Bạn chọn: $lastAns" else "Chưa chọn",
                                                             color = if (isUserRight) StatusSuccessText else StatusErrorText,
                                                             fontSize = 12.sp,
                                                             fontWeight = FontWeight.Bold,
-                                                            maxLines = 1,
+                                                            maxLines = 2,
                                                             overflow = TextOverflow.Ellipsis
                                                         )
                                                     }
@@ -984,10 +992,10 @@ fun LessonScreen(
                                                         shape = RoundedCornerShape(12.dp),
                                                         color = StatusSuccessBg,
                                                         border = BorderStroke(1.dp, StatusSuccess.copy(alpha = 0.4f)),
-                                                        modifier = Modifier.weight(1f)
+                                                        modifier = Modifier.fillMaxWidth()
                                                     ) {
                                                         Row(
-                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                                             verticalAlignment = Alignment.CenterVertically
                                                         ) {
                                                             Icon(
@@ -996,13 +1004,13 @@ fun LessonScreen(
                                                                 tint = StatusSuccess,
                                                                 modifier = Modifier.size(14.dp)
                                                             )
-                                                            Spacer(modifier = Modifier.width(5.dp))
+                                                            Spacer(modifier = Modifier.width(6.dp))
                                                             Text(
                                                                 text = "Đúng: $correctAns",
                                                                 color = StatusSuccessText,
                                                                 fontSize = 12.sp,
                                                                 fontWeight = FontWeight.ExtraBold,
-                                                                maxLines = 1,
+                                                                maxLines = 2,
                                                                 overflow = TextOverflow.Ellipsis
                                                             )
                                                         }

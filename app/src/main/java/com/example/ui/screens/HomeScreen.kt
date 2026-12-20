@@ -121,16 +121,21 @@ fun HomeScreen(
                             color = NavyHeroSurface
                         ) {
                             Text(
-                                text = if (nextLesson == null) "Hoàn thành lộ trình" else "Bài học tiếp theo",
+                                text = if (nextLesson == null) "Hoàn thành" else "Bài học tiếp theo",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = NavyHeroAccent,
+                                maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
+                        Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "$finishedLessons / $totalLessons bài đã hoàn thành",
+                            text = "$finishedLessons/$totalLessons bài",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NavyHeroMuted
+                            color = NavyHeroMuted,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
 
@@ -437,9 +442,11 @@ fun ChapterSkillNode(
                             color = CyberSurface
                         ) {
                             Text(
-                                text = "$finished / ${chapter.lessons.size} bài",
+                                text = "$finished/${chapter.lessons.size} bài",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = CyberPrimary,
+                                maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
@@ -462,7 +469,9 @@ fun ChapterSkillNode(
                                 Text(
                                     text = "Cẩm nang",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = NavyHeroText
+                                    color = NavyHeroText,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }

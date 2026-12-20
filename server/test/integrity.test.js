@@ -72,17 +72,22 @@ test('Terminal phân biệt compile/runtime/timeout',async()=>{
   assert.equal((await executeCode({language:'python',code:'1/0'},async()=>reply({status:'1',program_error:'division'}))).status,'RUNTIME_ERROR');
   assert.equal((await executeCode({language:'python',code:'1/0'},async()=>{throw Object.assign(Error(),{name:'TimeoutError'});})).status,'TIMEOUT');
 });
-test('Terminal ưu tiên Judge0 CE và tự động dự phòng sang Wandbox khi Judge0 lỗi hoặc Wandbox lỗi container 126',async()=>{
-  const j0 = await executeCode({language:'python',code:'print("ok")',stdin:''},async(url,options)=>{
+test('Terminal ưu tiên Judge0 CE (Base64 UTF-8/Emoji) và tự động dự phòng sang Wandbox khi Judge0 lỗi hoặc Wandbox lỗi container 126',async()=>{
+  const utf8Code = 'print("Xin chào 🚀")';
+  const expectedOut = 'Xin chào 🚀\n';
+  const j0 = await executeCode({language:'python',code:utf8Code,stdin:'đầu vào'},async(url,options)=>{
     assert.ok(url.includes('ce.judge0.com'));
+    assert.ok(url.includes('base64_encoded=true'));
     const body = JSON.parse(options.body);
     assert.equal(body.language_id, 71);
-    return reply({status:{id:3,description:'Accepted'},stdout:'ok\n',stderr:null,compile_output:null});
+    assert.equal(Buffer.from(body.source_code,'base64').toString('utf8'), utf8Code);
+    assert.equal(Buffer.from(body.stdin,'base64').toString('utf8'), 'đầu vào');
+    return reply({status:{id:3,description:'Accepted'},stdout:Buffer.from(expectedOut,'utf8').toString('base64'),stderr:null,compile_output:null});
   });
-  assert.equal(j0.success,true);assert.equal(j0.status,'COMPLETED');assert.equal(j0.stdout,'ok\n');assert.equal(j0.engine,'Judge0 Cloud Sandbox');
+  assert.equal(j0.success,true);assert.equal(j0.status,'COMPLETED');assert.equal(j0.stdout,expectedOut);assert.equal(j0.engine,'Judge0 Cloud Sandbox');
 
-  const j0Compile = await executeCode({language:'c',code:'bad'},async()=>reply({status:{id:6,description:'Compilation Error'},compile_output:'err'}));
-  assert.equal(j0Compile.status,'COMPILE_ERROR');
+  const j0Compile = await executeCode({language:'c',code:'bad'},async()=>reply({status:{id:6,description:'Compilation Error'},compile_output:Buffer.from('lỗi cú pháp','utf8').toString('base64')}));
+  assert.equal(j0Compile.status,'COMPILE_ERROR');assert.equal(j0Compile.stderr,'lỗi cú pháp');
   const j0Timeout = await executeCode({language:'python',code:'while True: pass'},async()=>reply({status:{id:5,description:'Time Limit Exceeded'}}));
   assert.equal(j0Timeout.status,'TIMEOUT');
 

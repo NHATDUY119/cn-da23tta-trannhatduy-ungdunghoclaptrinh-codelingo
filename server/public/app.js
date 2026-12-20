@@ -16,6 +16,7 @@ let draftOwner = adminUser?.id;
 
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme(localStorage.getItem('codelingo_theme') || 'light');
+  applySidebarState(localStorage.getItem('codelingo_sidebar_collapsed') === '1');
   resetEditorView(); checkAdminAuth(); fetchServerStatus();
   window.addEventListener('beforeunload', event => {
     if (hasUnsavedChanges || isPublishing || hasGameUnsavedChanges) { event.preventDefault(); event.returnValue = ''; }
@@ -104,6 +105,23 @@ function applyTheme(theme) {
 function toggleTheme() {
   const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   applyTheme(theme); localStorage.setItem('codelingo_theme',theme);
+}
+function applySidebarState(collapsed) {
+  const shell = $('adminAppContainer');
+  const btn = $('btnToggleSidebar');
+  if (shell) shell.classList.toggle('sidebar-collapsed', Boolean(collapsed));
+  if (btn) {
+    const label = collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng';
+    btn.textContent = collapsed ? '›' : '‹';
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  }
+}
+function toggleSidebar() {
+  const collapsed = !$('adminAppContainer')?.classList.contains('sidebar-collapsed');
+  applySidebarState(collapsed);
+  localStorage.setItem('codelingo_sidebar_collapsed', collapsed ? '1' : '0');
 }
 async function fetchServerStatus() {
   const badge = $('serverStatusBadge');

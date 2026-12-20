@@ -165,7 +165,7 @@ fun QuestScreen(viewModel: AppViewModel) {
                             color = CyberText,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
                         )
                         Surface(
                             shape = RoundedCornerShape(50),
@@ -177,6 +177,8 @@ fun QuestScreen(viewModel: AppViewModel) {
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontFamily = AppFont,
+                                maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }

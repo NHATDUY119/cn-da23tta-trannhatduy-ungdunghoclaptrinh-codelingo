@@ -53,6 +53,7 @@ import com.example.ui.*
 // ║    - Khi mua thành công/thất bại → viewModel.shopMessage cập nhật   ║
 // ║    - LaunchedEffect tự động ẩn thông báo sau 3 giây                 ║
 // ╚══════════════════════════════════════════════════════════════════════╝
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShopScreen(
     viewModel: AppViewModel,
@@ -123,12 +124,28 @@ fun ShopScreen(
                         shape = RoundedCornerShape(16.dp),
                         color = NavyHeroSurface
                     ) {
-                        Text(
-                            text = "Tim: ${progress.hearts}/10 · Đóng băng chuỗi: ${progress.streakFreezeCount}/2",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = NavyHeroText,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
-                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Tim: ${progress.hearts}/10",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NavyHeroText,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Text(
+                                text = "Đóng băng chuỗi: ${progress.streakFreezeCount}/2",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NavyHeroText,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                     if (isBoosterActive) {
                         Text("Nhân đôi XP còn $boosterMinutes phút", style = MaterialTheme.typography.bodyMedium, color = NavyHeroAccent)
@@ -149,6 +166,8 @@ fun ShopScreen(
                 description = "Nạp nhanh 1 tim khẩn cấp giúp bạn tiếp tục trả lời câu hỏi.",
                 cost = "15 Kim cương",
                 costMet = progress.gems >= 15 && progress.hearts < 10,
+                isLoading = viewModel.purchasingShopProduct == "heart",
+                enabled = !viewModel.isPurchasingShop,
                 icon = Icons.Default.Favorite,
                 iconTint = StatusError,
                 onPurchase = { viewModel.buyOneHeart() }
@@ -160,6 +179,8 @@ fun ShopScreen(
                 description = "Hồi phục toàn bộ tim tối đa lập tức (giới hạn 10 tim).",
                 cost = "100 Kim cương",
                 costMet = progress.gems >= 100 && progress.hearts < 10,
+                isLoading = viewModel.purchasingShopProduct == "refill",
+                enabled = !viewModel.isPurchasingShop,
                 icon = Icons.Default.VolunteerActivism,
                 iconTint = StatusError,
                 onPurchase = { viewModel.refillAllHearts() }
@@ -171,6 +192,8 @@ fun ShopScreen(
                 description = "Mở hộp rương ngẫu nhiên, cơ hội nhận từ +15 đến +60 XP, tới +50 Kim cương, hoặc 1 - 3 tim!",
                 cost = "30 Kim cương",
                 costMet = progress.gems >= 30,
+                isLoading = viewModel.purchasingShopProduct == "chest",
+                enabled = !viewModel.isPurchasingShop,
                 icon = Icons.Default.CardGiftcard,
                 iconTint = CyberSecondary,
                 onPurchase = { viewModel.openLuckyChest() }
@@ -182,6 +205,8 @@ fun ShopScreen(
                 description = "Tự động kích hoạt khi bạn lỡ quên học 1 ngày, giúp giữ nguyên chuỗi ngày học liên tiếp (tối đa 2 lượt).",
                 cost = "50 Kim cương",
                 costMet = progress.gems >= 50 && progress.streakFreezeCount < 2,
+                isLoading = viewModel.purchasingShopProduct == "freeze",
+                enabled = !viewModel.isPurchasingShop,
                 icon = Icons.Default.AcUnit,
                 iconTint = CyberPrimary,
                 onPurchase = { viewModel.buyStreakFreeze() }
@@ -193,6 +218,8 @@ fun ShopScreen(
                 description = "Nhân đôi toàn bộ điểm XP kiếm được từ mọi bài học hoàn thành trong vòng 15 phút!",
                 cost = "45 Kim cương",
                 costMet = progress.gems >= 45,
+                isLoading = viewModel.purchasingShopProduct == "booster",
+                enabled = !viewModel.isPurchasingShop,
                 icon = Icons.Default.Bolt,
                 iconTint = CyberYellow,
                 onPurchase = { viewModel.buyDoubleXpBooster() }
@@ -371,6 +398,8 @@ fun ShopProductItem(
     costMet: Boolean,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     iconTint: Color,
+    isLoading: Boolean = false,
+    enabled: Boolean = true,
     onPurchase: () -> Unit
 ) {
     Surface(
@@ -399,21 +428,46 @@ fun ShopProductItem(
             Text(description, style = MaterialTheme.typography.bodyMedium, color = CyberMuted)
             Button(
                 onClick = onPurchase,
+                enabled = enabled,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (costMet) NavyHeroBg else IceBlueContainer,
-                    contentColor = if (costMet) NavyHeroText else CyberMuted
+                    contentColor = if (costMet) NavyHeroText else CyberMuted,
+                    disabledContainerColor = if (costMet) NavyHeroBg.copy(alpha = 0.72f) else IceBlueContainer.copy(alpha = 0.7f),
+                    disabledContentColor = if (costMet) NavyHeroText.copy(alpha = 0.85f) else CyberMuted
                 )
             ) {
-                Icon(
-                    imageVector = Icons.Default.Diamond,
-                    contentDescription = null,
-                    tint = if (costMet) NavyHeroAccent else CyberMuted,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text("Mua · $cost", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = if (costMet) NavyHeroText else CyberPrimary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Đang xử lý...",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Diamond,
+                        contentDescription = null,
+                        tint = if (costMet) NavyHeroAccent else CyberMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "Mua · $cost",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
     }

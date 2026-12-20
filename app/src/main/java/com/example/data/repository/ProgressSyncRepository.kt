@@ -56,6 +56,7 @@ class ProgressSyncRepository(private val context: Context, private val database:
                        lesson: LessonProgress? = null, mistake: MistakeEntity? = null,
                        resolvedQuestionId: String? = null,
                        eventId: String = UUID.randomUUID().toString(),
+                       scheduleSync: Boolean = true,
                        transform: (UserProgress) -> UserProgress = { it }): String = mutex.withLock {
         val userId = owner ?: database.syncDao().activeUserId() ?: error("Chưa chọn tài khoản.")
         check(database.syncDao().activeUserId() == userId) { "Phiên làm việc đã thay đổi." }
@@ -78,8 +79,70 @@ class ProgressSyncRepository(private val context: Context, private val database:
                 database.syncDao().enqueue(PendingAction(eventId,userId,kind,payload.toString(),format().format(Date()),System.currentTimeMillis(),delta.toString()))
             }
         }
-        if (!userId.startsWith("guest_") && userId != "legacy_unassigned") schedule(context)
+        if (scheduleSync && !userId.startsWith("guest_") && userId != "legacy_unassigned") schedule(context)
         eventId
+    }
+
+    private fun extractChestReward(action: PendingAction, dataMap: Map<String, Any?>?): com.example.domain.ChestReward? {
+        if (action.kind != "purchase") return null
+        val rType = dataMap?.get("rewardType") as? String
+        val xpAmt = (dataMap?.get("xpGained") as? Number)?.toInt() ?: 0
+        val gemAmt = (dataMap?.get("gemsGained") as? Number)?.toInt() ?: 0
+        val heartAmt = (dataMap?.get("heartsGained") as? Number)?.toInt() ?: 0
+        return when (rType) {
+            "xp" -> if (xpAmt > 0) com.example.domain.ChestReward("xp", xpAmt, "+$xpAmt XP ⚡") else null
+            "gems" -> if (gemAmt > 0) com.example.domain.ChestReward("gems", gemAmt, "+$gemAmt Kim cương 💎") else null
+            "hearts" -> if (heartAmt > 0) com.example.domain.ChestReward("hearts", heartAmt, "+$heartAmt Tim ❤️") else null
+            else -> null
+        }
+    }
+
+    /**
+     * Đẩy nhanh các event đang chờ theo thứ tự FIFO qua POST /api/progress/events
+     * mà không kéo lại summary + mistakes (giúp mở Rương may mắn nhanh hơn 3-4x).
+     * Khi lỗi mạng/server tạm thời sẽ lên lịch SyncWorker để tự retry.
+     */
+    suspend fun flushPendingEvents(userId: String): Result<Unit> = mutex.withLock {
+        try {
+            if (userId.startsWith("guest_") || userId == "legacy_unassigned") return@withLock Result.success(Unit)
+            check(database.syncDao().activeUserId() == userId) { "Phiên làm việc đã thay đổi." }
+            val session = context.getSharedPreferences("auth_session_prefs", Context.MODE_PRIVATE)
+            check(session.getString("user_uid", null) == userId) { "Phiên làm việc đã thay đổi." }
+            val token = ApiClient.getAuthToken(context) ?: throw SessionExpiredException()
+            val api = apiProvider(token)
+            var rejected = 0
+            for (action in database.syncDao().pending(userId).filter { it.error.isEmpty() }) {
+                val request = ProgressEventRequest(action.eventId, action.kind, jsonMap(JSONObject(action.payload)), action.occurredAt)
+                val response = api.submitEvent(request)
+                val body = response.body()
+                if (response.isSuccessful && body?.success == true && body.user?.id == userId) {
+                    extractChestReward(action, body.data)?.let { reward ->
+                        synchronized(chestRewardsByEvent) { chestRewardsByEvent[action.eventId] = reward }
+                    }
+                    database.withTransaction {
+                        database.syncDao().acknowledge(action.eventId, userId)
+                        database.userProgressDao().saveUserProgress(project(confirmedBase(body.user), database.syncDao().pending(userId)))
+                    }
+                } else if (response.code() in listOf(400, 404, 409, 422)) {
+                    val message = runCatching { JSONObject(response.errorBody()?.string() ?: "{}").optString("error") }.getOrNull().orEmpty()
+                    database.syncDao().reject(action.eventId, userId, message.ifBlank { "Thao tác bị từ chối (${response.code()})." })
+                    rejected++
+                } else {
+                    if (response.code() == 401 || response.code() == 403) throw SessionExpiredException()
+                    schedule(context)
+                    error("Chưa đồng bộ được dữ liệu (HTTP ${response.code()}).")
+                }
+            }
+            if (rejected > 0) error("Có $rejected thao tác bị từ chối.")
+            Result.success(Unit)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e !is SessionExpiredException && !userId.startsWith("guest_") && userId != "legacy_unassigned") {
+                schedule(context)
+            }
+            Result.failure(e)
+        }
     }
 
     private fun project(base: UserProgress, actions: List<PendingAction>): UserProgress = actions.filter { it.error.isEmpty() }.fold(base) { p, action ->
@@ -104,21 +167,8 @@ class ProgressSyncRepository(private val context: Context, private val database:
                 val response=api.submitEvent(request)
                 val body=response.body()
                 if(response.isSuccessful && body?.success==true && body.user?.id==userId) {
-                    if (action.kind == "purchase") {
-                        val dataMap = body.data
-                        val rType = dataMap?.get("rewardType") as? String
-                        val xpAmt = (dataMap?.get("xpGained") as? Number)?.toInt() ?: 0
-                        val gemAmt = (dataMap?.get("gemsGained") as? Number)?.toInt() ?: 0
-                        val heartAmt = (dataMap?.get("heartsGained") as? Number)?.toInt() ?: 0
-                        val reward = when (rType) {
-                            "xp" -> if (xpAmt > 0) com.example.domain.ChestReward("xp", xpAmt, "+$xpAmt XP ⚡") else null
-                            "gems" -> if (gemAmt > 0) com.example.domain.ChestReward("gems", gemAmt, "+$gemAmt Kim cương 💎") else null
-                            "hearts" -> if (heartAmt > 0) com.example.domain.ChestReward("hearts", heartAmt, "+$heartAmt Tim ❤️") else null
-                            else -> null
-                        }
-                        if (reward != null) {
-                            synchronized(chestRewardsByEvent) { chestRewardsByEvent[action.eventId] = reward }
-                        }
+                    extractChestReward(action, body.data)?.let { reward ->
+                        synchronized(chestRewardsByEvent) { chestRewardsByEvent[action.eventId] = reward }
                     }
                     database.withTransaction {
                         database.syncDao().acknowledge(action.eventId,userId)

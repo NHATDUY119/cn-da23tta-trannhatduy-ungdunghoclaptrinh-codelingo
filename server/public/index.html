@@ -27,26 +27,29 @@
 
   <div id="adminAppContainer" class="app-shell" hidden>
     <aside class="app-sidebar" aria-label="Điều hướng quản trị">
-      <a class="brand" href="#curriculum" onclick="switchMainView('curriculum'); return false"><span class="brand-mark" aria-hidden="true">&lt;/&gt;</span><span>CodeLingo<small>Trang quản trị</small></span></a>
+      <div class="sidebar-head">
+        <a class="brand" href="#curriculum" onclick="switchMainView('curriculum'); return false" title="CodeLingo Quản trị"><span class="brand-mark" aria-hidden="true">&lt;/&gt;</span><span class="brand-text">CodeLingo<small>Trang quản trị</small></span></a>
+        <button id="btnToggleSidebar" type="button" class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Thu gọn thanh điều hướng" aria-expanded="true" title="Thu gọn thanh điều hướng">‹</button>
+      </div>
 
       <div class="nav-caption">BIÊN SOẠN NỘI DUNG</div>
       <nav class="main-nav" aria-label="Chức năng biên soạn">
-        <button id="btnNavCurriculum" class="nav-item active" onclick="switchMainView('curriculum')" aria-current="page"><span class="nav-icon" aria-hidden="true">▤</span><span>Giáo trình</span></button>
-        <button id="btnNavAi" class="nav-item" onclick="switchMainView('ai')"><span class="nav-icon" aria-hidden="true">✦</span><span>Soạn câu hỏi AI</span></button>
-        <button id="btnNavGames" class="nav-item" onclick="switchMainView('games')"><span class="nav-icon" aria-hidden="true">◈</span><span>Trò chơi trực tuyến</span></button>
+        <button id="btnNavCurriculum" class="nav-item active" onclick="switchMainView('curriculum')" aria-current="page" title="Giáo trình"><span class="nav-icon" aria-hidden="true">▤</span><span>Giáo trình</span></button>
+        <button id="btnNavAi" class="nav-item" onclick="switchMainView('ai')" title="Soạn câu hỏi AI"><span class="nav-icon" aria-hidden="true">✦</span><span>Soạn câu hỏi AI</span></button>
+        <button id="btnNavGames" class="nav-item" onclick="switchMainView('games')" title="Trò chơi trực tuyến"><span class="nav-icon" aria-hidden="true">◈</span><span>Trò chơi trực tuyến</span></button>
       </nav>
 
       <div class="nav-caption">VẬN HÀNH</div>
       <nav class="main-nav" aria-label="Quản lý hệ thống">
-        <button id="btnNavAnalytics" class="nav-item" onclick="switchMainView('analytics')"><span class="nav-icon" aria-hidden="true">◔</span><span>Học viên</span></button>
+        <button id="btnNavAnalytics" class="nav-item" onclick="switchMainView('analytics')" title="Học viên"><span class="nav-icon" aria-hidden="true">◔</span><span>Học viên</span></button>
       </nav>
 
       <div class="sidebar-bottom">
-        <button id="btnThemeToggle" class="theme-button" onclick="toggleTheme()"><span id="themeIcon" aria-hidden="true">◐</span><span id="themeText">Giao diện tối</span></button>
-        <div id="serverStatusBadge" class="server-status"><span class="status-dot"></span><span>Đang kiểm tra kết nối</span></div>
+        <button id="btnThemeToggle" class="theme-button" onclick="toggleTheme()" title="Đổi giao diện"><span id="themeIcon" aria-hidden="true">◐</span><span id="themeText">Giao diện tối</span></button>
+        <div id="serverStatusBadge" class="server-status" title="Trạng thái kết nối máy chủ"><span class="status-dot"></span><span>Đang kiểm tra kết nối</span></div>
         <div class="account">
-          <span id="adminAvatar" class="avatar">AD</span>
-          <div>
+          <span id="adminAvatar" class="avatar" title="Tài khoản quản trị">AD</span>
+          <div class="account-meta">
             <strong id="adminUserFullName">Quản trị viên</strong>
             <button class="text-button" onclick="handleAdminLogout()">Đăng xuất</button>
           </div>
@@ -56,9 +59,11 @@
 
     <main id="mainContent" class="main-content" tabindex="-1">
       <header class="page-header">
-        <div>
-          <div id="pageEyebrow" class="eyebrow">NỘI DUNG HỌC TẬP</div>
-          <h1 id="pageTitle">Giáo trình</h1>
+        <div class="page-heading">
+          <div class="page-title-row">
+            <span id="pageEyebrow" class="eyebrow">NỘI DUNG HỌC TẬP</span>
+            <h1 id="pageTitle">Giáo trình</h1>
+          </div>
           <p id="pageDescription" class="muted">Chọn bài học để biên soạn câu hỏi.</p>
         </div>
         <div id="publishActions" class="publish-actions">

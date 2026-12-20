@@ -117,6 +117,7 @@ fun LanguagePickerDialog(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LanguageOptionBentoCard(
     title: String,
@@ -149,26 +150,34 @@ private fun LanguageOptionBentoCard(
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
                         text = title,
                         color = if (isSelected) NavyHeroText else CyberText,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 16.sp,
-                        fontFamily = AppFont
+                        fontFamily = AppFont,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = if (isSelected) NavyHeroSurface else CyberSurface
+                        color = if (isSelected) NavyHeroSurface else CyberSurface,
+                        modifier = Modifier.align(Alignment.CenterVertically)
                     ) {
                         Text(
                             text = if (isSelected) "ĐANG HỌC" else badgeText,
                             color = if (isSelected) NavyHeroAccent else CyberPrimary,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = AppFont,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }

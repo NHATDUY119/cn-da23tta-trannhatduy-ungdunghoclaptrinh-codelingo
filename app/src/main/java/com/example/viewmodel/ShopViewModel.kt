@@ -21,6 +21,8 @@ class ShopViewModel(
         internal set
     var isPurchasing by mutableStateOf(false)
         private set
+    var purchasingProduct by mutableStateOf<String?>(null)
+        private set
     var openedChestReward by mutableStateOf<ChestReward?>(null)
         internal set
 
@@ -31,6 +33,7 @@ class ShopViewModel(
         if (isPurchasing) return
         val owner = ownerId() ?: return
         isPurchasing = true
+        purchasingProduct = product
         viewModelScope.launch {
             try {
                 val guestMode = isGuest()
@@ -43,7 +46,8 @@ class ShopViewModel(
                 val eventId = repository.record(
                     "purchase",
                     payload,
-                    owner
+                    owner,
+                    scheduleSync = !(product == "chest" && !guestMode)
                 ) { current ->
                     if (product == "chest" && !guestMode) {
                         check(current.gems >= 30) { "Không đủ Kim cương." }
@@ -60,13 +64,13 @@ class ShopViewModel(
 
                 SoundPlayer.playCorrect()
                 if (product == "chest" && !guestMode) {
-                    val syncResult = repository.sync(owner)
+                    val flushResult = repository.flushPendingEvents(owner)
                     val serverReward = repository.takeChestReward(eventId)
                     if (serverReward != null) {
                         openedChestReward = serverReward
                         message = "Bạn mở được: ${serverReward.description}"
                         if (serverReward.type == "hearts") onHeartsRecovered()
-                    } else if (syncResult.isSuccess) {
+                    } else if (flushResult.isSuccess) {
                         message = "Đã mở Rương may mắn thành công!"
                     } else {
                         message = "Đã mở Rương may mắn! Phần thưởng sẽ cập nhật khi có mạng."
@@ -88,6 +92,7 @@ class ShopViewModel(
                 message = e.localizedMessage ?: "Không thể mua vật phẩm."
             } finally {
                 isPurchasing = false
+                purchasingProduct = null
             }
         }
     }
