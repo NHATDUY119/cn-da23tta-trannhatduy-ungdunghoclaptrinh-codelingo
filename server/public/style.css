@@ -328,6 +328,35 @@ tbody tr:hover { background: var(--bg-hover); }
 .panel-heading .muted { font-size: 12px; margin-top: 2px; }
 .step-number { display: grid; place-items: center; height: 32px; width: 32px; border-radius: 10px; background: var(--primary-light); color: var(--primary); font-weight: 700; flex-shrink: 0; }
 .ai-form > .btn { width: 100%; margin-top: 16px; min-height: 44px; }
+.ai-count-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ai-count-row input[type="number"] { width: 84px; flex-shrink: 0; text-align: center; font-weight: 700; }
+.ai-count-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.chip-btn {
+  min-width: 36px; height: 34px; padding: 0 10px; border: 1px solid var(--border-input);
+  border-radius: 999px; background: var(--bg-main); color: var(--text-secondary);
+  font-size: 12px; font-weight: 600; transition: background-color .14s ease, color .14s ease, border-color .14s ease;
+}
+.chip-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+.chip-btn.active { background: var(--primary-light); color: var(--primary); border-color: var(--primary); font-weight: 700; }
+.ai-generate-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.ai-generate-actions .btn { flex: 1; min-height: 44px; min-width: 140px; }
+.ai-generate-actions #btnStopAi { flex: 0 0 auto; min-width: 86px; }
+.ai-plan-tabs { width: 100%; margin-bottom: 6px; }
+.ai-plan-tabs button { flex: 1; text-align: center; }
+.ai-matrix-wrap { margin-top: 10px; border: 1px solid var(--border-card); border-radius: 12px; overflow: hidden; background: var(--bg-main); }
+.ai-matrix-table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: normal; }
+.ai-matrix-table th, .ai-matrix-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-card); text-align: center; vertical-align: middle; }
+.ai-matrix-table tr:last-child th, .ai-matrix-table tr:last-child td { border-bottom: 0; }
+.ai-matrix-table thead th { background: var(--bg-card-subtle); color: var(--text-secondary); font-size: 11px; font-weight: 700; padding: 8px 10px; }
+.ai-matrix-table thead th:first-child, .ai-matrix-table tbody th { text-align: left; }
+.ai-matrix-table tbody th { font-weight: 600; width: 116px; }
+.ai-matrix-table input[type="number"] { min-height: 36px; height: 36px; width: 72px; margin: 0 auto; padding: 4px 6px; text-align: center; font-weight: 700; }
+.ai-diff-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.ai-diff-pill.easy { background: var(--emerald-light); color: var(--emerald); }
+.ai-diff-pill.med { background: var(--amber-light); color: var(--amber); }
+.ai-diff-pill.hard { background: var(--rose-light); color: var(--rose); }
+.field-hint.error-text { color: var(--rose); font-weight: 600; }
+.field-hint.warn-text { color: var(--amber); font-weight: 600; }
 .ai-preview > .panel-heading { padding: 20px 22px; margin: 0; border-bottom: 1px solid var(--border-card); }
 .ai-batch-nav { padding: 14px 22px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .ai-batch-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

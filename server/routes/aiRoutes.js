@@ -20,12 +20,27 @@ const router = express.Router();
  * Yêu cầu quyền ADMIN
  */
 router.post('/generate-question', verifyToken, requireRole('ADMIN'), async (req, res) => {
-  const { language = 'Python', topic = '', difficulty = 'Trung bình', questionType = 'MULTIPLE_CHOICE', sourceText = '', sourceName = '', count: rawCount = 1 } = req.body;
+  const {
+    language = 'Python',
+    topic = '',
+    difficulty = 'Trung bình',
+    questionType = 'MULTIPLE_CHOICE',
+    sourceText = '',
+    sourceName = '',
+    count: rawCount = 1,
+    excludeQuestions = []
+  } = req.body;
   const count = Math.min(Math.max(parseInt(rawCount, 10) || 1, 1), 10);
 
   const cleanSourceText = typeof sourceText === 'string' ? sourceText.trim().slice(0, 50000) : '';
   const cleanSourceName = typeof sourceName === 'string' ? sourceName.trim().slice(0, 200) : '';
   const cleanTopic = typeof topic === 'string' ? topic.trim().slice(0, 2000) : '';
+  const cleanExclude = Array.isArray(excludeQuestions)
+    ? excludeQuestions
+        .filter(item => typeof item === 'string' && item.trim())
+        .map(item => item.trim().slice(0, 160))
+        .slice(0, 30)
+    : [];
 
   if (!cleanTopic && !cleanSourceText) {
     return res.status(400).json({ success: false, error: 'Vui lòng nhập chủ đề hoặc cung cấp nội dung tài liệu nguồn để tạo câu hỏi!' });
@@ -113,6 +128,10 @@ Lưu ý:
 - Nếu questionType là 'CODE_RUN': testCases phải có ít nhất 1-2 bộ test case hợp lệ.
 - Trường "sources" KHÔNG ĐƯỢC RỖNG; mỗi câu hỏi phải có từ 1 đến 3 nguồn tham khảo tương ứng chính xác với nội dung câu hỏi.
 ${count > 1 ? `- Hãy sinh đúng ${count} câu hỏi phong phú, không trùng lặp nhau.` : ''}
+${cleanExclude.length ? `
+KHÔNG lặp lại nội dung hoặc ý tưởng quá giống với các câu hỏi đã tạo trước đó sau đây:
+${cleanExclude.map((text, idx) => `${idx + 1}. ${text}`).join('\n')}
+` : ''}
 `;
 
   // Dịch vụ AI chỉ hoạt động khi có cấu hình hợp lệ.

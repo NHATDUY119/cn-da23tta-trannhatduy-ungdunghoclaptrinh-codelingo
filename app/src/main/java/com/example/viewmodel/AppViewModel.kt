@@ -129,6 +129,8 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     var syncStatus by mutableStateOf(SyncStatus.IDLE)
         private set
 
+    private var loadedChaptersLanguage: String? = null
+
     /**
      * Làm mới danh sách bài học từ Cache hoặc Assets theo ngôn ngữ được chỉ định.
      */
@@ -137,6 +139,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         val chapters = curriculumRepo.loadChapters(lang)
         _currentChapters.value = chapters
         currentCurriculumVersion = curriculumRepo.getLocalVersion(lang)
+        loadedChaptersLanguage = lang
     }
 
     /**
@@ -601,9 +604,22 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
 
             // Khởi tạo giáo trình và lắng nghe thay đổi ngôn ngữ học
             refreshCurriculum()
+            // Chỉ xóa optimisticLanguage khi Room thực sự phát ra đúng ngôn ngữ vừa chọn (tránh giật 1 frame)
+            viewModelScope.launch {
+                userProgressRepo.userProgressFlow.collect { progress ->
+                    val opt = optimisticLanguage.value
+                    if (progress != null && opt != null &&
+                        progress.userId == opt.first && progress.currentLanguage == opt.second
+                    ) {
+                        optimisticLanguage.value = null
+                    }
+                }
+            }
             viewModelScope.launch {
                 userProgress.map { it?.currentLanguage }.distinctUntilChanged().collect { language ->
-                    if (language != null) refreshCurriculum(language)
+                    if (language != null && language != loadedChaptersLanguage) {
+                        refreshCurriculum(language)
+                    }
                 }
             }
 
@@ -697,7 +713,6 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
                 throw e
             } catch (e: Exception) {
                 android.util.Log.w("AppViewModel", "Lỗi lưu ngôn ngữ: ${e.message}")
-            } finally {
                 if (uid != null && optimisticLanguage.value == (uid to language)) {
                     optimisticLanguage.value = null
                 }

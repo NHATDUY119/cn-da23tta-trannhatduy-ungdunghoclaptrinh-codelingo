@@ -389,5 +389,113 @@ test('Điều hướng câu hỏi hỗ trợ chế độ Ô số gọn, Danh sá
   assert.equal(get('questionSearchInput'), search);
 });
 
+test('Soạn AI tự chia lô 5 câu khi tạo > 5 câu, gửi excludeQuestions và giữ lại câu nếu lô sau lỗi', async t => {
+  let seq = 0;
+  const { w, get, requests } = await createUI(t, (url, options) => {
+    if (url === '/api/ai/generate-question') {
+      const body = JSON.parse(options.body);
+      const batch = Array.from({ length: body.count }, () => {
+        seq++;
+        return {
+          ...fixture().chapters[0].lessons[0].questions[0],
+          questionText: `Câu AI ${seq}`
+        };
+      });
+      return reply({ success: true, question: batch[0], questions: batch });
+    }
+  });
+  w.switchMainView('ai');
+  w.setAiCount(12);
+  get('aiTopicInput').value = 'Vòng lặp Python';
+  await w.generateAiQuestion();
+
+  const aiReqs = requests.filter(r => r.url === '/api/ai/generate-question').map(r => JSON.parse(r.body));
+  assert.deepEqual(aiReqs.map(r => r.count), [5, 5, 2]);
+  assert.deepEqual(aiReqs[0].excludeQuestions, []);
+  assert.equal(aiReqs[1].excludeQuestions.length, 5);
+  assert.equal(aiReqs[2].excludeQuestions.length, 10);
+  assert.equal(w.eval('currentAiGeneratedQuestions.length'), 12);
+  assert.equal(get('btnAppendAi').hidden, false);
+  assert.match(get('btnInsertAllAi').textContent, /12 câu/);
+
+  // Mô phỏng lô lỗi khi bấm Tạo thêm: vẫn giữ nguyên 12 câu cũ
+  let failedOnce = false;
+  const origFetch = w.fetch;
+  w.fetch = async (url, options) => {
+    if (url === '/api/ai/generate-question' && !failedOnce) {
+      failedOnce = true;
+      return reply({ error: 'Quá tải tạm thời' }, 503);
+    }
+    return origFetch(url, options);
+  };
+  w.setAiCount(2);
+  await w.generateAiQuestion(null, true);
+  assert.equal(w.eval('currentAiGeneratedQuestions.length'), 12);
+  assert.match(get('toastContainer').textContent, /Giữ lại|giữ lại/i);
+});
+
+test('Soạn AI chặn nhập vượt 20 câu và hỗ trợ ma trận phối hợp (Dạng & Độ khó)', async t => {
+  const { w, get, requests } = await createUI(t, (url, options) => {
+    if (url === '/api/ai/generate-question') {
+      const body = JSON.parse(options.body);
+      const base = body.questionType === 'FILL_BLANK'
+        ? fixture().chapters[0].lessons[0].questions[1]
+        : fixture().chapters[0].lessons[0].questions[0];
+      const questions = Array.from({ length: body.count }, (_, idx) => ({
+        ...base,
+        questionText: `${body.difficulty} ${body.questionType} #${idx + 1}`
+      }));
+      return reply({ success: true, question: questions[0], questions });
+    }
+  });
+  w.switchMainView('ai');
+  get('aiTopicInput').value = 'Biến trong Python';
+
+  // Nhập 60 bị chặn ngay về 20 và hiện nhắc nhở
+  get('aiCountSelect').value = '60';
+  w.handleAiCountInput(get('aiCountSelect'));
+  assert.equal(get('aiCountSelect').value, '20');
+  assert.equal(get('aiCountHint').hidden, false);
+  assert.match(get('aiCountHint').textContent, /20 câu/);
+
+  // Chuyển sang ma trận Phối hợp (Dạng & Độ khó)
+  w.switchAiPlanMode('matrix');
+  assert.equal(get('aiQuickPlanBox').hidden, true);
+  assert.equal(get('aiMatrixPlanBox').hidden, false);
+
+  get('aiMixEasyMc').value = '1';
+  get('aiMixEasyFill').value = '0';
+  get('aiMixMedMc').value = '2';
+  get('aiMixMedFill').value = '1';
+  get('aiMixHardMc').value = '0';
+  get('aiMixHardFill').value = '2';
+  w.updateAiMatrixSummary();
+  assert.match(get('aiMatrixSummary').textContent, /Tổng: 6 câu \(3 trắc nghiệm · 3 điền đáp án\) · 4 lô/);
+
+  await w.generateAiQuestion();
+  const aiReqs = requests.filter(r => r.url === '/api/ai/generate-question').map(r => JSON.parse(r.body));
+  assert.deepEqual(
+    aiReqs.map(r => [r.difficulty, r.questionType, r.count]),
+    [
+      ['Dễ', 'MULTIPLE_CHOICE', 1],
+      ['Trung bình', 'MULTIPLE_CHOICE', 2],
+      ['Trung bình', 'FILL_BLANK', 1],
+      ['Khó', 'FILL_BLANK', 2]
+    ]
+  );
+  assert.equal(w.eval('currentAiGeneratedQuestions.length'), 6);
+
+  // Cộng dồn thêm 1 câu Nâng cao Trắc nghiệm
+  get('aiMixEasyMc').value = '0';
+  get('aiMixMedMc').value = '0';
+  get('aiMixMedFill').value = '0';
+  get('aiMixHardMc').value = '1';
+  get('aiMixHardFill').value = '0';
+  await w.generateAiQuestion(null, true);
+  assert.equal(w.eval('currentAiGeneratedQuestions.length'), 7);
+  assert.match(get('btnInsertAllAi').textContent, /7 câu/);
+});
+
+
 
 

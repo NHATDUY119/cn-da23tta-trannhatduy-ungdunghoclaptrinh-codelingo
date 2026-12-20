@@ -223,35 +223,86 @@
               <input id="aiExtraTopicInput" placeholder="Ví dụ: Tập trung vào cú pháp, lỗi hay gặp hoặc câu hỏi vận dụng...">
             </div>
 
-            <div class="form-row-3">
-              <div>
-                <label for="aiCountSelect">Số lượng</label>
-                <select id="aiCountSelect">
-                  <option value="1">1 câu</option>
-                  <option value="3" selected>3 câu</option>
-                  <option value="5">5 câu</option>
-                  <option value="10">10 câu</option>
-                </select>
+            <label>Cách chia câu hỏi</label>
+            <div class="segmented-control ai-plan-tabs" role="tablist" aria-label="Chọn cách chia câu hỏi">
+              <button type="button" id="tabAiPlanQuick" class="active" onclick="switchAiPlanMode('quick')" role="tab" aria-selected="true">Tạo nhanh</button>
+              <button type="button" id="tabAiPlanMatrix" onclick="switchAiPlanMode('matrix')" role="tab" aria-selected="false">Phối hợp (Dạng &amp; Độ khó)</button>
+            </div>
+
+            <div id="aiQuickPlanBox">
+              <div class="form-row">
+                <div>
+                  <label for="aiDifficultySelect">Độ khó</label>
+                  <select id="aiDifficultySelect">
+                    <option value="Dễ">Cơ bản</option>
+                    <option value="Trung bình" selected>Trung bình</option>
+                    <option value="Khó">Nâng cao</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="aiQuestionTypeSelect">Dạng bài</label>
+                  <select id="aiQuestionTypeSelect">
+                    <option value="MULTIPLE_CHOICE">Trắc nghiệm</option>
+                    <option value="FILL_BLANK">Điền đáp án</option>
+                  </select>
+                </div>
               </div>
-              <div>
-                <label for="aiDifficultySelect">Độ khó</label>
-                <select id="aiDifficultySelect">
-                  <option value="Dễ">Cơ bản</option>
-                  <option value="Trung bình" selected>Trung bình</option>
-                  <option value="Khó">Nâng cao</option>
-                </select>
-              </div>
-              <div>
-                <label for="aiQuestionTypeSelect">Dạng bài</label>
-                <select id="aiQuestionTypeSelect">
-                  <option value="MULTIPLE_CHOICE">Trắc nghiệm</option>
-                  <option value="FILL_BLANK">Điền đáp án</option>
-                </select>
+
+              <div id="aiSingleCountBox">
+                <label for="aiCountSelect">Số lượng câu (1–20)</label>
+                <div class="ai-count-row">
+                  <input id="aiCountSelect" type="number" min="1" max="20" step="1" value="3" oninput="handleAiCountInput(this)" onblur="finalizeAiCountInput(this)">
+                  <div class="ai-count-chips" role="group" aria-label="Chọn nhanh số lượng câu">
+                    <button type="button" class="chip-btn" data-count="1" onclick="setAiCount(1)">1</button>
+                    <button type="button" class="chip-btn" data-count="2" onclick="setAiCount(2)">2</button>
+                    <button type="button" class="chip-btn active" data-count="3" onclick="setAiCount(3)">3</button>
+                    <button type="button" class="chip-btn" data-count="5" onclick="setAiCount(5)">5</button>
+                    <button type="button" class="chip-btn" data-count="10" onclick="setAiCount(10)">10</button>
+                    <button type="button" class="chip-btn" data-count="20" onclick="setAiCount(20)">20</button>
+                  </div>
+                </div>
+                <div id="aiCountHint" class="field-hint" hidden></div>
               </div>
             </div>
 
-            <p class="field-hint">AI luôn đính kèm nguồn tham khảo chính thức hoặc từ tài liệu bạn cung cấp để đối chiếu.</p>
-            <button id="btnTriggerAi" class="btn primary" type="submit">✦ Tạo câu hỏi</button>
+            <div id="aiMatrixPlanBox" hidden>
+              <div class="ai-matrix-wrap">
+                <table class="ai-matrix-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Độ khó</th>
+                      <th scope="col">Trắc nghiệm</th>
+                      <th scope="col">Điền đáp án</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row"><span class="ai-diff-pill easy">Cơ bản</span></th>
+                      <td><input id="aiMixEasyMc" type="number" min="0" max="20" step="1" value="1" aria-label="Số câu Cơ bản Trắc nghiệm" oninput="handleAiMatrixInput(this)" onblur="finalizeAiMatrixInput(this)"></td>
+                      <td><input id="aiMixEasyFill" type="number" min="0" max="20" step="1" value="0" aria-label="Số câu Cơ bản Điền đáp án" oninput="handleAiMatrixInput(this)" onblur="finalizeAiMatrixInput(this)"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><span class="ai-diff-pill med">Trung bình</span></th>
+                      <td><input id="aiMixMedMc" type="number" min="0" max="20" step="1" value="2" aria-label="Số câu Trung bình Trắc nghiệm" oninput="handleAiMatrixInput(this)" onblur="finalizeAiMatrixInput(this)"></td>
+                      <td><input id="aiMixMedFill" type="number" min="0" max="20" step="1" value="1" aria-label="Số câu Trung bình Điền đáp án" oninput="handleAiMatrixInput(this)" onblur="finalizeAiMatrixInput(this)"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row"><span class="ai-diff-pill hard">Nâng cao</span></th>
+                      <td><input id="aiMixHardMc" type="number" min="0" max="20" step="1" value="0" aria-label="Số câu Nâng cao Trắc nghiệm" oninput="handleAiMatrixInput(this)" onblur="finalizeAiMatrixInput(this)"></td>
+                      <td><input id="aiMixHardFill" type="number" min="0" max="20" step="1" value="0" aria-label="Số câu Nâng cao Điền đáp án" oninput="handleAiMatrixInput(this)" onblur="finalizeAiMatrixInput(this)"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="aiMatrixSummary" class="field-hint">Tổng: 4 câu (3 trắc nghiệm · 1 điền đáp án) · 2 lô.</div>
+            </div>
+
+            <p class="field-hint">Mỗi lần tạo tối đa 20 câu (tự chia lô ≤5 câu/lần để tránh timeout và hạn chế trùng lặp). Cần hơn 20 câu thì dùng nút “+ Tạo thêm vào bộ đề”.</p>
+            <div class="ai-generate-actions">
+              <button id="btnTriggerAi" class="btn primary" type="submit">✦ Tạo bộ mới</button>
+              <button id="btnAppendAi" class="btn" type="button" onclick="generateAiQuestion(null, true)" hidden>+ Tạo thêm vào bộ đề</button>
+              <button id="btnStopAi" class="btn danger" type="button" onclick="stopAiGeneration()" hidden>Dừng</button>
+            </div>
           </form>
 
           <section class="panel ai-preview">
