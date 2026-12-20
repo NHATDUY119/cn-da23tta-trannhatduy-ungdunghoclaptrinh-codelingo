@@ -115,7 +115,9 @@ class UserProgressRepository(
         val today = getTodayDate()
         if (progress.lastActiveDate.isEmpty()) return
 
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("Asia/Bangkok")
+        }
         try {
             val lastDate = sdf.parse(progress.lastActiveDate)
             val todayDate = sdf.parse(today)

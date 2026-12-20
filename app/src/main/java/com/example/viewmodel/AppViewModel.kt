@@ -125,6 +125,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     var syncMessage by mutableStateOf<String?>(null)
         private set
 
+    enum class SyncStatus { IDLE, SUCCESS, ERROR }
+    var syncStatus by mutableStateOf(SyncStatus.IDLE)
+        private set
+
     /**
      * Làm mới danh sách bài học từ Cache hoặc Assets theo ngôn ngữ được chỉ định.
      */
@@ -144,10 +148,6 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
         viewModelScope.launch {
             isSyncingCloud = true
             try {
-                val pending = pendingActions.value
-                if (pending.isNotEmpty() && pending.all { it.error.isNotEmpty() }) {
-                    progressSyncRepo.discardRejected(uid)
-                }
                 val displayName = authRepo.getUserDisplayName()
                 val isGuest = authRepo.isGuestUser()
                 userProgressRepo.syncWithCloud(uid, displayName, isGuest).getOrThrow()
@@ -162,6 +162,7 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
                     refreshCurriculum(lang)
                 }
 
+                syncStatus = SyncStatus.SUCCESS
                 syncMessage = when {
                     curriculumResult.hasUpdate -> curriculumResult.message
                     isGuest -> "Tiến độ Khách lưu trên máy. Đăng nhập để lưu Cloud!"
@@ -170,12 +171,14 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
                 onComplete?.invoke(true)
             } catch(e:kotlinx.coroutines.CancellationException){throw e
             } catch (e: Exception) {
+                syncStatus = SyncStatus.ERROR
                 syncMessage = "Lỗi đồng bộ: ${e.localizedMessage}"
                 onComplete?.invoke(false)
             } finally {
                 isSyncingCloud = false
                 delay(3000)
                 syncMessage = null
+                syncStatus = SyncStatus.IDLE
             }
         }
     }
@@ -554,20 +557,30 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
             viewModelScope.launch {
                 while (true) {
                     delay(15000)
-                    userProgressRepo.getUserProgressDirect()?.let {
-                        userProgressRepo.checkAndRecoverHearts(it)
+                    userProgressRepo.getUserProgressDirect()?.let { current ->
+                        userProgressRepo.checkAndRecoverHearts(current)
+                        val refreshed = userProgressRepo.getUserProgressDirect()
+                        if (refreshed != null && refreshed.hearts > 0 && lessonModel.isOutOfHearts) {
+                            lessonModel.clearOutOfHearts()
+                        }
                     }
                 }
             }
 
             NotificationHelper.createNotificationChannel(application)
-            // Lắng nghe thay đổi tài khoản để tự động nạp đúng bảng nhiệm vụ của tài khoản đó
+            // Lắng nghe thay đổi tài khoản để nạp đúng bảng nhiệm vụ và xóa sạch trạng thái phiên cũ
             viewModelScope.launch {
                 authRepo.currentUserFlow.collect { user ->
                     loadDailyQuests()
+                    lessonModel.abandonLesson()
                     reviewModel.reset()
+                    shopModel.clearMessage()
+                    shopModel.clearChestReward()
                     learningTools.clearAiExplanation()
                     learningTools.clearCodeRunOutput()
+                    clearPlaygroundInitialData()
+                    syncMessage = null
+                    syncStatus = SyncStatus.IDLE
                 }
             }
 

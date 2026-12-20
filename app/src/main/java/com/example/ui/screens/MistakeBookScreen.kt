@@ -71,6 +71,7 @@ fun MistakeBookScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBlack)
+            .imePadding()
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { focusManager.clearFocus() })
             },

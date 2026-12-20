@@ -25,10 +25,16 @@ const gameRoutes = require('./routes/gameRoutes');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Tin cậy proxy (Vercel / reverse proxy) để lấy đúng IP khi rate-limit
+app.set('trust proxy', 1);
+
 // Cấu hình Middleware
 app.use(cors());
-app.use(express.json({ limit: '15mb' }));
-app.use(express.urlencoded({ extended: true }));
+// Chỉ mở giới hạn payload lớn cho API xuất bản giáo trình và tạo câu hỏi AI từ file
+app.use('/api/curriculum', express.json({ limit: '15mb' }));
+app.use('/api/ai/generate-question', express.json({ limit: '5mb' }));
+app.use('/api/admin/games/publish', express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '1mb' }));
 
 // Phục vụ thư mục Web Admin tĩnh (Modern Slate Admin CMS)
 app.use('/admin', express.static(path.join(__dirname, 'public')));
@@ -73,11 +79,13 @@ function getLocalIpAddress() {
 const { rateLimit } = require('./middleware/rateLimit');
 const {verifyToken,requireRole}=require('./middleware/authMiddleware');
 app.use('/api/auth', rateLimit('auth', 20), authRoutes);
+app.use('/api/courses', rateLimit('courses', 60));
+app.use('/api/curriculum', rateLimit('curriculum', 60));
 app.use('/api', curriculumRoutes); // Phục vụ /api/courses và /api/curriculum/...
-app.use('/api/leaderboard', leaderboardRoutes);
-app.use('/api/progress', progressRoutes);
-app.use('/api/games', gameRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api/leaderboard', rateLimit('leaderboard', 60), leaderboardRoutes);
+app.use('/api/progress', rateLimit('progress', 120), progressRoutes);
+app.use('/api/games', rateLimit('games', 60), gameRoutes);
+app.use('/api/admin', rateLimit('admin', 120), adminRoutes);
 app.use('/api/ai', rateLimit('ai', 15), aiRoutes);
 app.use('/api/compile', rateLimit('compile', 20), compilerRoutes);
 
@@ -151,11 +159,6 @@ app.get('/api/stats', verifyToken, requireRole('ADMIN'), async (req, res) => {
     console.error('[Stats Error]:', err);
     res.status(500).json({ success: false, error: 'Không thể tải thống kê.' });
   }
-});
-
-// Điều hướng mặc định về Web Admin CMS
-app.get('/', (req, res) => {
-  res.redirect('/admin');
 });
 
 app.use((error, req, res, next) => {

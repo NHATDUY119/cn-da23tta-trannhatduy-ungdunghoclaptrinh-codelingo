@@ -148,7 +148,7 @@ fun ShopScreen(
                 title = "Hồi một tim",
                 description = "Nạp nhanh 1 tim khẩn cấp giúp bạn tiếp tục trả lời câu hỏi.",
                 cost = "15 Kim cương",
-                costMet = progress.gems >= 15,
+                costMet = progress.gems >= 15 && progress.hearts < 10,
                 icon = Icons.Default.Favorite,
                 iconTint = StatusError,
                 onPurchase = { viewModel.buyOneHeart() }
@@ -159,7 +159,7 @@ fun ShopScreen(
                 title = "Hồi đầy tim",
                 description = "Hồi phục toàn bộ tim tối đa lập tức (giới hạn 10 tim).",
                 cost = "100 Kim cương",
-                costMet = progress.gems >= 100,
+                costMet = progress.gems >= 100 && progress.hearts < 10,
                 icon = Icons.Default.VolunteerActivism,
                 iconTint = StatusError,
                 onPurchase = { viewModel.refillAllHearts() }

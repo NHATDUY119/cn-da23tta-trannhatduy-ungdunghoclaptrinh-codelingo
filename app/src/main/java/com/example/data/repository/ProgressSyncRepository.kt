@@ -20,6 +20,10 @@ class ProgressSyncRepository(private val context: Context, private val database:
     private val schedule: (Context) -> Unit = SyncWorker::schedule,
     private val mutex: Mutex = SessionTransactions.mutex) {
     val pendingFlow = database.syncDao().pendingFlow()
+    private val chestRewardsByEvent = mutableMapOf<String, com.example.domain.ChestReward>()
+    fun takeChestReward(eventId: String): com.example.domain.ChestReward? = synchronized(chestRewardsByEvent) {
+        chestRewardsByEvent.remove(eventId)
+    }
     private val userAdapter=com.squareup.moshi.Moshi.Builder().addLast(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory()).build().adapter(UserDto::class.java)
     suspend fun hasAccount(userId:String)=database.syncDao().progress(userId)!=null
     suspend fun snapshot(userId:String):Pair<UserProgress,List<LessonProgress>>? = mutex.withLock {
@@ -100,6 +104,22 @@ class ProgressSyncRepository(private val context: Context, private val database:
                 val response=api.submitEvent(request)
                 val body=response.body()
                 if(response.isSuccessful && body?.success==true && body.user?.id==userId) {
+                    if (action.kind == "purchase") {
+                        val dataMap = body.data
+                        val rType = dataMap?.get("rewardType") as? String
+                        val xpAmt = (dataMap?.get("xpGained") as? Number)?.toInt() ?: 0
+                        val gemAmt = (dataMap?.get("gemsGained") as? Number)?.toInt() ?: 0
+                        val heartAmt = (dataMap?.get("heartsGained") as? Number)?.toInt() ?: 0
+                        val reward = when (rType) {
+                            "xp" -> if (xpAmt > 0) com.example.domain.ChestReward("xp", xpAmt, "+$xpAmt XP ⚡") else null
+                            "gems" -> if (gemAmt > 0) com.example.domain.ChestReward("gems", gemAmt, "+$gemAmt Kim cương 💎") else null
+                            "hearts" -> if (heartAmt > 0) com.example.domain.ChestReward("hearts", heartAmt, "+$heartAmt Tim ❤️") else null
+                            else -> null
+                        }
+                        if (reward != null) {
+                            synchronized(chestRewardsByEvent) { chestRewardsByEvent[action.eventId] = reward }
+                        }
+                    }
                     database.withTransaction {
                         database.syncDao().acknowledge(action.eventId,userId)
                         database.userProgressDao().saveUserProgress(project(confirmedBase(body.user),database.syncDao().pending(userId)))

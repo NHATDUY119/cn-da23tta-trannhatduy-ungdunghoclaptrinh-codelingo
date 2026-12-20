@@ -118,7 +118,7 @@ ${count > 1 ? `- Hãy sinh đúng ${count} câu hỏi phong phú, không trùng 
   // Dịch vụ AI chỉ hoạt động khi có cấu hình hợp lệ.
   if (!apiKey) return res.status(503).json({ success: false, error: 'Chưa cấu hình dịch vụ AI.' });
 
-  // Các model dự phòng khi dịch vụ chưa phản hồi.
+  // Các model dự phòng với ngân sách tổng 8.5s (tránh vượt giới hạn timeout Vercel Serverless)
   const CANDIDATE_MODELS = [
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
@@ -126,10 +126,13 @@ ${count > 1 ? `- Hãy sinh đúng ${count} câu hỏi phong phú, không trùng 
     'gemini-2.5-flash-lite'
   ];
 
+  const aiDeadline = Date.now() + 8500;
   let rawText = null;
   let lastError = null;
 
   for (const model of CANDIDATE_MODELS) {
+    const remaining = aiDeadline - Date.now();
+    if (remaining < 1500) break;
     try {
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
       const response = await fetch(apiUrl, {
@@ -145,7 +148,7 @@ ${count > 1 ? `- Hãy sinh đúng ${count} câu hỏi phong phú, không trùng 
             responseMimeType: 'application/json'
           }
         }),
-        signal: AbortSignal.timeout(6000)
+        signal: AbortSignal.timeout(Math.min(4500, remaining))
       });
 
       const data = await response.json();
@@ -170,9 +173,9 @@ ${count > 1 ? `- Hãy sinh đúng ${count} câu hỏi phong phú, không trùng 
   }
 
   if (!rawText) {
-    return res.status(500).json({
+    return res.status(503).json({
       success: false,
-      error: `Hệ thống AI đang quá tải trên toàn bộ máy chủ Google. Chi tiết: ${lastError || 'Không có phản hồi'}`
+      error: 'Hệ thống AI tạm thời chưa phản hồi kịp. Vui lòng thử lại sau ít giây.'
     });
   }
 
@@ -229,7 +232,7 @@ ${count > 1 ? `- Hãy sinh đúng ${count} câu hỏi phong phú, không trùng 
     });
   } catch (err) {
     console.error('[AI Parse Error]:', err.message);
-    res.status(500).json({ success: false, error: 'Câu hỏi AI trả về không đúng định dạng: ' + err.message });
+    res.status(500).json({ success: false, error: 'Câu hỏi AI trả về chưa đúng định dạng yêu cầu. Vui lòng thử lại.' });
   }
 });
 
@@ -310,7 +313,7 @@ ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" 
 - Dùng gạch đầu dòng rõ ràng, in đậm **từ khóa**, dùng \`code\` cho các biến hoặc hàm.
 `;
 
-  // Các model dự phòng khi dịch vụ chưa phản hồi.
+  // Các model dự phòng với ngân sách tổng 8.5s (tránh vượt giới hạn timeout Vercel Serverless)
   const CANDIDATE_MODELS = [
     'gemini-3.5-flash-lite',
     'gemini-3.1-flash-lite',
@@ -318,9 +321,12 @@ ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" 
     'gemini-2.5-flash-lite'
   ];
 
+  const aiDeadline = Date.now() + 8500;
   let tutorResponse = null;
 
   for (const model of CANDIDATE_MODELS) {
+    const remaining = aiDeadline - Date.now();
+    if (remaining < 1500) break;
     try {
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
       const response = await fetch(apiUrl, {
@@ -335,7 +341,7 @@ ${userAnswer ? `- Phân tích ngắn gọn vì sao lựa chọn "${userAnswer}" 
             maxOutputTokens: 2500
           }
         }),
-        signal: AbortSignal.timeout(6000)
+        signal: AbortSignal.timeout(Math.min(4500, remaining))
       });
 
       const data = await response.json();

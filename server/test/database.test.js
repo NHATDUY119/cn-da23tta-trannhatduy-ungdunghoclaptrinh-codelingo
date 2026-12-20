@@ -171,13 +171,25 @@ test('Migration, giao dịch, retry, CMS và lịch sử trên PostgreSQL trong 
       assert.equal(bugResult.data.correct,4);
       assert.equal(bugResult.data.tier,1);
 
+      // Chặn gian lận manual_claim khi chưa đạt mốc thưởng đó trong game_sessions
+      await assert.rejects(
+        transact({
+          eventId:randomUUID(),
+          kind:'bughunt',
+          payload:{language:'python',endReason:'manual_claim',tierRank:2,score:90,bestStreak:8,commands:[]},
+          occurredAt:now.toISOString()
+        }),
+        e=>e.statusCode===409
+      );
+
+      // Cho phép manual_claim đúng mốc 1 đã đạt được từ ván chơi hợp lệ phía trên
       const bugManual=await transact({
         eventId:randomUUID(),
         kind:'bughunt',
-        payload:{language:'python',endReason:'manual_claim',tierRank:2,score:90,bestStreak:8,commands:[]},
+        payload:{language:'python',endReason:'manual_claim',tierRank:1,score:50,bestStreak:4,commands:[]},
         occurredAt:now.toISOString()
       });
-      assert.equal(bugManual.data.tier,2);
+      assert.equal(bugManual.data.tier,1);
 
       const bugSessions=await getGameSessions(db,user.id,{gameType:'bughunt',limit:10});
       assert.equal(bugSessions.length,1);

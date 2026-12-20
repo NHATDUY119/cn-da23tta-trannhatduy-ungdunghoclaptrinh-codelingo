@@ -22,7 +22,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.addEventListener('keydown', event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-      event.preventDefault(); if (adminToken && hasUnsavedChanges) saveAndPublish();
+      event.preventDefault();
+      if (!adminToken) return;
+      if (!$('viewGames').hidden && hasGameUnsavedChanges) publishGameOta();
+      else if (!$('viewCurriculum').hidden && hasUnsavedChanges) saveAndPublish();
     }
   });
 });
@@ -30,11 +33,12 @@ async function apiRequest(url, options = {}) {
   const token = adminToken;
   const response = await fetch(url, {...options,headers:{'Content-Type':'application/json',...(token ? {Authorization:`Bearer ${token}`} : {}),...options.headers}});
   if (token !== adminToken) throw new Error('Phiên làm việc đã thay đổi.');
-  if (response.status === 401 || response.status === 403) {
-    handleAuthExpired(); throw new Error('Phiên đăng nhập không còn quyền truy cập. Vui lòng đăng nhập lại.');
-  }
   let data;
-  try { data = await response.json(); } catch { throw new Error('Máy chủ trả về dữ liệu không hợp lệ.'); }
+  try { data = await response.json(); } catch { data = null; }
+  if (response.status === 401 || (response.status === 403 && /đăng nhập|quyền|ADMIN|khóa/i.test(data?.error || ''))) {
+    handleAuthExpired(); throw new Error(data?.error || 'Phiên đăng nhập không còn quyền truy cập. Vui lòng đăng nhập lại.');
+  }
+  if (!data) throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');
   if (token !== adminToken) throw new Error('Phiên làm việc đã thay đổi.');
   if (!response.ok || data.success === false) throw Object.assign(new Error(data.error || 'Không thể thực hiện thao tác.'), {status:response.status});
   return data;
@@ -67,6 +71,9 @@ function clearWorkspace() {
   currentCurriculum = {chapters:[]}; selectedChapterId = selectedLessonId = loadedLanguage = null;
   isLoading = false;
   hasUnsavedChanges = false; allStudentsList = []; currentAiGeneratedQuestion = null; aiGeneration++; loadGeneration++;
+  currentGameCatalog = null; hasGameUnsavedChanges = false; gameLoadGeneration++; editingGameQuestionIndex = -1;
+  if ($('gameQuestionModal')?.open) $('gameQuestionModal').close();
+  if ($('btnPublishGameOta')) resetGameUnsaved();
   currentAiGeneratedQuestions = []; currentAiPreviewIndex = 0; if ($('aiBatchNav')) $('aiBatchNav').hidden = true;
   currentAiSourceMode = 'topic'; currentAiFileContent = ''; currentAiFileName = ''; switchAiSourceMode('topic');
   collapsedChapters.clear(); $('aiPreviewFooter').hidden = true;
@@ -85,7 +92,9 @@ async function handleAdminLogout() {
 function handleAuthExpired() {
   adminToken = adminUser = null;
   localStorage.removeItem('codelingo_admin_token'); localStorage.removeItem('codelingo_admin_user');
-  $('contentModal').close(); checkAdminAuth();
+  if ($('contentModal')?.open) $('contentModal').close();
+  if ($('gameQuestionModal')?.open) $('gameQuestionModal').close();
+  checkAdminAuth();
 }
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
@@ -556,7 +565,7 @@ function switchMainView(view) {
     curriculum:['viewCurriculum','btnNavCurriculum','Giáo trình','NỘI DUNG HỌC TẬP','Chọn bài học để biên soạn câu hỏi.'],
     analytics:['viewAnalytics','btnNavAnalytics','Học viên','THEO DÕI HỌC TẬP','Xem tiến trình và quản lý trạng thái tài khoản.'],
     ai:['viewAiStudio','btnNavAi','Soạn câu hỏi AI','BIÊN SOẠN NỘI DUNG','Tạo bản nháp, kiểm tra và thêm vào giáo trình.'],
-    games:['viewGames','btnNavGames','Trò chơi OTA','NGÂN HÀNG CÂU HỎI TRÒ CHƠI','Quản lý đề Đoán nhanh Output & Săn lỗi Code, xuất bản OTA cho học viên.']
+    games:['viewGames','btnNavGames','Trò chơi trực tuyến','NGÂN HÀNG CÂU HỎI TRÒ CHƠI','Quản lý đề Đoán nhanh Output & Săn lỗi Code, xuất bản trực tuyến cho học viên.']
   };
   for (const [name,d] of Object.entries(definitions)) {
     $(d[0]).hidden = name !== view; $(d[1]).classList.toggle('active',name === view);
@@ -566,7 +575,7 @@ function switchMainView(view) {
   $('publishActions').hidden = view === 'analytics' || view === 'games';
   if (view === 'analytics' && adminToken) refreshStudents();
   if (view === 'ai') { $('aiLangSelect').value = currentLanguage === 'c' ? 'C' : 'Python'; populateAiTargetLessons(selectedLessonId); }
-  if (view === 'games' && adminToken) loadGameCatalog();
+  if (view === 'games' && adminToken && !hasGameUnsavedChanges) loadGameCatalog();
 }
 function initials(name) { return String(name || 'HV').trim().split(/\s+/).slice(-2).map(part=>part[0]).join('').toLocaleUpperCase('vi'); }
 async function refreshStudents() { await Promise.allSettled([fetchAnalytics(),fetchStudentsList()]); }
@@ -604,7 +613,7 @@ function filterStudents() {
     const row = document.createElement('tr'); let date = 'Chưa học';
     if (u.last_active_date) { const parsed = new Date(u.last_active_date); date = Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleDateString('vi-VN'); }
     const isAdmin = String(u.role || '').toUpperCase() === 'ADMIN';
-    row.innerHTML = `<td><div class="student-cell"><span class="avatar">${escapeHtml(initials(u.full_name))}</span><div><strong>${escapeHtml(u.full_name)}</strong><small>${escapeHtml(u.email)}</small></div></div></td><td><span class="role-pill ${isAdmin ? 'admin' : ''}">${isAdmin ? 'Quản trị' : 'Học viên'}</span></td><td><strong>${formatNumber(u.xp)} XP</strong><span class="cell-secondary">${formatNumber(u.gems)} Gems</span></td><td>${formatNumber(u.completed_lessons_count)} bài<span class="cell-secondary">Chuỗi ${formatNumber(u.streak)} ngày</span></td><td>${escapeHtml(date)}</td><td><span class="status-pill ${u.is_active ? '' : 'locked'}">${u.is_active ? 'Hoạt động' : 'Bị khóa'}</span></td><td></td>`;
+    row.innerHTML = `<td><div class="student-cell"><span class="avatar">${escapeHtml(initials(u.full_name))}</span><div><strong>${escapeHtml(u.full_name)}</strong><small>${escapeHtml(u.email)}</small></div></div></td><td><span class="role-pill ${isAdmin ? 'admin' : ''}">${isAdmin ? 'Quản trị' : 'Học viên'}</span></td><td><strong>${formatNumber(u.xp)} XP</strong><span class="cell-secondary">${formatNumber(u.gems)} Kim cương</span></td><td>${formatNumber(u.completed_lessons_count)} bài<span class="cell-secondary">Chuỗi ${formatNumber(u.streak)} ngày</span></td><td>${escapeHtml(date)}</td><td><span class="status-pill ${u.is_active ? '' : 'locked'}">${u.is_active ? 'Hoạt động' : 'Bị khóa'}</span></td><td></td>`;
     const button = document.createElement('button'); button.className = 'text-button' + (u.is_active ? ' danger' : ''); button.textContent = u.is_active ? 'Khóa' : 'Mở khóa';
     button.disabled = u.id === adminUser?.id; button.title = button.disabled ? 'Tài khoản đang đăng nhập' : `${button.textContent} tài khoản`;
     button.onclick = ()=>toggleStudentStatus(u,button); row.lastElementChild.appendChild(button); body.appendChild(row);
@@ -624,7 +633,9 @@ function populateAiTargetLessons(preselect = null) {
     if (group.children.length) select.appendChild(group);
   });
   if (!select.children.length) select.appendChild(new Option('Chưa có bài học. Hãy thêm bài trước.',''));
-  $('btnInsertAi').disabled = !select.value || !currentAiGeneratedQuestion || generatedLanguage !== currentLanguage;
+  const canInsert = Boolean(select.value && currentAiGeneratedQuestion && generatedLanguage === currentLanguage);
+  $('btnInsertAi').disabled = !canInsert;
+  if ($('btnInsertAllAi')) $('btnInsertAllAi').disabled = !canInsert;
 }
 function switchAiSourceMode(mode) {
   currentAiSourceMode = mode;
@@ -761,6 +772,9 @@ async function generateAiQuestion(event) {
     const sourceName = currentAiSourceMode === 'file'
       ? (currentAiFileName || 'File tài liệu Admin tải lên')
       : (currentAiSourceMode === 'text' ? 'Văn bản tài liệu Admin dán' : '');
+    if (sourceText.length > 50000) {
+      showToast('Tài liệu vượt 50.000 ký tự, hệ thống sẽ chỉ dùng 50.000 ký tự đầu tiên.', 'warning');
+    }
     const data = await apiRequest('/api/ai/generate-question',{
       method:'POST',
       body:JSON.stringify({
@@ -817,10 +831,11 @@ let currentGameLang = 'python';
 let currentGameCatalog = null;
 let editingGameQuestionIndex = -1;
 let hasGameUnsavedChanges = false;
+let gameLoadGeneration = 0;
 
 async function switchGameType(type) {
   if (currentGameType === type) return;
-  if (hasGameUnsavedChanges && !await askConfirmation('Chuyển minigame?', 'Các thay đổi Minigame OTA chưa xuất bản sẽ bị mất.', 'Chuyển trò chơi', true)) return;
+  if (hasGameUnsavedChanges && !await askConfirmation('Chuyển trò chơi?', 'Các thay đổi trò chơi chưa xuất bản sẽ bị mất.', 'Chuyển trò chơi', true)) return;
   currentGameType = type;
   $('tabGameRush').classList.toggle('active', type === 'rush');
   $('tabGameBugHunt').classList.toggle('active', type === 'bughunt');
@@ -829,7 +844,7 @@ async function switchGameType(type) {
 
 async function switchGameLang(lang) {
   if (currentGameLang === lang) return;
-  if (hasGameUnsavedChanges && !await askConfirmation('Đổi ngôn ngữ game?', 'Các thay đổi Minigame OTA chưa xuất bản sẽ bị mất.', 'Đổi ngôn ngữ', true)) return;
+  if (hasGameUnsavedChanges && !await askConfirmation('Đổi ngôn ngữ trò chơi?', 'Các thay đổi trò chơi chưa xuất bản sẽ bị mất.', 'Đổi ngôn ngữ', true)) return;
   currentGameLang = lang;
   $('tabGameLangPython').classList.toggle('active', lang === 'python');
   $('tabGameLangC').classList.toggle('active', lang === 'c');
@@ -838,21 +853,25 @@ async function switchGameLang(lang) {
 
 function markGameUnsaved() {
   hasGameUnsavedChanges = true;
-  $('btnPublishGameOta').textContent = 'Xuất bản OTA (Chưa lưu)';
+  $('btnPublishGameOta').textContent = 'Xuất bản (Chưa lưu)';
   $('btnPublishGameOta').classList.add('pulse');
 }
 
 function resetGameUnsaved() {
   hasGameUnsavedChanges = false;
-  $('btnPublishGameOta').textContent = 'Xuất bản OTA';
+  $('btnPublishGameOta').textContent = 'Xuất bản';
   $('btnPublishGameOta').classList.remove('pulse');
 }
 
 async function loadGameCatalog() {
+  const gen = ++gameLoadGeneration;
+  const reqType = currentGameType;
+  const reqLang = currentGameLang;
   $('gameQuestionsSubheading').textContent = 'Đang tải câu hỏi từ máy chủ…';
   $('gameQuestionsContainer').innerHTML = '<div class="table-message">Đang nạp ngân hàng câu hỏi…</div>';
   try {
-    const res = await apiRequest(`/api/admin/games/catalog?gameType=${currentGameType}&language=${currentGameLang}`);
+    const res = await apiRequest(`/api/admin/games/catalog?gameType=${reqType}&language=${reqLang}`);
+    if (gen !== gameLoadGeneration || reqType !== currentGameType || reqLang !== currentGameLang) return;
     currentGameCatalog = res.data;
     resetGameUnsaved();
 
@@ -866,13 +885,23 @@ async function loadGameCatalog() {
     $('cfgMaxAnswers').value = currentGameCatalog.maxAnswers || 30;
 
     const tiers = currentGameCatalog.tiers || [];
-    if (tiers[0]) $('tierBronzeCount').textContent = tiers[0].minCorrect;
-    if (tiers[1]) $('tierSilverCount').textContent = tiers[1].minCorrect;
-    if (tiers[2]) $('tierGoldCount').textContent = tiers[2].minCorrect;
+    const tierEls = [
+      ['tierBronzeCount', 'Đồng', tiers[0]],
+      ['tierSilverCount', 'Bạc', tiers[1]],
+      ['tierGoldCount', 'Vàng', tiers[2]],
+    ];
+    for (const [id, label, t] of tierEls) {
+      if (!t || !$(id)) continue;
+      const pill = $(id).parentElement;
+      if (pill) {
+        pill.innerHTML = `${escapeHtml(t.label || label)}: ≥<span id="${id}">${escapeHtml(String(t.minCorrect))}</span> đúng (+${escapeHtml(String(t.xp ?? 0))} XP · +${escapeHtml(String(t.gems ?? 0))} Kim cương)`;
+      }
+    }
 
     renderGameQuestions();
   } catch (err) {
-    showToast(`Lỗi tải catalog minigame: ${err.message}`, 'error');
+    if (gen !== gameLoadGeneration) return;
+    showToast(`Lỗi tải dữ liệu trò chơi: ${err.message}`, 'error');
     $('gameQuestionsSubheading').textContent = 'Không thể tải câu hỏi';
     $('gameQuestionsContainer').innerHTML = `<div class="table-message">${escapeHtml(err.message)}</div>`;
   }
@@ -1073,6 +1102,11 @@ function saveGameQuestion(event) {
       $('gameModalError').hidden = false;
       return;
     }
+    if (new Set([answer, wrong1, wrong2, wrong3]).size !== 4) {
+      $('gameModalError').textContent = 'Đáp án đúng và 3 lựa chọn sai không được trùng nhau.';
+      $('gameModalError').hidden = false;
+      return;
+    }
     newQ.answer = answer;
     newQ.wrongAnswers = [wrong1, wrong2, wrong3];
   } else {
@@ -1127,7 +1161,7 @@ async function publishGameOta() {
   if (!currentGameCatalog || !Array.isArray(currentGameCatalog.questions)) return;
   const button = $('btnPublishGameOta');
   button.disabled = true;
-  button.textContent = 'Đang xuất bản OTA…';
+  button.textContent = 'Đang xuất bản…';
 
   try {
     const roundSeconds = parseInt($('cfgRoundSeconds').value, 10) || 75;
@@ -1137,6 +1171,7 @@ async function publishGameOta() {
     const payload = {
       gameType: currentGameType,
       language: currentGameLang,
+      expectedRevision: currentGameCatalog.revision || 1,
       roundSeconds,
       maxLives,
       maxAnswers,
@@ -1156,9 +1191,9 @@ async function publishGameOta() {
     $('gameLastUpdated').textContent = `Cập nhật: ${new Date(res.updatedAt).toLocaleString('vi-VN')}`;
     resetGameUnsaved();
 
-    showToast(`Xuất bản OTA thành công! Phiên bản mới: v${res.revision} (${res.totalQuestions} câu hỏi)`);
+    showToast(`Xuất bản thành công! Phiên bản mới: v${res.revision} (${res.totalQuestions} câu hỏi)`);
   } catch (err) {
-    showToast(`Lỗi xuất bản OTA: ${err.message}`, 'error');
+    showToast(`Lỗi xuất bản: ${err.message}`, 'error');
   } finally {
     button.disabled = false;
     if (!hasGameUnsavedChanges) resetGameUnsaved();

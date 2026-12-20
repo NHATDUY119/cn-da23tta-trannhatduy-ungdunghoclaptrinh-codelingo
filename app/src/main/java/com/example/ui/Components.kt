@@ -263,7 +263,7 @@ fun LingoHeader(
                         }
                         HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            HeaderStatChip("$gems", Icons.Default.Diamond, CyberSecondary, "$gems Gems", Modifier.weight(1f)) { showGemsDialog = true }
+                            HeaderStatChip("$gems", Icons.Default.Diamond, CyberSecondary, "$gems Kim cương", Modifier.weight(1f)) { showGemsDialog = true }
                             HeaderStatDivider()
                             HeaderStatChip("$xp", Icons.Default.Bolt, CyberPrimary, "$xp XP", Modifier.weight(1f)) { showXpDialog = true }
                         }
@@ -277,7 +277,7 @@ fun LingoHeader(
                         HeaderStatDivider()
                         HeaderStatChip("$streak", Icons.Default.LocalFireDepartment, CyberYellow, "$streak ngày", Modifier.weight(1f)) { showStreakDialog = true }
                         HeaderStatDivider()
-                        HeaderStatChip("$gems", Icons.Default.Diamond, CyberSecondary, "$gems Gems", Modifier.weight(1f)) { showGemsDialog = true }
+                        HeaderStatChip("$gems", Icons.Default.Diamond, CyberSecondary, "$gems Kim cương", Modifier.weight(1f)) { showGemsDialog = true }
                         HeaderStatDivider()
                         HeaderStatChip("$xp", Icons.Default.Bolt, CyberPrimary, "$xp XP", Modifier.weight(1f)) { showXpDialog = true }
                     }
@@ -459,7 +459,7 @@ fun LingoHeader(
                             accentColor = NavyHeroBg,
                             modifier = Modifier.weight(1.3f)
                         ) {
-                            Text("VÀO SHOP 🛒", color = NavyHeroText, fontFamily = AppFont, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                            Text("VÀO CỬA HÀNG 🛒", color = NavyHeroText, fontFamily = AppFont, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                         }
                     }
                 }

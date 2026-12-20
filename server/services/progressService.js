@@ -132,7 +132,7 @@ function validateRush(payload, customCatalog = null) {
       correct++;
       streak++;
       if (streak > bestStreak) bestStreak = streak;
-      const multiplier = streak >= 5 ? 3 : (streak >= 3 ? 2 : 1);
+      const multiplier = streak >= 9 ? 4 : (streak >= 6 ? 3 : (streak >= 3 ? 2 : 1));
       score += 10 * multiplier;
     } else {
       wrong++;
@@ -165,7 +165,7 @@ function validateBugHunt(payload, customCatalog = null) {
       correct++;
       streak++;
       if (streak > bestStreak) bestStreak = streak;
-      const multiplier = streak >= 5 ? 3 : (streak >= 3 ? 2 : 1);
+      const multiplier = streak >= 9 ? 4 : (streak >= 6 ? 3 : (streak >= 3 ? 2 : 1));
       score += 10 * multiplier;
     } else {
       wrong++;
@@ -182,7 +182,9 @@ async function applyMinigameEvent(client, uid, day, when, gameType, fallbackCata
   try {
     const row = (await client.query('SELECT catalog FROM game_catalogs WHERE game_type=$1 AND language=$2', [gameType, p.language])).rows[0];
     if (row?.catalog) catalog = row.catalog;
-  } catch {}
+  } catch (err) {
+    if (err?.code !== '42P01') throw err;
+  }
 
   const isManual = p.endReason === 'manual_claim' || (!Array.isArray(p.commands) || p.commands.length === 0);
   if (isManual) {
@@ -190,6 +192,23 @@ async function applyMinigameEvent(client, uid, day, when, gameType, fallbackCata
     const rank = Number(p.tierRank) || 1;
     const tier = cat.tiers.find(t => t.rank === rank);
     if (!tier) fail('Mốc thưởng không hợp lệ.');
+    // Chỉ cho phép nhận mốc thưởng đã đạt được qua game_sessions hợp lệ trong ngày (Anti-Cheat)
+    let maxVerifiedCorrect = 0;
+    try {
+      const sRow = (await client.query(
+        `SELECT COALESCE(MAX(correct_count), 0)::int AS max_correct
+         FROM game_sessions
+         WHERE user_id=$1 AND game_type=$2 AND language=$3
+           AND (created_at AT TIME ZONE 'Asia/Bangkok')::date=$4::date`,
+        [uid, gameType, p.language, day]
+      )).rows[0];
+      maxVerifiedCorrect = Number(sRow?.max_correct || 0);
+    } catch (err) {
+      if (err?.code !== '42P01') throw err;
+    }
+    if (maxVerifiedCorrect < tier.minCorrect) {
+      fail('Chưa có lượt chơi hợp lệ đạt mốc thưởng này hôm nay.', 409);
+    }
     const newlyClaimedRanks = [];
     let totalXpGained = 0, totalGemsGained = 0;
     if (await once(client, uid, `${gameType}:${p.language}:${day}:${tier.rank}`)) {
@@ -200,7 +219,7 @@ async function applyMinigameEvent(client, uid, day, when, gameType, fallbackCata
     user.xp += totalXpGained;
     user.gems += totalGemsGained;
     Object.assign(data, {
-      correct: tier.minCorrect,
+      correct: maxVerifiedCorrect,
       tier: tier.rank,
       newlyClaimedRanks,
       xpGained: totalXpGained,
@@ -331,17 +350,14 @@ async function applyEvent(client,uid,event,now = new Date()) {
       user.double_xp_end_at=new Date(Math.max(now.getTime(),new Date(user.double_xp_end_at || 0).getTime())+900000);
     }
     if(p.productId==='chest'){
-      if(p.rewardType==='xp' && Number.isInteger(p.rewardAmount) && p.rewardAmount>=15 && p.rewardAmount<=60){
-        data.xpGained=p.rewardAmount;user.xp+=data.xpGained;
-      }else if(p.rewardType==='gems' && Number.isInteger(p.rewardAmount) && p.rewardAmount>=20 && p.rewardAmount<=50){
-        data.gemsGained=p.rewardAmount;user.gems+=data.gemsGained;
-      }else if(p.rewardType==='hearts' && Number.isInteger(p.rewardAmount) && p.rewardAmount>=1 && p.rewardAmount<=4){
-        data.heartsGained=p.rewardAmount;user.hearts=Math.min(10,user.hearts+data.heartsGained);
+      // Luôn quay thưởng phía server để chống giả mạo phần thưởng từ client (Anti-Cheat)
+      const roll=randomInt(100);
+      if(roll<40){
+        data.rewardType='xp';data.xpGained=randomInt(15,61);user.xp+=data.xpGained;
+      }else if(roll<75){
+        data.rewardType='gems';data.gemsGained=randomInt(20,51);user.gems+=data.gemsGained;
       }else{
-        const roll=randomInt(100);
-        if(roll<40){data.xpGained=randomInt(15,60);user.xp+=data.xpGained;}
-        else if(roll<75){data.gemsGained=randomInt(20,50);user.gems+=data.gemsGained;}
-        else{data.heartsGained=randomInt(1,4);user.hearts=Math.min(10,user.hearts+data.heartsGained);}
+        data.rewardType='hearts';data.heartsGained=randomInt(1,4);user.hearts=Math.min(10,user.hearts+data.heartsGained);
       }
     }
     if(user.hearts===10)user.last_heart_lost_at=null;

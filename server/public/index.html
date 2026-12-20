@@ -33,7 +33,7 @@
       <nav class="main-nav" aria-label="Chức năng biên soạn">
         <button id="btnNavCurriculum" class="nav-item active" onclick="switchMainView('curriculum')" aria-current="page"><span class="nav-icon" aria-hidden="true">▤</span><span>Giáo trình</span></button>
         <button id="btnNavAi" class="nav-item" onclick="switchMainView('ai')"><span class="nav-icon" aria-hidden="true">✦</span><span>Soạn câu hỏi AI</span></button>
-        <button id="btnNavGames" class="nav-item" onclick="switchMainView('games')"><span class="nav-icon" aria-hidden="true">◈</span><span>Minigames OTA</span></button>
+        <button id="btnNavGames" class="nav-item" onclick="switchMainView('games')"><span class="nav-icon" aria-hidden="true">◈</span><span>Trò chơi trực tuyến</span></button>
       </nav>
 
       <div class="nav-caption">VẬN HÀNH</div>
@@ -160,7 +160,7 @@
                 <tr>
                   <th scope="col">Tài khoản</th>
                   <th scope="col">Vai trò</th>
-                  <th scope="col">XP / Gems</th>
+                  <th scope="col">XP / Kim cương</th>
                   <th scope="col">Tiến trình</th>
                   <th scope="col">Hoạt động gần nhất</th>
                   <th scope="col">Trạng thái</th>
@@ -275,13 +275,13 @@
         </div>
       </section>
 
-      <section id="viewGames" class="games-view" aria-label="Quản lý Minigame OTA" hidden>
+      <section id="viewGames" class="games-view" aria-label="Quản lý trò chơi trực tuyến" hidden>
         <div class="panel games-toolbar">
           <div class="games-toolbar-top">
             <div class="games-switchers">
               <div class="game-select-group">
                 <span class="control-label">Trò chơi</span>
-                <div class="segmented-control" role="group" aria-label="Chọn minigame">
+                <div class="segmented-control" role="group" aria-label="Chọn trò chơi">
                   <button id="tabGameRush" class="active" onclick="switchGameType('rush')">Đoán nhanh Output</button>
                   <button id="tabGameBugHunt" onclick="switchGameType('bughunt')">Săn lỗi Code</button>
                 </div>
@@ -297,12 +297,12 @@
 
             <div class="games-actions-bar">
               <div class="games-meta-badge">
-                <span class="badge-label">OTA</span>
+                <span class="badge-label">Phiên bản</span>
                 <strong id="gameRevisionBadge">v1</strong>
                 <span id="gameLastUpdated" class="muted">—</span>
               </div>
               <button class="btn" onclick="openAddGameQuestionModal()">+ Thêm câu hỏi</button>
-              <button id="btnPublishGameOta" class="btn primary" onclick="publishGameOta()">Xuất bản OTA</button>
+              <button id="btnPublishGameOta" class="btn primary" onclick="publishGameOta()">Xuất bản</button>
             </div>
           </div>
 
@@ -374,7 +374,7 @@
     <form id="gameQuestionModalForm" onsubmit="saveGameQuestion(event)">
       <header class="modal-header">
         <div>
-          <h2 id="gameModalTitle">Thêm câu hỏi Minigame</h2>
+          <h2 id="gameModalTitle">Thêm câu hỏi trò chơi</h2>
           <p id="gameModalDescription" class="muted">Nhập mã nguồn và đáp án chuẩn xác.</p>
         </div>
         <button type="button" class="icon-button" onclick="$('gameQuestionModal').close()" aria-label="Đóng">×</button>

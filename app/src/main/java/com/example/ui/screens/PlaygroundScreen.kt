@@ -95,7 +95,7 @@ fun PlaygroundScreen(
                 title = "1. C Hello World Chuẩn",
                 description = "Cấu trúc hàm main() và lệnh printf",
                 language = "C",
-                code = "#include <stdio.h>\n\nint main() {\n    printf(\"Xin chao the gioi C Programming!\\n\");\n    printf(\"Bien dich thanh cong tren GCC 13!\\n\");\n    return 0;\n}"
+                code = "#include <stdio.h>\n\nint main() {\n    printf(\"Xin chao the gioi C Programming!\\n\");\n    printf(\"Bien dich thanh cong tren Cloud Sandbox!\\n\");\n    return 0;\n}"
             ),
             CodeSnippetTemplate(
                 title = "2. Vòng lặp For tính Tổng",
@@ -118,8 +118,8 @@ fun PlaygroundScreen(
         )
     }
 
-    // Mã nguồn hiện tại trong Playground
-    var currentCode by remember(selectedLanguage) {
+    // Mã nguồn hiện tại trong Playground (không key theo selectedLanguage để tránh ghi đè code từ AI Tutor)
+    var currentCode by remember {
         mutableStateOf(
             if (selectedLanguage == "C") cSnippets[0].code else pythonSnippets[0].code
         )
@@ -147,6 +147,7 @@ fun PlaygroundScreen(
             .fillMaxSize()
             .background(CyberBlack)
             .statusBarsPadding()
+            .imePadding()
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         // ── TOP APP BAR ──
@@ -239,6 +240,7 @@ fun PlaygroundScreen(
                         onClick = {
                             if (selectedLanguage != langKey) {
                                 selectedLanguage = langKey
+                                currentCode = if (langKey == "C") cSnippets[0].code else pythonSnippets[0].code
                             }
                         },
                         modifier = Modifier

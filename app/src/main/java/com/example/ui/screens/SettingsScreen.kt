@@ -96,7 +96,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
         val pendingCount = pendingActions.count { it.error.isEmpty() }
 
         if (hasRejected || pendingCount > 0 || syncMsg != null) {
-            val isError = hasRejected || (syncMsg != null && !syncMsg.contains("thành công", ignoreCase = true))
+            val isError = hasRejected || viewModel.syncStatus == AppViewModel.SyncStatus.ERROR
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = if (isError) CyberRed.copy(alpha = 0.12f) else IceBlueContainer,
@@ -308,7 +308,7 @@ fun SettingsScreen(viewModel: AppViewModel) {
                                 fontWeight = FontWeight.ExtraBold,
                                 color = NavyHeroText
                             )
-                            Text("Ví Gems", fontSize = 12.sp, color = NavyHeroMuted)
+                            Text("Kim cương", fontSize = 12.sp, color = NavyHeroMuted)
                         }
                     }
                 }
@@ -523,22 +523,24 @@ fun SettingsScreen(viewModel: AppViewModel) {
 
                 HorizontalDivider(color = CyberSurfaceLight, thickness = 1.dp)
 
-                // Tùy chọn 3: Thông báo nhắc học bài hàng ngày (WorkManager)
-                var reminderEnabled by remember { mutableStateOf(true) }
+                // Tùy chọn 3: Thông báo nhắc học bài hàng ngày (WorkManager) - lưu bền trong SharedPreferences
+                val appPrefs = remember { context.getSharedPreferences("codelingo_prefs", android.content.Context.MODE_PRIVATE) }
+                var reminderEnabled by remember { mutableStateOf(appPrefs.getBoolean("reminder_enabled", true)) }
                 SettingToggleRow(
                     icon = Icons.Default.NotificationsActive,
                     iconTint = CyberPrimary,
                     title = "Nhắc nhở học tập hàng ngày",
-                    subtitle = "Tự động nhắc học lúc 20:00 để duy trì chuỗi Streak",
+                    subtitle = "Tự động nhắc học lúc 20:00 để duy trì chuỗi ngày học",
                     checked = reminderEnabled,
                     onCheckedChange = {
                         reminderEnabled = it
+                        appPrefs.edit().putBoolean("reminder_enabled", it).apply()
                         if (it) {
                             com.example.utils.NotificationHelper.scheduleStreakReminderWork(context)
                             Toast.makeText(context, "Đã bật thông báo nhắc học lúc 20:00", Toast.LENGTH_SHORT).show()
                         } else {
                             com.example.utils.NotificationHelper.cancelStreakReminderWork(context)
-                            Toast.makeText(context, "Đã tắt nhắc nhở Streak", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Đã tắt nhắc nhở hằng ngày", Toast.LENGTH_SHORT).show()
                         }
                     }
                 )

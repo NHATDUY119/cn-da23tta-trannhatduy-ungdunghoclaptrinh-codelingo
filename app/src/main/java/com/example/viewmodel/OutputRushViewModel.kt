@@ -173,6 +173,9 @@ class OutputRushViewModel @JvmOverloads constructor(
     fun setLanguage(lang: String) {
         val normalized = if (lang.equals("C", ignoreCase = true)) "C" else "Python"
         if (phase == RushPhase.PLAYING || normalized == language) return
+        stopRound()
+        result = null
+        historyList.clear()
         _language = normalized
         cachedQuestions = OutputRushQuestionBank.forLanguage(normalized)
         reloadStored()
@@ -261,6 +264,7 @@ class OutputRushViewModel @JvmOverloads constructor(
     }
 
     fun backToReady() {
+        stopRound()
         phase = RushPhase.READY
         result = null
         historyList.clear()
@@ -349,6 +353,12 @@ class OutputRushViewModel @JvmOverloads constructor(
         isLocked = false
         _isPaused = false
         chosenAnswer = null
+        score = 0
+        streak = 0
+        bestStreak = 0
+        correctCount = 0
+        wrongCount = 0
+        commands = JSONArray()
     }
 
     private fun reloadStored() {

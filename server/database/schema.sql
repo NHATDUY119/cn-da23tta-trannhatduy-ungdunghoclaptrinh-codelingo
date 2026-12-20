@@ -231,7 +231,7 @@ CREATE TABLE IF NOT EXISTS daily_quests (
     title VARCHAR(100) NOT NULL,
     description TEXT NOT NULL,
     target_count INT NOT NULL,
-    quest_type VARCHAR(30) NOT NULL CHECK (quest_type IN ('LESSONS_COMPLETED', 'CORRECT_ANSWERS', 'MISTAKES_FIXED')),
+    quest_type VARCHAR(30) NOT NULL CHECK (quest_type IN ('LESSONS_COMPLETED', 'CORRECT_ANSWERS', 'MISTAKES_FIXED', 'PERFECT_LESSONS')),
     reward_type VARCHAR(20) NOT NULL CHECK (reward_type IN ('XP', 'HEARTS', 'GEMS')),
     reward_amount INT NOT NULL
 );
@@ -256,7 +256,7 @@ CREATE TABLE IF NOT EXISTS shop_items (
     name VARCHAR(100) NOT NULL,
     description TEXT NOT NULL,
     price_gems INT NOT NULL CHECK (price_gems >= 0),
-    item_type VARCHAR(30) NOT NULL CHECK (item_type IN ('REFILL_HEARTS', 'STREAK_FREEZE', 'PREMIUM_AVATAR')),
+    item_type VARCHAR(30) NOT NULL CHECK (item_type IN ('REFILL_HEARTS', 'STREAK_FREEZE', 'PREMIUM_AVATAR', 'CHEST', 'XP_BOOSTER')),
     icon_name VARCHAR(50) DEFAULT 'store'
 );
 
@@ -374,34 +374,31 @@ VALUES
     (
         'py_ch1_l1_q3', 
         'py_ch1_l1', 
-        'CODE_RUN', 
+        'FILL_BLANK', 
         3, 
-        'Thực hành gõ code: Hãy viết chương trình khai báo hai số a = 5, b = 10 và in ra tổng của chúng.', 
-        '', 
-        '[]'::jsonb, 
-        '"15"'::jsonb, 
-        'Đáp án đúng là in ra số 15.'
+        'Điền toán tử để in tổng hai biến a = 5 và b = 10:', 
+        'a = 5\nb = 10\nprint(a ... b)', 
+        '["+"]'::jsonb, 
+        '"+"'::jsonb, 
+        'Trong Python, toán tử + dùng để cộng hai giá trị số.'
     )
 ON CONFLICT (id) DO NOTHING;
 
--- Bổ sung starter code và test cases cho câu hỏi CODE_RUN
-UPDATE questions 
-SET 
-    starter_code = 'a = 5\nb = 10\n# Hãy in tổng a + b ở dòng dưới\n',
-    test_cases = '[{"input": "", "expected_output": "15\n", "is_hidden": false}]'::jsonb
-WHERE id = 'py_ch1_l1_q3';
-
--- 6. Danh mục Nhiệm vụ hàng ngày mặc định
+-- 6. Danh mục Nhiệm vụ hàng ngày mặc định (khớp 4 nhiệm vụ trong runtime)
 INSERT INTO daily_quests (id, title, description, target_count, quest_type, reward_type, reward_amount)
 VALUES 
     (1, 'Hoàn thành bài học', 'Hoàn thành 2 bài học trong ngày', 2, 'LESSONS_COMPLETED', 'HEARTS', 1),
     (2, 'Luyện tập chính xác', 'Trả lời đúng 10 câu hỏi bất kỳ', 10, 'CORRECT_ANSWERS', 'XP', 10),
-    (3, 'Ôn tập Sổ lỗi', 'Khắc phục 2 câu sai trong Sổ lỗi', 2, 'MISTAKES_FIXED', 'XP', 5)
+    (3, 'Ôn tập Sổ lỗi', 'Khắc phục 2 câu sai trong Sổ lỗi', 2, 'MISTAKES_FIXED', 'XP', 5),
+    (4, 'Bài học điểm tuyệt đối', 'Đạt 100% độ chính xác ở 1 bài học', 1, 'PERFECT_LESSONS', 'GEMS', 20)
 ON CONFLICT (id) DO NOTHING;
 
--- 7. Danh mục Vật phẩm trong Shop
+-- 7. Danh mục Vật phẩm trong Shop (khớp ID & giá trong runtime)
 INSERT INTO shop_items (id, name, description, price_gems, item_type, icon_name)
 VALUES 
-    ('refill_hearts', 'Hồi Phục Sinh Lực', 'Hồi phục đầy 10/10 Trái tim ngay lập tức để tiếp tục học.', 50, 'REFILL_HEARTS', 'heart_pulse'),
-    ('streak_freeze', 'Đóng Băng Chuỗi (Streak Freeze)', 'Bảo vệ chuỗi ngày học của bạn không bị mất nếu lỡ quên học 1 ngày.', 100, 'STREAK_FREEZE', 'snowflake')
+    ('heart', 'Hồi một tim', 'Nạp nhanh 1 tim để tiếp tục trả lời câu hỏi.', 15, 'REFILL_HEARTS', 'heart'),
+    ('refill', 'Hồi đầy tim', 'Hồi phục toàn bộ tim tối đa (10/10) ngay lập tức.', 100, 'REFILL_HEARTS', 'heart_pulse'),
+    ('chest', 'Rương may mắn', 'Mở rương ngẫu nhiên nhận XP, Kim cương hoặc Tim.', 30, 'CHEST', 'gift'),
+    ('freeze', 'Đóng băng chuỗi', 'Bảo vệ chuỗi ngày học nếu lỡ quên học một ngày (tối đa 2 lượt).', 50, 'STREAK_FREEZE', 'snowflake'),
+    ('booster', 'Nhân đôi XP', 'Nhân đôi toàn bộ XP kiếm được từ bài học trong 15 phút.', 45, 'XP_BOOSTER', 'bolt')
 ON CONFLICT (id) DO NOTHING;

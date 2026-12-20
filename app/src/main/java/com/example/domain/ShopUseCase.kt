@@ -23,11 +23,11 @@ class ShopUseCase(
     fun rollChestReward(): ChestReward {
         return when (random.nextInt(100)) {
             in 0..39 -> {
-                val amount = random.nextInt(15, 60)
+                val amount = random.nextInt(15, 61)
                 ChestReward(type = "xp", amount = amount, description = "+$amount XP ⚡")
             }
             in 40..74 -> {
-                val amount = random.nextInt(20, 50)
+                val amount = random.nextInt(20, 51)
                 ChestReward(type = "gems", amount = amount, description = "+$amount Kim cương 💎")
             }
             else -> {

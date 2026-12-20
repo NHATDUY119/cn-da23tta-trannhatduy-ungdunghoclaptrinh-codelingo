@@ -151,17 +151,22 @@ test('Mua sản phẩm sai không cập nhật số dư',async()=>{
   const client=eventClient();await assert.rejects(applyEvent(client,'u1',{...event,payload:{productId:'unknown'}},now));
   assert.equal(client.calls.some(q=>q.sql.startsWith('UPDATE users')),false);
 });
-test('Mua rương may mắn và cập nhật đúng phần thưởng đã mở',async()=>{
+test('Mua rương may mắn luôn quay thưởng phía server và bỏ qua phần thưởng giả từ client',async()=>{
   const clientXp=eventClient();
-  const resXp=await applyEvent(clientXp,'u1',{...event,eventId:'12345678-1234-1234-1234-123456789099',payload:{productId:'chest',rewardType:'xp',rewardAmount:50}},now);
-  assert.equal(resXp.user.gems,70);
-  assert.equal(resXp.user.xp,50);
-  assert.equal(resXp.data.xpGained,50);
-
-  const clientGems=eventClient();
-  const resGems=await applyEvent(clientGems,'u1',{...event,eventId:'12345678-1234-1234-1234-123456789098',payload:{productId:'chest',rewardType:'gems',rewardAmount:35}},now);
-  assert.equal(resGems.user.gems,105);
-  assert.equal(resGems.data.gemsGained,35);
+  const resXp=await applyEvent(clientXp,'u1',{...event,eventId:'12345678-1234-1234-1234-123456789099',payload:{productId:'chest',rewardType:'gems',rewardAmount:99999}},now);
+  assert.ok(['xp','gems','hearts'].includes(resXp.data.rewardType));
+  if(resXp.data.rewardType==='xp'){
+    assert.ok(resXp.data.xpGained>=15 && resXp.data.xpGained<=60);
+    assert.equal(resXp.user.xp,resXp.data.xpGained);
+    assert.equal(resXp.user.gems,70);
+  }else if(resXp.data.rewardType==='gems'){
+    assert.ok(resXp.data.gemsGained>=20 && resXp.data.gemsGained<=50);
+    assert.equal(resXp.user.gems,70+resXp.data.gemsGained);
+  }else{
+    assert.ok(resXp.data.heartsGained>=1 && resXp.data.heartsGained<=3);
+    assert.equal(resXp.user.hearts,Math.min(10,8+resXp.data.heartsGained));
+    assert.equal(resXp.user.gems,70);
+  }
 });
 test('Output Rush chấm lại đáp án và chọn đúng mốc thưởng',()=>{
   const answers=(language,count,wrongAt=[])=>require('../data/output_rush_catalog.json').questions.filter(q=>q.language===language).slice(0,count)

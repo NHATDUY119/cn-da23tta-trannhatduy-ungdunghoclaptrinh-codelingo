@@ -93,6 +93,18 @@ class AuthRepository(private val context: Context? = null) {
         }
     }
 
+    private fun extractErrorMessage(res: retrofit2.Response<*>, fallback: String): String {
+        val raw = runCatching { res.errorBody()?.string() }.getOrNull().orEmpty()
+        if (raw.isNotBlank()) {
+            val parsed = runCatching {
+                val json = org.json.JSONObject(raw)
+                json.optString("error").ifBlank { json.optString("message") }
+            }.getOrNull()
+            if (!parsed.isNullOrBlank()) return parsed
+        }
+        return fallback
+    }
+
     /** Đăng ký tài khoản mới bằng Email + Password lên Node.js REST API */
     suspend fun signUpWithEmail(
         email: String,
@@ -132,7 +144,7 @@ class AuthRepository(private val context: Context? = null) {
                 saveSession(user)
                 onResult(true, null)
             } else {
-                val errorMsg = res.body()?.error ?: res.body()?.message ?: "Đăng ký không thành công (HTTP ${res.code()})"
+                val errorMsg = res.body()?.error ?: res.body()?.message ?: extractErrorMessage(res, "Đăng ký không thành công (HTTP ${res.code()})")
                 onResult(false, errorMsg)
             }
         } catch(e:kotlinx.coroutines.CancellationException){throw e
@@ -176,7 +188,7 @@ class AuthRepository(private val context: Context? = null) {
                 saveSession(user)
                 onResult(true, null)
             } else {
-                val errorMsg = res.body()?.error ?: "Sai email hoặc mật khẩu"
+                val errorMsg = res.body()?.error ?: extractErrorMessage(res, "Sai email hoặc mật khẩu")
                 onResult(false, errorMsg)
             }
         } catch(e:kotlinx.coroutines.CancellationException){throw e

@@ -47,7 +47,7 @@ router.get('/users', async (req, res) => {
     });
   } catch (err) {
     console.error('[Admin Error - Users]:', err);
-    res.status(500).json({ success: false, error: 'Lỗi tải danh sách người dùng: ' + err.message });
+    res.status(500).json({ success: false, error: 'Không thể tải danh sách người dùng.' });
   }
 });
 
@@ -56,6 +56,10 @@ router.get('/users', async (req, res) => {
  */
 router.patch('/users/:id/toggle-status', async (req, res) => {
   const { id } = req.params;
+
+  if (req.user?.id && id === req.user.id) {
+    return res.status(409).json({ success: false, error: 'Bạn không thể tự khóa tài khoản quản trị đang đăng nhập.' });
+  }
 
   try {
     const userRes = await query('SELECT id, full_name, is_active FROM users WHERE id = $1', [id]);
@@ -75,7 +79,7 @@ router.patch('/users/:id/toggle-status', async (req, res) => {
     });
   } catch (err) {
     console.error('[Admin Error - Toggle Status]:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Không thể cập nhật trạng thái tài khoản.' });
   }
 });
 
@@ -84,10 +88,19 @@ router.patch('/users/:id/toggle-status', async (req, res) => {
  */
 router.get('/analytics', async (req, res) => {
   try {
-    const totalUsersRes = await query('SELECT count(*) FROM users');
-    const avgXpRes = await query('SELECT COALESCE(AVG(xp), 0)::INT as avg_xp FROM users');
-    const totalLessonsCompleted = await query('SELECT count(*) FROM user_lesson_progress WHERE is_completed = true');
-    const totalMistakesRes = await query('SELECT count(*) FROM user_mistakes WHERE is_resolved = false');
+    // Thống kê học viên (loại trừ tài khoản quản trị ADMIN)
+    const totalUsersRes = await query("SELECT count(*) FROM users WHERE UPPER(COALESCE(role, 'STUDENT')) <> 'ADMIN'");
+    const avgXpRes = await query("SELECT COALESCE(AVG(xp), 0)::INT as avg_xp FROM users WHERE UPPER(COALESCE(role, 'STUDENT')) <> 'ADMIN'");
+    const totalLessonsCompleted = await query(`
+      SELECT count(*) FROM user_lesson_progress p
+      JOIN users u ON u.id = p.user_id
+      WHERE p.is_completed = true AND UPPER(COALESCE(u.role, 'STUDENT')) <> 'ADMIN'
+    `);
+    const totalMistakesRes = await query(`
+      SELECT count(*) FROM user_mistakes m
+      JOIN users u ON u.id = m.user_id
+      WHERE m.is_resolved = false AND UPPER(COALESCE(u.role, 'STUDENT')) <> 'ADMIN'
+    `);
 
     // Thống kê tỷ lệ học viên theo vai trò
     const roleStatsRes = await query('SELECT role, count(*) FROM users GROUP BY role');
@@ -122,7 +135,7 @@ router.get('/analytics', async (req, res) => {
     });
   } catch (err) {
     console.error('[Admin Error - Analytics]:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Không thể tải dữ liệu thống kê.' });
   }
 });
 
@@ -140,7 +153,8 @@ router.get('/games/catalog', async (req, res) => {
     });
   } catch (err) {
     const status = err.statusCode || 500;
-    res.status(status).json({ success: false, error: err.message });
+    if (status >= 500) console.error('[Admin Error - Games Catalog]:', err);
+    res.status(status).json({ success: false, error: status < 500 ? err.message : 'Không thể tải ngân hàng câu hỏi trò chơi.' });
   }
 });
 
@@ -154,7 +168,8 @@ router.post('/games/publish', async (req, res) => {
     res.json(result);
   } catch (err) {
     const status = err.statusCode || 500;
-    res.status(status).json({ success: false, error: err.message });
+    if (status >= 500) console.error('[Admin Error - Games Publish]:', err);
+    res.status(status).json({ success: false, error: status < 500 ? err.message : 'Không thể xuất bản ngân hàng câu hỏi trò chơi.' });
   }
 });
 

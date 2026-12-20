@@ -173,7 +173,7 @@ data class CodeRunResponse(
     val exitCode: Int? = null,
     val status: String = "UNAVAILABLE",
     val executionTimeMs: Long = 0,
-    val engine: String = "Piston Sandbox",
+    val engine: String = "Cloud Sandbox",
     val error: String? = null
 )
 
@@ -190,7 +190,7 @@ data class ServerHealthResponse(
 @JsonClass(generateAdapter = true)
 data class ProgressEventRequest(val eventId: String, val kind: String, val payload: Map<String, Any?>, val occurredAt: String)
 @JsonClass(generateAdapter = true)
-data class ProgressEventResponse(val success: Boolean, val user: UserDto? = null, val error: String? = null)
+data class ProgressEventResponse(val success: Boolean, val user: UserDto? = null, val data: Map<String, Any?>? = null, val error: String? = null)
 @JsonClass(generateAdapter = true)
 data class MistakesResponse(val success: Boolean, val mistakes: List<MistakeDto> = emptyList())
 @JsonClass(generateAdapter = true)

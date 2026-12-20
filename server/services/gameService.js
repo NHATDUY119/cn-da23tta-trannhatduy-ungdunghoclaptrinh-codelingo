@@ -110,6 +110,23 @@ function validateCatalogData(gameType, language, data) {
   if (!Array.isArray(tiers) || tiers.length === 0) {
     throw Object.assign(new Error('Thiếu cấu hình các mốc thưởng.'), { statusCode: 400 });
   }
+  for (const t of tiers) {
+    const mc = Number(t?.minCorrect);
+    const xp = Number(t?.xp ?? 0);
+    const gems = Number(t?.gems ?? 0);
+    if (!Number.isInteger(mc) || mc < 1 || !Number.isInteger(xp) || xp < 0 || !Number.isInteger(gems) || gems < 0) {
+      throw Object.assign(new Error('Cấu hình mốc thưởng phải là số nguyên hợp lệ.'), { statusCode: 400 });
+    }
+  }
+  if (gameType === 'rush') {
+    for (const q of data.questions) {
+      const ans = String(q.answer || '').trim();
+      const wrongs = (q.wrongAnswers || []).map(a => String(a || '').trim());
+      if (wrongs.some(w => !w) || new Set([ans, ...wrongs]).size !== 1 + wrongs.length) {
+        throw Object.assign(new Error(`Câu "${q.id}" có đáp án sai bị rỗng hoặc trùng lặp.`), { statusCode: 400 });
+      }
+    }
+  }
 }
 
 async function publishGameCatalog(client, gameType, language, data) {
@@ -120,6 +137,15 @@ async function publishGameCatalog(client, gameType, language, data) {
   }
 
   validateCatalogData(normGame, normLang, data);
+
+  if (data.expectedRevision !== undefined && data.expectedRevision !== null) {
+    const expected = Number(data.expectedRevision);
+    const curRow = (await client.query('SELECT revision FROM game_catalogs WHERE game_type=$1 AND language=$2', [normGame, normLang])).rows[0];
+    const currentRev = curRow ? Number(curRow.revision) : 1;
+    if (!Number.isInteger(expected) || expected !== currentRev) {
+      throw Object.assign(new Error(`Dữ liệu trò chơi đã được cập nhật lên phiên bản v${currentRev}. Vui lòng tải lại trước khi xuất bản.`), { statusCode: 409 });
+    }
+  }
 
   const cleanCatalog = {
     roundSeconds: Math.max(30, Math.min(300, parseInt(data.roundSeconds, 10) || 75)),

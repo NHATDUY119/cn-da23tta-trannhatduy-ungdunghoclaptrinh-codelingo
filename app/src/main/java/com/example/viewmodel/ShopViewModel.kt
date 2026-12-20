@@ -33,37 +33,54 @@ class ShopViewModel(
         isPurchasing = true
         viewModelScope.launch {
             try {
-                // Áp dụng Cập nhật lạc quan (Optimistic Update) tức thì:
-                // Nếu là rương may mắn, quay số trước để gửi cùng event và hiển thị ngay cho người dùng
-                val chestReward = if (product == "chest") ShopUseCase().rollChestReward() else null
+                val guestMode = isGuest()
+                // Khách quay rương cục bộ; tài khoản đăng nhập để máy chủ quay thưởng (chống giả mạo)
+                val localChestReward = if (product == "chest" && guestMode) ShopUseCase().rollChestReward() else null
                 val payload = org.json.JSONObject().put("productId", product)
-                if (chestReward != null) {
-                    payload.put("rewardType", chestReward.type)
-                    payload.put("rewardAmount", chestReward.amount)
-                }
 
                 var resultMsg = "Đã mua vật phẩm thành công!"
                 var updatedHearts = 0
-                repository.record(
+                val eventId = repository.record(
                     "purchase",
                     payload,
                     owner
                 ) { current ->
-                    val result = ShopUseCase().purchaseWithDetails(current, product, chestReward)
-                    resultMsg = result.message
-                    updatedHearts = result.progress.hearts
-                    result.progress
+                    if (product == "chest" && !guestMode) {
+                        check(current.gems >= 30) { "Không đủ Kim cương." }
+                        resultMsg = "Đã mở Rương may mắn! Đang nhận thưởng từ máy chủ..."
+                        updatedHearts = current.hearts
+                        current.copy(gems = current.gems - 30)
+                    } else {
+                        val result = ShopUseCase().purchaseWithDetails(current, product, localChestReward)
+                        resultMsg = result.message
+                        updatedHearts = result.progress.hearts
+                        result.progress
+                    }
                 }
 
                 SoundPlayer.playCorrect()
-                message = resultMsg
-                if (updatedHearts > 0) {
-                    onHeartsRecovered()
+                if (product == "chest" && !guestMode) {
+                    val syncResult = repository.sync(owner)
+                    val serverReward = repository.takeChestReward(eventId)
+                    if (serverReward != null) {
+                        openedChestReward = serverReward
+                        message = "Bạn mở được: ${serverReward.description}"
+                        if (serverReward.type == "hearts") onHeartsRecovered()
+                    } else if (syncResult.isSuccess) {
+                        message = "Đã mở Rương may mắn thành công!"
+                    } else {
+                        message = "Đã mở Rương may mắn! Phần thưởng sẽ cập nhật khi có mạng."
+                    }
+                } else {
+                    message = resultMsg
+                    if (updatedHearts > 0) {
+                        onHeartsRecovered()
+                    }
+                    if (localChestReward != null) {
+                        openedChestReward = localChestReward
+                    }
                 }
-                if (chestReward != null) {
-                    openedChestReward = chestReward
-                }
-                if (isGuest()) backup()
+                if (guestMode) backup()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

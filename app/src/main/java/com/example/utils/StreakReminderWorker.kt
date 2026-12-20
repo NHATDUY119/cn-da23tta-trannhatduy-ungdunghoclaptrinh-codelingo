@@ -31,7 +31,9 @@ class StreakReminderWorker(
             val progress = db.userProgressDao().getUserProgressDirect()
 
             if (progress != null) {
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                    .apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Bangkok") }
+                    .format(Date())
 
                 // Nếu ngày hoạt động cuối cùng khác ngày hôm nay -> Học viên chưa học bài nào hôm nay!
                 if (progress.lastActiveDate != today) {

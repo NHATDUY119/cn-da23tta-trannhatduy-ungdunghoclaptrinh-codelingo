@@ -336,9 +336,9 @@ tbody tr:hover { background: var(--bg-hover); }
 .game-q-level.lvl-3 { background: var(--rose-light); color: var(--rose); }
 .game-q-code { background: var(--code-bg); color: var(--code-text); font-family: var(--font-code); font-size: 12px; line-height: 1.5; padding: 11px 12px; border-radius: 8px; overflow-x: auto; white-space: pre; border: 1px solid var(--code-border); max-height: 160px; margin: 0; }
 .game-q-details { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
-.game-q-meta-row { display: flex; gap: 6px; align-items: baseline; }
+.game-q-meta-row { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .game-q-meta-label { font-weight: 600; color: var(--text-secondary); min-width: 78px; flex-shrink: 0; }
-.game-q-correct { color: var(--emerald); font-weight: 700; font-family: var(--font-code); }
+.game-q-correct { color: var(--emerald); font-weight: 700; font-family: var(--font-code); overflow-wrap: anywhere; }
 .game-q-bugline { color: var(--rose); font-weight: 700; }
 .game-q-wrong-list { display: flex; gap: 4px; flex-wrap: wrap; }
 .game-q-wrong-item { background: var(--bg-card); border: 1px solid var(--border-card); padding: 2px 6px; border-radius: 5px; font-family: var(--font-code); font-size: 11px; color: var(--text-secondary); }
@@ -378,6 +378,8 @@ tbody tr:hover { background: var(--bg-hover); }
 .toast { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-card); border-left: 3px solid var(--emerald); border-radius: 12px; box-shadow: 0 8px 28px #1018281c; padding: 12px 15px; font-size: 13px; overflow-wrap: anywhere; }
 .toast.error { border-left-color: var(--rose); }
 .toast.warning { border-left-color: var(--amber); }
+
+.btn.pulse { box-shadow: 0 0 0 3px var(--amber-light); border-color: var(--amber); }
 
 @media (min-width: 1700px) { .main-content { padding-inline: 44px; } .curriculum-layout { grid-template-columns: 330px minmax(0,1fr); } .question-editor { max-width: 960px; margin-inline: auto; width: 100%; } }
 @media (max-width: 1200px) { .app-shell { grid-template-columns: 200px minmax(0,1fr); } .main-content { padding: 20px; } .curriculum-layout { grid-template-columns: 256px minmax(0,1fr); } .ai-layout { gap: 16px; grid-template-columns: 1fr; } .form-row-3 { grid-template-columns: 1fr 1fr; } }

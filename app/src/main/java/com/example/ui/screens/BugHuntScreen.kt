@@ -416,7 +416,7 @@ private fun TierRow(
         Column(modifier = Modifier.weight(1f)) {
             Text("Mốc ${tier.label}", color = CyberText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text(
-                "+${tier.rewardXp} XP · +${tier.rewardGems} Gems",
+                "+${tier.rewardXp} XP · +${tier.rewardGems} Kim cương",
                 color = CyberPrimary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
@@ -991,7 +991,7 @@ private fun RewardCard(result: BugHuntResult, onClaimReward: () -> Unit = {}) {
                         )
                     }
                     Text(
-                        "+$earnedXp XP · +$earnedGems Gems",
+                        "+$earnedXp XP · +$earnedGems Kim cương",
                         color = CyberText,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold

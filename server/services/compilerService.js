@@ -12,13 +12,17 @@ const WANDBOX_COMPILERS = {
 };
 
 const MAX_RESPONSE_BYTES = 1000000;
+const TOTAL_BUDGET_MS = 8500;
+const JUDGE0_TIMEOUT_MS = 5500;
+const WANDBOX_TIMEOUT_MS = 4000;
+const MIN_ATTEMPT_MS = 1500;
 const WANDBOX_INFRA_ERROR_RE = /OCI runtime error|crun:|catatonit:|Unknown compiler/i;
 
 function normalizeOutput(stdout, stderr, fallbackMsg = '(Chương trình không có output)') {
   return [stdout, stderr].filter(Boolean).join('\n') || fallbackMsg;
 }
 
-async function runWithJudge0({ language, code, stdin }, fetchImpl, start) {
+async function runWithJudge0({ language, code, stdin }, fetchImpl, start, timeoutMs) {
   const response = await fetchImpl(JUDGE0_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -29,7 +33,7 @@ async function runWithJudge0({ language, code, stdin }, fetchImpl, start) {
       cpu_time_limit: 5,
       wall_time_limit: 8
     }),
-    signal: AbortSignal.timeout(8000)
+    signal: AbortSignal.timeout(timeoutMs)
   });
   if (!response.ok) throw new Error(`Judge0 HTTP ${response.status || 'error'}`);
   const raw = await response.text();
@@ -73,12 +77,12 @@ async function runWithJudge0({ language, code, stdin }, fetchImpl, start) {
   };
 }
 
-async function runWithWandboxCompiler({ compiler, code, stdin }, fetchImpl, start) {
+async function runWithWandboxCompiler({ compiler, code, stdin }, fetchImpl, start, timeoutMs) {
   const response = await fetchImpl(WANDBOX_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ compiler, code, stdin }),
-    signal: AbortSignal.timeout(9000)
+    signal: AbortSignal.timeout(timeoutMs)
   });
   if (!response.ok) throw new Error(`Wandbox HTTP ${response.status || 'error'}`);
   const raw = await response.text();
@@ -119,19 +123,23 @@ async function executeCode({ language, code, stdin = '' }, fetchImpl = fetch) {
   }
 
   const start = Date.now();
+  const deadline = start + TOTAL_BUDGET_MS;
   let sawTimeout = false;
 
   // 1. Ưu tiên Judge0 CE (phản hồi ~1s, ổn định cho cả Python 3 và C GCC)
   try {
-    return await runWithJudge0({ language, code, stdin }, fetchImpl, start);
+    const remaining = deadline - Date.now();
+    return await runWithJudge0({ language, code, stdin }, fetchImpl, start, Math.min(JUDGE0_TIMEOUT_MS, Math.max(MIN_ATTEMPT_MS, remaining)));
   } catch (error) {
     if (['TimeoutError', 'AbortError'].includes(error.name)) sawTimeout = true;
   }
 
-  // 2. Dự phòng tự động sang Wandbox (thử tuần tự các compiler còn hoạt động)
+  // 2. Dự phòng tự động sang Wandbox trong ngân sách thời gian còn lại (tránh vượt timeout Vercel 10s)
   for (const compiler of WANDBOX_COMPILERS[language]) {
+    const remaining = deadline - Date.now();
+    if (remaining < MIN_ATTEMPT_MS) break;
     try {
-      return await runWithWandboxCompiler({ compiler, code, stdin }, fetchImpl, start);
+      return await runWithWandboxCompiler({ compiler, code, stdin }, fetchImpl, start, Math.min(WANDBOX_TIMEOUT_MS, remaining));
     } catch (error) {
       if (['TimeoutError', 'AbortError'].includes(error.name)) sawTimeout = true;
     }

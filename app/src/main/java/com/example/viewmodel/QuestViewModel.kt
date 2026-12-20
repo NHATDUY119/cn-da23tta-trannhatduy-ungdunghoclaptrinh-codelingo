@@ -22,6 +22,7 @@ class QuestViewModel(private val repository:QuestRepository,private val sync:Pro
     fun load() { dailyQuests=repository.load(ownerId() ?: "guest_local") }
     fun update(id:Int,amount:Int) {
         val owner=ownerId() ?: return
+        load()
         dailyQuests=dailyQuests.map { if(it.id==id)it.copy(progress=(it.progress+amount).coerceIn(0,it.target)) else it }
         repository.save(owner,dailyQuests)
     }

@@ -20,8 +20,13 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     requestNotificationPermission()
     
-    // Lên lịch WorkManager chạy ngầm nhắc nhở giữ Streak lúc 20:00 hàng ngày
-    com.example.utils.NotificationHelper.scheduleStreakReminderWork(this)
+    // Chỉ lên lịch nhắc học 20:00 khi người dùng chưa tắt trong Cài đặt
+    val prefs = getSharedPreferences("codelingo_prefs", MODE_PRIVATE)
+    if (prefs.getBoolean("reminder_enabled", true)) {
+      com.example.utils.NotificationHelper.scheduleStreakReminderWork(this)
+    } else {
+      com.example.utils.NotificationHelper.cancelStreakReminderWork(this)
+    }
 
     setContent {
       val viewModel: AppViewModel = viewModel()

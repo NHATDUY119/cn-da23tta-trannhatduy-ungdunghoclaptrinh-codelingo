@@ -114,7 +114,7 @@ class FriendlyUiTest {
             }
         }
         compose.onNodeWithContentDescription("123456789 XP").assertIsDisplayed()
-        compose.onNodeWithContentDescription("123456789 Gems").assertIsDisplayed()
+        compose.onNodeWithContentDescription("123456789 Kim cương").assertIsDisplayed()
         compose.onNodeWithContentDescription("300 ngày").assertIsDisplayed()
         compose.onNodeWithContentDescription("Tim: 5/10").assertIsDisplayed()
         val previewDir = File("build/outputs/roborazzi").apply { mkdirs() }
@@ -135,8 +135,8 @@ class FriendlyUiTest {
         compose.onNodeWithText("Python").performClick()
         compose.onNodeWithContentDescription("Tim: 3/10").performClick()
         compose.onNodeWithContentDescription("Cài đặt").performClick()
-        compose.onNodeWithContentDescription("8923 Gems").performClick()
-        compose.onNodeWithText("VÀO SHOP 🛒").performClick()
+        compose.onNodeWithContentDescription("8923 Kim cương").performClick()
+        compose.onNodeWithText("VÀO CỬA HÀNG 🛒").performClick()
         compose.runOnIdle {
             assertEquals(1, languageClicks)
             assertEquals(1, heartClicks)

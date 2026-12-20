@@ -203,6 +203,7 @@ fun LessonScreen(
         Column(
             modifier = Modifier
                 .weight(1f)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -638,7 +639,7 @@ fun LessonScreen(
                         fontFamily = AppFont
                     )
                     Text(
-                        text = "Không thể trả lời tiếp khi hết tim. Hồi tim ngay bằng Gems (${progress.gems} 💎) để học tiếp hoặc chờ 10 phút hồi 1 tim.",
+                        text = "Không thể trả lời tiếp khi hết tim. Hồi tim ngay bằng Kim cương (${progress.gems} 💎) để học tiếp hoặc chờ 10 phút hồi 1 tim.",
                         color = CyberMuted,
                         fontSize = 13.sp,
                         lineHeight = 19.sp,
@@ -755,7 +756,8 @@ fun LessonScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth(0.95f)
-                    .fillMaxHeight(0.88f),
+                    .fillMaxHeight(0.88f)
+                    .imePadding(),
                 shape = RoundedCornerShape(28.dp),
                 color = CyberBlack,
                 border = BorderStroke(1.dp, CyberSurfaceLight),

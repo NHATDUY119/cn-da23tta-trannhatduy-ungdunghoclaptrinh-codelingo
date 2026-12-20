@@ -41,7 +41,7 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error('[Leaderboard Error]:', err);
-    res.status(500).json({ success: false, error: 'Lỗi tải bảng xếp hạng: ' + err.message });
+    res.status(500).json({ success: false, error: 'Không thể tải bảng xếp hạng.' });
   }
 });
 

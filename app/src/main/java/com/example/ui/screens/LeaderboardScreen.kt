@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -125,29 +126,30 @@ fun LeaderboardScreen(
 
         // 2. Thông báo trạng thái đồng bộ (nếu có)
         if (syncMsg != null) {
+            val isSyncError = viewModel.syncStatus == AppViewModel.SyncStatus.ERROR
             item {
                 AnimatedVisibility(visible = true) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = IceBlueContainer,
-                        border = BorderStroke(1.dp, CyberPrimary.copy(alpha = 0.3f))
+                        color = if (isSyncError) StatusError.copy(alpha = 0.12f) else IceBlueContainer,
+                        border = BorderStroke(1.dp, if (isSyncError) StatusError.copy(alpha = 0.4f) else CyberPrimary.copy(alpha = 0.3f))
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.CloudDone,
+                                imageVector = if (isSyncError) Icons.Default.Warning else Icons.Default.CloudDone,
                                 contentDescription = null,
-                                tint = CyberPrimary,
+                                tint = if (isSyncError) StatusError else CyberPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = syncMsg,
                                 fontSize = 13.sp,
-                                color = CyberText
+                                color = if (isSyncError) StatusError else CyberText
                             )
                         }
                     }
@@ -500,7 +502,7 @@ fun LeaderboardUserItem(user: LeaderboardUser) {
                         )
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
-                            text = "${user.streak} ngày streak",
+                            text = "Chuỗi ${user.streak} ngày",
                             fontSize = 12.sp,
                             color = CyberMuted,
                             maxLines = 1,

@@ -169,6 +169,9 @@ class BugHuntViewModel @JvmOverloads constructor(
     fun setLanguage(lang: String) {
         val normalized = if (lang.equals("C", ignoreCase = true)) "C" else "Python"
         if (phase == BugHuntPhase.PLAYING || normalized == language) return
+        stopRound()
+        result = null
+        historyList.clear()
         _language = normalized
         cachedQuestions = BugHuntQuestionBank.forLanguage(normalized)
         reloadStored()
@@ -259,6 +262,7 @@ class BugHuntViewModel @JvmOverloads constructor(
     }
 
     fun backToReady() {
+        stopRound()
         phase = BugHuntPhase.READY
         result = null
         historyList.clear()
@@ -346,6 +350,12 @@ class BugHuntViewModel @JvmOverloads constructor(
         isLocked = false
         _isPaused = false
         chosenLine = null
+        score = 0
+        streak = 0
+        bestStreak = 0
+        correctCount = 0
+        wrongCount = 0
+        commands = JSONArray()
     }
 
     private fun reloadStored() {
