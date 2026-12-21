@@ -72,8 +72,8 @@ DƯỚI ĐÂY LÀ NỘI DUNG TÀI LIỆU NGUỒN (${cleanSourceName || 'TEXT / F
 ${cleanSourceText}
 """
 YÊU CẦU ĐẶC BIỆT KHI CÓ TÀI LIỆU NGUỒN:
-- Tất cả câu hỏi, đoạn mã minh họa và các phương án lựa chọn BẮT BUỘC phải trích xuất trực tiếp từ các khái niệm, cú pháp hoặc logic trong tài liệu nguồn ở trên.
-- Trong trường "explanation", hãy giải thích vì sao đáp án đó đúng và nêu rõ căn cứ từ tài liệu nguồn.
+- Tất cả câu hỏi, đoạn mã minh họa và các phương án lựa chọn BẮT BUỘC dựa trên các khái niệm, cú pháp hoặc logic trong tài liệu nguồn ở trên.
+- Trong "questionText" và "explanation", viết tự nhiên, độc lập như câu hỏi bài học chính thức; HẠN CHẾ/TRÁNH hoàn toàn các cụm như "Theo tài liệu...", "Theo file...", "Dựa vào tài liệu...", "Trong tài liệu ${cleanSourceName || 'trên'}..." hoặc nhắc trực tiếp tên file. Giải thích trực tiếp bản chất kiến thức.
 - Trong mảng "sources" của TỪNG câu hỏi, PHẢI ghi rõ tên tài liệu nguồn (${cleanSourceName || 'Tài liệu nguồn Admin cung cấp'}) kèm đoạn/mục cụ thể đã trích dẫn, cộng thêm tài liệu chuẩn ngôn ngữ nếu cần kiểm chứng cú pháp.
 ` : `
 NGUỒN THAM KHẢO CHÍNH THỐNG GỢI Ý CHO CHỦ ĐỀ NÀY:
@@ -147,6 +147,7 @@ ${cleanExclude.map((text, idx) => `${idx + 1}. ${text}`).join('\n')}
 
   const aiDeadline = Date.now() + 8500;
   let rawText = null;
+  let lastFinishReason = null;
   let lastError = null;
 
   for (const model of CANDIDATE_MODELS) {
@@ -178,7 +179,9 @@ ${cleanExclude.map((text, idx) => `${idx + 1}. ${text}`).join('\n')}
         continue;
       }
 
-      const parts = data.candidates?.[0]?.content?.parts || [];
+      const candidate = data.candidates?.[0];
+      lastFinishReason = candidate?.finishReason || null;
+      const parts = candidate?.content?.parts || [];
       const textList = parts.filter(p => p.text && !p.thought).map(p => p.text);
       rawText = textList.join('\n').trim();
       if (rawText) {
@@ -199,8 +202,24 @@ ${cleanExclude.map((text, idx) => `${idx + 1}. ${text}`).join('\n')}
   }
 
   try {
-    const cleanJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
-    const parsed = JSON.parse(cleanJson);
+    let cleanJson = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+    let parsed;
+    try {
+      parsed = JSON.parse(cleanJson);
+    } catch (parseErr) {
+      // Thử tách riêng khối mảng [...] hoặc đối tượng {...} nếu AI lỡ kèm lời dẫn
+      const arrStart = cleanJson.indexOf('[');
+      const arrEnd = cleanJson.lastIndexOf(']');
+      const objStart = cleanJson.indexOf('{');
+      const objEnd = cleanJson.lastIndexOf('}');
+      if (arrStart !== -1 && arrEnd > arrStart) {
+        parsed = JSON.parse(cleanJson.slice(arrStart, arrEnd + 1));
+      } else if (objStart !== -1 && objEnd > objStart) {
+        parsed = JSON.parse(cleanJson.slice(objStart, objEnd + 1));
+      } else {
+        throw parseErr;
+      }
+    }
     let questionList = [];
     if (Array.isArray(parsed)) {
       questionList = parsed;
@@ -218,6 +237,8 @@ ${cleanExclude.map((text, idx) => `${idx + 1}. ${text}`).join('\n')}
       q.questionType = questionType;
       if (questionType === 'FILL_BLANK') {
         q.correctAnswerIdx = -1;
+      } else if (typeof q.correctAnswerIdx === 'string' && /^\d+$/.test(q.correctAnswerIdx.trim())) {
+        q.correctAnswerIdx = Number(q.correctAnswerIdx.trim());
       }
       q.sources = normalizeQuestionSources({
         rawSources: q.sources,
@@ -250,8 +271,17 @@ ${cleanExclude.map((text, idx) => `${idx + 1}. ${text}`).join('\n')}
       sources: questionList[0].sources || []
     });
   } catch (err) {
-    console.error('[AI Parse Error]:', err.message);
-    res.status(500).json({ success: false, error: 'Câu hỏi AI trả về chưa đúng định dạng yêu cầu. Vui lòng thử lại.' });
+    console.error('[AI Parse Error]:', err.message, 'finishReason:', lastFinishReason);
+    if (lastFinishReason === 'MAX_TOKENS') {
+      return res.status(500).json({ success: false, error: 'Phản hồi AI bị cắt ngắn do quá dài. Hãy giảm số câu mỗi lần hoặc rút gọn tài liệu nguồn.' });
+    }
+    const isValidation = err?.statusCode === 400;
+    res.status(500).json({
+      success: false,
+      error: isValidation
+        ? `Câu hỏi AI trả về chưa hợp lệ (${err.message}). Vui lòng thử lại.`
+        : 'Câu hỏi AI trả về chưa đúng định dạng JSON yêu cầu. Vui lòng thử lại hoặc kiểm tra lại nội dung nguồn.'
+    });
   }
 });
 

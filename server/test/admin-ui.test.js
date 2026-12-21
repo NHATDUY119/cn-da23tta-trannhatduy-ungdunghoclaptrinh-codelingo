@@ -494,6 +494,14 @@ test('Soạn AI chặn nhập vượt 20 câu và hỗ trợ ma trận phối h�
   await w.generateAiQuestion(null, true);
   assert.equal(w.eval('currentAiGeneratedQuestions.length'), 7);
   assert.match(get('btnInsertAllAi').textContent, /7 câu/);
+
+  // Chỉnh sửa trực tiếp câu hỏi AI ngay trong bước duyệt
+  w.setAiPreviewMode('edit');
+  assert.ok(get('aiEditQuestionText'));
+  get('aiEditQuestionText').value = 'Nội dung câu hỏi đã sửa tay';
+  get('aiEditQuestionText').dispatchEvent(new w.Event('input'));
+  w.setAiPreviewMode('preview');
+  assert.match(get('aiPreviewContent').textContent, /Nội dung câu hỏi đã sửa tay/);
 });
 
 

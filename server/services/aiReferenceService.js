@@ -276,6 +276,15 @@ function deduplicateSources(sources, limit = 4) {
  * Bảo đảm mỗi câu hỏi Admin tạo bằng AI đều có danh sách nguồn `sources` hợp lệ
  * và có dòng dẫn nguồn rõ ràng trong `explanation` (tồn tại bền vững khi xuất bản DB).
  */
+function isWrongLanguageSource(source, langKey) {
+  if (!source || source.type === 'USER_DOCUMENT') return false;
+  const text = `${source.title || ''} ${source.url || ''}`.toLowerCase();
+  if (langKey === 'c') {
+    return text.includes('docs.python.org') || /python\s+(tutorial|documentation|reference|pep)/i.test(text);
+  }
+  return text.includes('cppreference.com/w/c') || /cppreference\s+c\b|iso\s+c99|iso\s+c11/i.test(text);
+}
+
 function normalizeQuestionSources({
   rawSources,
   language = 'Python',
@@ -286,9 +295,10 @@ function normalizeQuestionSources({
   sourceText = '',
   sourceName = ''
 } = {}) {
+  const langKey = normalizeLangKey(language);
   const cleanedRaw = (Array.isArray(rawSources) ? rawSources : (rawSources ? [rawSources] : []))
     .map(item => normalizeSourceItem(item, sourceText ? 'USER_DOCUMENT' : 'OFFICIAL_DOC'))
-    .filter(s => s && !isSelfReferentialSource(s.title));
+    .filter(s => s && !isSelfReferentialSource(s.title) && !isWrongLanguageSource(s, langKey));
 
   const catalogSuggestions = suggestReferenceCatalog({
     language,

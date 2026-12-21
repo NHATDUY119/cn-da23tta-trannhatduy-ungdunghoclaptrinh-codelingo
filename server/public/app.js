@@ -8,7 +8,7 @@ let editorMode = 'edit', questionListMode = 'grid', questionSearchQuery = '', ha
 let isPublishing = false, isLoading = false, loadedLanguage = null, loadGeneration = 0;
 let allStudentsList = [], currentAiGeneratedQuestion = null, generatedLanguage = null, aiGeneration = 0;
 let currentAiSourceMode = 'topic', currentAiFileContent = '', currentAiFileName = '';
-let currentAiPlanMode = 'quick';
+let currentAiPlanMode = 'quick', aiPreviewMode = 'preview';
 let currentAiGeneratedQuestions = [], currentAiPreviewIndex = 0;
 let isAiGenerating = false, aiAbortRequested = false;
 const MAX_AI_BATCH_SIZE = 5, MAX_AI_TOTAL_PER_RUN = 20, MAX_AI_DRAFT_QUESTIONS = 50;
@@ -83,6 +83,7 @@ function clearWorkspace() {
   if ($('aiBatchNav')) $('aiBatchNav').hidden = true;
   if ($('btnAppendAi')) $('btnAppendAi').hidden = true;
   if ($('btnStopAi')) $('btnStopAi').hidden = true;
+  if ($('aiProgressBox')) $('aiProgressBox').hidden = true;
   currentAiSourceMode = 'topic'; currentAiFileContent = ''; currentAiFileName = ''; switchAiSourceMode('topic');
   collapsedChapters.clear(); $('aiPreviewFooter').hidden = true;
   $('aiPreviewContent').innerHTML = emptyState('Xem trước câu hỏi AI','Điền yêu cầu và chọn “Tạo câu hỏi” để bắt đầu.','✦');
@@ -163,6 +164,10 @@ async function loadCurriculum(language) {
     if (generation !== loadGeneration || currentLanguage !== language) return false;
     currentCurriculum = data; loadedLanguage = language; hasUnsavedChanges = false;
     const firstChapter = (data.chapters || []).find(ch => ch.lessons?.length);
+    collapsedChapters.clear();
+    (data.chapters || []).forEach(ch => {
+      if (!firstChapter || ch.id !== firstChapter.id) collapsedChapters.add(ch.id);
+    });
     if (firstChapter) selectLesson(firstChapter.id,firstChapter.lessons[0].id);
     else { selectedChapterId = selectedLessonId = null; renderTree(); resetEditorView(); }
     populateAiTargetLessons(); return true;
@@ -211,6 +216,7 @@ function renderTree() {
 function getActiveLesson() { return currentCurriculum.chapters?.find(ch=>ch.id === selectedChapterId)?.lessons?.find(l=>l.id === selectedLessonId); }
 function selectLesson(chapterId,lessonId) {
   selectedChapterId = chapterId; selectedLessonId = lessonId; selectedQuestionIndex = 0; editorMode = 'edit'; questionSearchQuery = '';
+  collapsedChapters.delete(chapterId);
   updateLessonHeader(); renderTree(); renderQuestions();
 }
 function updateLessonHeader() {
@@ -302,13 +308,6 @@ function renderQuestions() {
           <span class="type-badge">${typeLabel(type)}</span>
         </div>
         <div class="editor-toolbar-right">
-          <div class="editor-pager-inline">
-            <button class="btn subtle" onclick="selectQuestion(${index-1})" ${index === 0 ? 'disabled' : ''} title="Câu trước">←</button>
-            <span>${index+1} / ${questions.length}</span>
-            <button class="btn subtle" onclick="selectQuestion(${index+1})" ${index === questions.length-1 ? 'disabled' : ''} title="Câu tiếp">→</button>
-          </div>
-          <button class="btn subtle" onclick="moveQuestion(-1)" ${index === 0 ? 'disabled' : ''} title="Đưa câu lên trước">↑</button>
-          <button class="btn subtle" onclick="moveQuestion(1)" ${index === questions.length-1 ? 'disabled' : ''} title="Đưa câu ra sau">↓</button>
           <button class="btn subtle" onclick="duplicateQuestion()">Nhân bản</button>
           <button class="btn subtle danger" onclick="deleteQuestion()">Xóa câu</button>
         </div>
@@ -320,14 +319,14 @@ function renderQuestions() {
           <label for="questionType">Dạng câu hỏi</label>
           <select id="questionType" class="question-type-select" onchange="changeQuestionType(this.value)">${!supported ? `<option value="${escapeHtml(type)}">${escapeHtml(type)} (chưa hỗ trợ)</option>` : ''}<option value="MULTIPLE_CHOICE" ${type === 'MULTIPLE_CHOICE' ? 'selected' : ''}>Trắc nghiệm</option><option value="FILL_BLANK" ${type === 'FILL_BLANK' ? 'selected' : ''}>Điền đáp án</option></select>
           <label for="questionText">Nội dung câu hỏi</label>
-          <textarea id="questionText" rows="3" placeholder="Nhập câu hỏi rõ ràng, dễ hiểu…" oninput="updateQuestionField('questionText',this.value)">${escapeHtml(q.questionText)}</textarea>
+          <textarea id="questionText" rows="2" placeholder="Nhập câu hỏi rõ ràng, dễ hiểu…" oninput="updateQuestionField('questionText',this.value)">${escapeHtml(q.questionText)}</textarea>
           <label for="codeSnippet">Đoạn mã minh họa <span class="muted">(không bắt buộc)</span></label>
-          <textarea id="codeSnippet" class="code-editor" rows="4" spellcheck="false" placeholder="Nhập đoạn mã liên quan…" oninput="updateQuestionField('codeSnippet',this.value)">${escapeHtml(q.codeSnippet)}</textarea>
+          <textarea id="codeSnippet" class="code-editor" rows="${autoCodeRows(q.codeSnippet)}" spellcheck="false" placeholder="Nhập đoạn mã liên quan…" oninput="updateQuestionField('codeSnippet',this.value);updateCodeTextareaHeight(this)">${escapeHtml(q.codeSnippet)}</textarea>
         </div>
         <div class="editor-section">
           ${optionsMarkup}
           <label for="explanation">Giải thích đáp án</label>
-          <textarea id="explanation" rows="3" placeholder="Vì sao đáp án này đúng?" oninput="updateQuestionField('explanation',this.value)">${escapeHtml(q.explanation)}</textarea>
+          <textarea id="explanation" rows="2" placeholder="Vì sao đáp án này đúng?" oninput="updateQuestionField('explanation',this.value)">${escapeHtml(q.explanation)}</textarea>
           <p class="field-hint">Học viên xem phần giải thích sau khi trả lời.</p>
           ${(()=>{ const { sources } = extractQuestionSourcesAndCleanExplanation(q); return sources.length ? renderSourcesSectionHtml(sources, true) : ''; })()}
         </div>`}
@@ -700,16 +699,35 @@ function handleAiFileUpload(event) {
     if (previewEl) {
       const sizeKb = (file.size / 1024).toFixed(1);
       previewEl.hidden = false;
-      previewEl.innerHTML = `<span class="file-meta-pill">📄 ${escapeHtml(file.name)} (${sizeKb} KB · ${currentAiFileContent.length.toLocaleString('vi-VN')} ký tự)</span>`;
+      previewEl.innerHTML = `<span class="file-meta-pill"><span>📄 ${escapeHtml(file.name)} (${sizeKb} KB · ${currentAiFileContent.length.toLocaleString('vi-VN')} ký tự)</span><button type="button" class="file-remove-btn" onclick="clearAiUploadedFile()" title="Xóa file đã chọn" aria-label="Xóa file đã chọn">×</button></span>`;
     }
     showToast(`Đã nạp file: ${file.name}`);
   };
   reader.onerror = () => {
     showToast('Không thể đọc file tài liệu. Vui lòng kiểm tra lại.','error');
-    currentAiFileContent = ''; currentAiFileName = '';
-    if ($('aiFilePreviewMeta')) $('aiFilePreviewMeta').hidden = true;
+    clearAiUploadedFile(true);
   };
   reader.readAsText(file, 'UTF-8');
+}
+function clearAiUploadedFile(silent = false) {
+  currentAiFileContent = '';
+  currentAiFileName = '';
+  if ($('aiFileInput')) $('aiFileInput').value = '';
+  if ($('aiFilePreviewMeta')) { $('aiFilePreviewMeta').hidden = true; $('aiFilePreviewMeta').innerHTML = ''; }
+  if (!silent) showToast('Đã xóa file tài liệu.');
+}
+function updateAiProgress(completed, total, label) {
+  const box = $('aiProgressBox');
+  if (!box) return;
+  const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+  box.hidden = false;
+  if ($('aiProgressText')) $('aiProgressText').textContent = label;
+  if ($('aiProgressPercent')) $('aiProgressPercent').textContent = `${pct}%`;
+  if ($('aiProgressBarFill')) $('aiProgressBarFill').style.width = `${pct}%`;
+  if ($('aiProgressBarWrap')) $('aiProgressBarWrap').setAttribute('aria-valuenow', String(pct));
+}
+function hideAiProgress() {
+  if ($('aiProgressBox')) $('aiProgressBox').hidden = true;
 }
 function openAiModalForCurrentLesson() {
   const lesson = getActiveLesson(); if (!lesson) return;
@@ -722,21 +740,95 @@ async function switchAiLanguage(value) {
   if (!await switchLanguage(language)) $('aiLangSelect').value = currentLanguage === 'c' ? 'C' : 'Python';
   populateAiTargetLessons();
 }
+const autoCodeRows = value => {
+  const lines = String(value || '').split('\n').length;
+  return Math.min(Math.max(lines, 2), 14);
+};
+function updateCodeTextareaHeight(el) {
+  if (!el) return;
+  el.rows = autoCodeRows(el.value);
+}
 function renderAiBatchNav() {
   const container = $('aiBatchNav');
   if (!container) return;
-  if (!currentAiGeneratedQuestions || currentAiGeneratedQuestions.length <= 1) {
+  const total = currentAiGeneratedQuestions?.length || 0;
+  if (!total) {
     container.hidden = true; container.innerHTML = ''; return;
   }
   container.hidden = false;
   container.innerHTML = `
     <div class="ai-batch-pills">
-      <span class="control-label">Bộ đề (${currentAiGeneratedQuestions.length} câu):</span>
+      ${total > 1 ? `<span class="control-label">Bộ đề (${total} câu):</span>
       ${currentAiGeneratedQuestions.map((_, i) => `
         <button type="button" class="btn ${i === currentAiPreviewIndex ? 'primary' : ''}" onclick="selectAiPreviewIndex(${i})">Câu ${i + 1}</button>
-      `).join('')}
+      `).join('')}` : `<span class="control-label">Câu hỏi nháp</span>`}
     </div>
-    <button type="button" class="text-button danger" onclick="removeAiPreviewAt(${currentAiPreviewIndex})">Bỏ câu này</button>
+    <div class="ai-batch-actions">
+      <div class="editor-tabs" role="group" aria-label="Chế độ xem câu hỏi AI">
+        <button type="button" class="${aiPreviewMode === 'preview' ? 'active' : ''}" onclick="setAiPreviewMode('preview')">Xem trước</button>
+        <button type="button" class="${aiPreviewMode === 'edit' ? 'active' : ''}" onclick="setAiPreviewMode('edit')">Chỉnh sửa</button>
+      </div>
+      ${total > 1 ? `<button type="button" class="text-button danger" onclick="removeAiPreviewAt(${currentAiPreviewIndex})">Bỏ câu này</button>` : ''}
+    </div>
+  `;
+}
+function setAiPreviewMode(mode) {
+  aiPreviewMode = mode === 'edit' ? 'edit' : 'preview';
+  renderAiBatchNav();
+  renderAiCurrentPreview();
+}
+function updateAiDraftField(field, value) {
+  const q = currentAiGeneratedQuestions[currentAiPreviewIndex];
+  if (!q) return;
+  q[field] = value;
+  currentAiGeneratedQuestion = q;
+}
+function updateAiDraftOption(idx, value) {
+  const q = currentAiGeneratedQuestions[currentAiPreviewIndex];
+  if (!q) return;
+  if (!Array.isArray(q.options)) q.options = ['', '', '', ''];
+  q.options[idx] = value;
+  currentAiGeneratedQuestion = q;
+}
+function updateAiDraftCorrectIdx(idx) {
+  const q = currentAiGeneratedQuestions[currentAiPreviewIndex];
+  if (!q) return;
+  q.correctAnswerIdx = Number(idx);
+  currentAiGeneratedQuestion = q;
+  renderAiCurrentPreview();
+}
+function renderAiDraftEditor(q) {
+  const isFill = questionType(q) === 'FILL_BLANK';
+  const options = Array.isArray(q.options) ? q.options : ['', '', '', ''];
+  return `
+    <div class="ai-draft-editor">
+      <div class="editor-section">
+        <label for="aiEditQuestionText">Nội dung câu hỏi</label>
+        <textarea id="aiEditQuestionText" rows="2" oninput="updateAiDraftField('questionText', this.value)">${escapeHtml(q.questionText || '')}</textarea>
+        <label for="aiEditCodeSnippet">Đoạn code minh họa (tùy chọn)</label>
+        <textarea id="aiEditCodeSnippet" class="code-editor" rows="${autoCodeRows(q.codeSnippet)}" spellcheck="false" oninput="updateAiDraftField('codeSnippet', this.value);updateCodeTextareaHeight(this)">${escapeHtml(q.codeSnippet || '')}</textarea>
+      </div>
+      <div class="editor-section">
+        ${isFill
+          ? `<label for="aiEditFillAnswer">Đáp án đúng (điền khuyết)</label>
+             <input id="aiEditFillAnswer" type="text" value="${escapeHtml(options[0] || '')}" oninput="updateAiDraftOption(0, this.value)">`
+          : `<label>Các lựa chọn &amp; đánh dấu đáp án đúng</label>
+             <div class="options-list">
+               ${[0, 1, 2, 3].map(i => `
+                 <div class="option-row ${q.correctAnswerIdx === i ? 'correct' : ''}">
+                   <label><input type="radio" name="aiDraftCorrect" ${q.correctAnswerIdx === i ? 'checked' : ''} onchange="updateAiDraftCorrectIdx(${i})"><span>${String.fromCharCode(65 + i)}</span></label>
+                   <input type="text" value="${escapeHtml(options[i] || '')}" oninput="updateAiDraftOption(${i}, this.value)">
+                   <span class="correct-label">${q.correctAnswerIdx === i ? 'Đúng' : ''}</span>
+                 </div>
+               `).join('')}
+             </div>`}
+      </div>
+      <div class="editor-section">
+        <label for="aiEditExplanation">Giải thích đáp án</label>
+        <textarea id="aiEditExplanation" rows="2" oninput="updateAiDraftField('explanation', this.value)">${escapeHtml(q.explanation || '')}</textarea>
+      </div>
+      ${renderSourcesSectionHtml(q.sources, false)}
+    </div>
   `;
 }
 function removeAiPreviewAt(index) {
@@ -759,7 +851,9 @@ function renderAiCurrentPreview() {
   $('previewStatusBadge').textContent = total > 1
     ? `Câu ${currentAiPreviewIndex + 1}/${total} · Cần kiểm tra trước khi xuất bản`
     : 'Bản nháp · Cần kiểm tra trước khi xuất bản';
-  $('aiPreviewContent').innerHTML = questionPreview(currentAiGeneratedQuestion);
+  $('aiPreviewContent').innerHTML = aiPreviewMode === 'edit'
+    ? renderAiDraftEditor(currentAiGeneratedQuestion)
+    : questionPreview(currentAiGeneratedQuestion);
   $('aiPreviewFooter').hidden = false;
   if ($('btnInsertAllAi')) {
     $('btnInsertAllAi').hidden = total <= 1;
@@ -948,6 +1042,7 @@ async function generateAiQuestion(event, append = false) {
   aiAbortRequested = false;
 
   if (!append) {
+    aiPreviewMode = 'preview';
     currentAiGeneratedQuestion = null; currentAiGeneratedQuestions = []; currentAiPreviewIndex = 0;
     $('aiPreviewFooter').hidden = true; if ($('aiBatchNav')) $('aiBatchNav').hidden = true;
     if ($('btnAppendAi')) $('btnAppendAi').hidden = true;
@@ -979,9 +1074,11 @@ async function generateAiQuestion(event, append = false) {
       }
       const batch = batches[i];
       const typeLabel = batch.questionType === 'FILL_BLANK' ? 'Điền đáp án' : 'Trắc nghiệm';
-      $('previewStatusBadge').textContent = batches.length > 1
+      const statusText = batches.length > 1
         ? `Đang tạo lô ${i + 1}/${batches.length} (${addedInRun}/${total} câu) · ${batch.diffLabel} · ${typeLabel}…`
         : `Đang tạo ${batch.count} câu · ${batch.diffLabel} · ${typeLabel}…`;
+      $('previewStatusBadge').textContent = statusText;
+      updateAiProgress(addedInRun, total, statusText);
 
       const excludeQuestions = currentAiGeneratedQuestions
         .slice(-20)
@@ -1012,6 +1109,7 @@ async function generateAiQuestion(event, append = false) {
       generatedLanguage = language;
       currentAiPreviewIndex = append && i === 0 ? prevCount : (currentAiPreviewIndex < currentAiGeneratedQuestions.length ? currentAiPreviewIndex : 0);
       currentAiGeneratedQuestion = currentAiGeneratedQuestions[currentAiPreviewIndex] || currentAiGeneratedQuestions[0] || null;
+      updateAiProgress(addedInRun, total, `Đã tạo ${addedInRun}/${total} câu (xong lô ${i + 1}/${batches.length})`);
       renderAiBatchNav();
       renderAiCurrentPreview();
     }
@@ -1039,6 +1137,7 @@ async function generateAiQuestion(event, append = false) {
     if (generation === aiGeneration) {
       isAiGenerating = false;
       aiAbortRequested = false;
+      hideAiProgress();
       $('btnTriggerAi').disabled = false;
       $('btnTriggerAi').textContent = '✦ Tạo bộ mới';
       if ($('btnAppendAi')) {
@@ -1059,12 +1158,29 @@ function insertAiQuestionToLesson(insertAll = false) {
   const lesson = chapter?.lessons.find(l=>l.id === id); if (!lesson) return;
 
   const toInsert = insertAll && currentAiGeneratedQuestions.length ? currentAiGeneratedQuestions : [currentAiGeneratedQuestion];
+  for (let i = 0; i < toInsert.length; i++) {
+    const item = toInsert[i];
+    const type = questionType(item);
+    const label = toInsert.length > 1 ? `Câu ${i + 1}: ` : '';
+    if (!String(item?.questionText || '').trim()) {
+      return showToast(`${label}Nội dung câu hỏi đang trống. Hãy kiểm tra lại trong mục Chỉnh sửa.`, 'warning');
+    }
+    if (type === 'FILL_BLANK') {
+      if (!String(item.options?.[0] || '').trim()) {
+        return showToast(`${label}Thiếu đáp án điền khuyết.`, 'warning');
+      }
+    } else if (!Array.isArray(item.options) || item.options.length < 2 || item.options.some(opt => !String(opt || '').trim()) || !Number.isInteger(item.correctAnswerIdx) || item.correctAnswerIdx < 0 || item.correctAnswerIdx >= item.options.length) {
+      return showToast(`${label}Vui lòng điền đủ lựa chọn và đánh dấu đáp án đúng.`, 'warning');
+    }
+  }
+
   toInsert.forEach(qItem => {
     const q = structuredClone(qItem); q.id = newId(lesson.id+'_q');
     if (questionType(q) === 'FILL_BLANK') q.correctAnswerIdx = -1;
     lesson.questions.push(q);
   });
 
+  aiPreviewMode = 'preview';
   markModified(); currentAiGeneratedQuestion = null; currentAiGeneratedQuestions = [];
   $('aiPreviewFooter').hidden = true; if ($('aiBatchNav')) $('aiBatchNav').hidden = true;
   if ($('btnAppendAi')) $('btnAppendAi').hidden = true;
@@ -1323,10 +1439,10 @@ function renderGameModalFields(data) {
       </div>
     </div>
     <label for="gqCode">Đoạn mã nguồn (Code snippet)</label>
-    <textarea id="gqCode" rows="6" style="font-family: monospace; white-space: pre; line-height: 1.4;" required placeholder="Nhập code...">${escapeHtml(data.code || '')}</textarea>
+    <textarea id="gqCode" class="code-editor" rows="${autoCodeRows(data.code)}" spellcheck="false" required placeholder="Nhập code..." oninput="updateCodeTextareaHeight(this)">${escapeHtml(data.code || '')}</textarea>
     ${specificFields}
     <label for="gqExplanation">Giải thích chi tiết (Hiển thị sau khi người học làm xong)</label>
-    <input id="gqExplanation" value="${escapeHtml(data.explanation || '')}" placeholder="Giải thích lý do đúng/sai...">
+    <textarea id="gqExplanation" rows="2" placeholder="Giải thích lý do đúng/sai...">${escapeHtml(data.explanation || '')}</textarea>
   `;
 }
 
@@ -1404,7 +1520,7 @@ function saveGameQuestion(event) {
 async function deleteGameQuestion(index) {
   const q = currentGameCatalog?.questions[index];
   if (!q) return;
-  if (!await askConfirmation(`Xóa câu hỏi ${q.id}?`, 'Câu hỏi này sẽ bị gỡ khỏi danh sách ván chơi.', 'Xóa câu')) return;
+  if (!await askConfirmation(`Xóa câu hỏi ${q.id}?`, 'Câu hỏi này sẽ bị gỡ khỏi danh sách ván chơi.', 'Xóa câu', true)) return;
   currentGameCatalog.questions.splice(index, 1);
   markGameUnsaved();
   renderGameQuestions();
@@ -1414,14 +1530,25 @@ async function deleteGameQuestion(index) {
 async function publishGameOta() {
   if (!currentGameCatalog || !Array.isArray(currentGameCatalog.questions)) return;
   const button = $('btnPublishGameOta');
+  if (button.disabled) return;
+
+  const roundSeconds = parseInt($('cfgRoundSeconds').value, 10);
+  const maxLives = parseInt($('cfgMaxLives').value, 10);
+  const maxAnswers = parseInt($('cfgMaxAnswers').value, 10);
+  if (!Number.isInteger(roundSeconds) || roundSeconds < 30 || roundSeconds > 300) {
+    return showToast('Thời gian mỗi ván phải từ 30 đến 300 giây.', 'warning');
+  }
+  if (!Number.isInteger(maxLives) || maxLives < 1 || maxLives > 10) {
+    return showToast('Số mạng phải từ 1 đến 10.', 'warning');
+  }
+  if (!Number.isInteger(maxAnswers) || maxAnswers < 10 || maxAnswers > 100) {
+    return showToast('Số câu mỗi ván phải từ 10 đến 100.', 'warning');
+  }
+
   button.disabled = true;
   button.textContent = 'Đang xuất bản…';
 
   try {
-    const roundSeconds = parseInt($('cfgRoundSeconds').value, 10) || 75;
-    const maxLives = parseInt($('cfgMaxLives').value, 10) || 3;
-    const maxAnswers = parseInt($('cfgMaxAnswers').value, 10) || 30;
-
     const payload = {
       gameType: currentGameType,
       language: currentGameLang,
@@ -1450,6 +1577,7 @@ async function publishGameOta() {
     showToast(`Lỗi xuất bản: ${err.message}`, 'error');
   } finally {
     button.disabled = false;
-    if (!hasGameUnsavedChanges) resetGameUnsaved();
+    if (hasGameUnsavedChanges) markGameUnsaved();
+    else resetGameUnsaved();
   }
 }

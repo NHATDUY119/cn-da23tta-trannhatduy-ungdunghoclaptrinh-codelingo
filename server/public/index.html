@@ -310,6 +310,15 @@
               <span class="step-number">2</span>
               <div><h2>Kiểm tra kết quả &amp; Đưa vào bài</h2><p id="previewStatusBadge" class="muted" role="status">Chưa có câu hỏi</p></div>
             </div>
+            <div id="aiProgressBox" class="ai-progress-box" hidden aria-live="polite">
+              <div class="ai-progress-head">
+                <span id="aiProgressText">Đang chuẩn bị tạo câu hỏi…</span>
+                <strong id="aiProgressPercent">0%</strong>
+              </div>
+              <div class="ai-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="aiProgressBarWrap">
+                <div id="aiProgressBarFill" class="ai-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
             <div id="aiBatchNav" class="ai-batch-nav" hidden></div>
             <div id="aiPreviewContent" class="preview-body">
               <div class="empty-state">
@@ -344,7 +353,7 @@
               </div>
               <div class="game-select-group">
                 <span class="control-label">Ngôn ngữ</span>
-                <div class="segmented-control" role="group" aria-label="Chọn ngôn ngữ game">
+                <div class="segmented-control" role="group" aria-label="Chọn ngôn ngữ trò chơi">
                   <button id="tabGameLangPython" class="active" onclick="switchGameLang('python')">Python</button>
                   <button id="tabGameLangC" onclick="switchGameLang('c')">C</button>
                 </div>
@@ -378,9 +387,9 @@
               </div>
             </div>
             <div class="config-item-tiers">
-              <span class="tier-pill bronze">Đồng: ≥<span id="tierBronzeCount">4</span> đúng (+10 XP)</span>
-              <span class="tier-pill silver">Bạc: ≥<span id="tierSilverCount">8</span> đúng (+20 XP)</span>
-              <span class="tier-pill gold">Vàng: ≥<span id="tierGoldCount">12</span> đúng (+35 XP)</span>
+              <span class="tier-pill bronze">Đồng: ≥<span id="tierBronzeCount">—</span> đúng</span>
+              <span class="tier-pill silver">Bạc: ≥<span id="tierSilverCount">—</span> đúng</span>
+              <span class="tier-pill gold">Vàng: ≥<span id="tierGoldCount">—</span> đúng</span>
             </div>
           </div>
         </div>
