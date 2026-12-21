@@ -113,6 +113,7 @@
               </div>
               <div class="lesson-actions-group">
                 <button class="btn" onclick="openAiModalForCurrentLesson()">✦ Soạn bằng AI</button>
+                <button class="btn" onclick="openJsonImportModal('curriculum')">Nhập JSON</button>
                 <button class="btn primary" onclick="addNewQuestion()">+ Câu hỏi</button>
               </div>
             </div>
@@ -366,6 +367,8 @@
                 <strong id="gameRevisionBadge">v1</strong>
                 <span id="gameLastUpdated" class="muted">—</span>
               </div>
+              <button class="btn" onclick="openGameAiModal()">✦ Tạo bằng AI</button>
+              <button class="btn" onclick="openJsonImportModal('game')">Nhập JSON</button>
               <button class="btn" onclick="openAddGameQuestionModal()">+ Thêm câu hỏi</button>
               <button id="btnPublishGameOta" class="btn primary" onclick="publishGameOta()">Xuất bản</button>
             </div>
@@ -452,6 +455,82 @@
       </footer>
     </form>
   </dialog>
+  <dialog id="gameAiModal" class="modal modal-wide" aria-labelledby="gameAiModalTitle">
+    <form id="gameAiModalForm" onsubmit="generateGameAiQuestions(event)">
+      <header class="modal-header">
+        <div>
+          <h2 id="gameAiModalTitle">Tạo câu hỏi trò chơi bằng AI</h2>
+          <p id="gameAiModalDesc" class="muted">Sinh hàng loạt và xem trước trước khi đưa vào danh sách.</p>
+        </div>
+        <button type="button" class="icon-button" onclick="closeGameAiModal()" aria-label="Đóng">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="form-row-3">
+          <div style="grid-column: span 2;">
+            <label for="gameAiTopic">Chủ đề / Trọng tâm</label>
+            <input id="gameAiTopic" placeholder="Ví dụ: Vòng lặp for, cắt chuỗi, con trỏ cơ bản..." required>
+          </div>
+          <div>
+            <label for="gameAiLevel">Độ khó</label>
+            <select id="gameAiLevel">
+              <option value="1">Cấp 1 - Dễ</option>
+              <option value="2" selected>Cấp 2 - Vừa</option>
+              <option value="3">Cấp 3 - Khó</option>
+            </select>
+          </div>
+        </div>
+        <div class="ai-count-row" style="margin-top: 10px;">
+          <label for="gameAiCount" style="margin: 0; white-space: nowrap;">Số lượng (1–20):</label>
+          <input id="gameAiCount" type="number" min="1" max="20" step="1" value="5" oninput="handleGameAiCountInput(this)" onblur="finalizeGameAiCountInput(this)">
+          <span id="gameAiCountHint" class="field-hint" style="margin: 0;">Tự chia lô ≤5 câu/lần.</span>
+        </div>
+        <div id="gameAiProgressBox" class="ai-progress-box" style="margin: 12px 0 0;" hidden aria-live="polite">
+          <div class="ai-progress-head">
+            <span id="gameAiProgressText">Đang chuẩn bị…</span>
+            <strong id="gameAiProgressPercent">0%</strong>
+          </div>
+          <div class="ai-progress-track">
+            <div id="gameAiProgressBarFill" class="ai-progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div id="gameAiError" class="notice error" role="alert" hidden></div>
+        <div id="gameAiPreviewList" class="game-ai-preview-list"></div>
+      </div>
+      <footer class="modal-footer">
+        <button class="btn" type="button" onclick="closeGameAiModal()">Đóng</button>
+        <button id="btnStopGameAi" class="btn danger" type="button" onclick="stopGameAiGeneration()" hidden>Dừng</button>
+        <button id="btnRunGameAi" class="btn" type="submit">✦ Sinh câu hỏi</button>
+        <button id="btnCommitGameAi" class="btn primary" type="button" onclick="commitGameAiQuestions()" hidden>Thêm vào danh sách</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="jsonImportModal" class="modal modal-wide" aria-labelledby="jsonImportTitle">
+    <form id="jsonImportForm" onsubmit="commitJsonImport(event)">
+      <header class="modal-header">
+        <div>
+          <h2 id="jsonImportTitle">Nhập câu hỏi hàng loạt (JSON)</h2>
+          <p id="jsonImportDesc" class="muted">Dán mảng JSON hoặc chọn file .json để kiểm tra trước khi thêm.</p>
+        </div>
+        <button type="button" class="icon-button" onclick="closeJsonImportModal()" aria-label="Đóng">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="json-import-toolbar">
+          <input id="jsonImportFile" type="file" accept=".json,application/json,.txt" onchange="handleJsonImportFile(event)">
+          <button type="button" class="btn subtle" onclick="fillJsonImportSample()">Chèn mẫu JSON</button>
+        </div>
+        <label for="jsonImportTextarea">Nội dung JSON</label>
+        <textarea id="jsonImportTextarea" class="code-editor" rows="9" spellcheck="false" placeholder='[ { ... } ]' oninput="previewJsonImport()"></textarea>
+        <div id="jsonImportSummary" class="field-hint">Chưa có dữ liệu để kiểm tra.</div>
+        <div id="jsonImportErrors" class="notice error" role="alert" hidden></div>
+      </div>
+      <footer class="modal-footer">
+        <button class="btn" type="button" onclick="closeJsonImportModal()">Hủy</button>
+        <button id="btnCommitJsonImport" class="btn primary" type="submit" disabled>Thêm vào danh sách</button>
+      </footer>
+    </form>
+  </dialog>
+
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="false"></div>
 </body>
 </html>

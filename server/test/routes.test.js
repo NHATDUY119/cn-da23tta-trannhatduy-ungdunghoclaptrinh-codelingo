@@ -266,3 +266,66 @@ test('GET /api/leaderboard loại tài khoản ADMIN khỏi truy vấn xếp h�
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('POST /api/ai/generate-game-questions chặn non-ADMIN, validate đầu vào và lọc câu hợp lệ', async () => {
+  let role = 'STUDENT';
+  const db = { query: async () => ({ rows: [{ id: 'u1', role, is_active: true }] }) };
+  const middleware = load('middleware/authMiddleware.js', { '../config': { jwtSecret: secret }, '../db': db });
+  const mockFetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      candidates: [{
+        finishReason: 'STOP',
+        content: {
+          parts: [{
+            text: JSON.stringify([
+              { code: 'print(2+3)', answer: '5', wrongAnswers: ['4', '6', '23'], level: 1, explanation: '2 + 3 = 5' },
+              { code: 'print(1)', answer: '1', wrongAnswers: ['1', '2', '3'], level: 1, explanation: 'trùng đáp án phải bị lọc' }
+            ])
+          }]
+        }
+      }]
+    })
+  });
+  const aiRouter = loadAiRouterWithMocks(mockFetch);
+  const authGuardApp = express();
+  authGuardApp.use(express.json());
+  authGuardApp.post('/api/ai/generate-game-questions', middleware.verifyToken, middleware.requireRole('ADMIN'), (req, res, next) => next());
+  authGuardApp.use('/api/ai', aiRouter);
+  const server = authGuardApp.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const studentToken = jwt.sign({ id: 'u1', role: 'STUDENT' }, secret, { algorithm: 'HS256' });
+  const adminToken = jwt.sign({ id: 'u1', role: 'ADMIN' }, secret, { algorithm: 'HS256' });
+
+  try {
+    assert.equal((await fetch(base + '/api/ai/generate-game-questions', { method: 'POST' })).status, 401);
+    assert.equal((await fetch(base + '/api/ai/generate-game-questions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + studentToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gameType: 'rush', language: 'python', count: 2 })
+    })).status, 403);
+
+    role = 'ADMIN';
+    assert.equal((await fetch(base + '/api/ai/generate-game-questions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + adminToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gameType: 'chess', language: 'python', count: 2 })
+    })).status, 400);
+
+    const res = await fetch(base + '/api/ai/generate-game-questions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + adminToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gameType: 'rush', language: 'python', topic: 'Phép cộng', count: 2 })
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.success, true);
+    assert.equal(data.questions.length, 1);
+    assert.equal(data.skippedCount, 1);
+    assert.equal(data.questions[0].answer, '5');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});

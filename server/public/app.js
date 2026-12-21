@@ -719,12 +719,23 @@ function clearAiUploadedFile(silent = false) {
 function updateAiProgress(completed, total, label) {
   const box = $('aiProgressBox');
   if (!box) return;
+  const fill = $('aiProgressBarFill');
+  const pctEl = $('aiProgressPercent');
+  const wrap = $('aiProgressBarWrap');
+  const isWaitingFirst = completed <= 0;
   const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
   box.hidden = false;
   if ($('aiProgressText')) $('aiProgressText').textContent = label;
-  if ($('aiProgressPercent')) $('aiProgressPercent').textContent = `${pct}%`;
-  if ($('aiProgressBarFill')) $('aiProgressBarFill').style.width = `${pct}%`;
-  if ($('aiProgressBarWrap')) $('aiProgressBarWrap').setAttribute('aria-valuenow', String(pct));
+  if (pctEl) pctEl.textContent = isWaitingFirst ? 'Đang chạy…' : `${pct}%`;
+  if (fill) {
+    fill.classList.toggle('indeterminate', isWaitingFirst);
+    fill.classList.toggle('working', !isWaitingFirst && pct < 100);
+    fill.style.width = isWaitingFirst ? '38%' : `${pct}%`;
+  }
+  if (wrap) {
+    if (isWaitingFirst) wrap.removeAttribute('aria-valuenow');
+    else wrap.setAttribute('aria-valuenow', String(pct));
+  }
 }
 function hideAiProgress() {
   if ($('aiProgressBox')) $('aiProgressBox').hidden = true;
@@ -1342,6 +1353,7 @@ function renderGameQuestions() {
       <pre class="game-q-code"><code>${escapeHtml(q.code)}</code></pre>
       ${detailsHtml}
       <div class="game-q-footer">
+        ${isRush ? `<span id="gameVerify_${originalIndex}" class="game-verify-pill" hidden></span><button class="btn subtle" type="button" onclick="verifyGameRushOutput(${originalIndex}, this)">Chạy thử</button>` : ''}
         <button class="btn" onclick="openEditGameQuestionModal(${originalIndex})">Sửa</button>
         <button class="btn" style="color: var(--rose);" onclick="deleteGameQuestion(${originalIndex})">Xóa</button>
       </div>
@@ -1580,4 +1592,435 @@ async function publishGameOta() {
     if (hasGameUnsavedChanges) markGameUnsaved();
     else resetGameUnsaved();
   }
+}
+
+// ── KIỂM CHỨNG OUTPUT RUSH BẰNG CLOUD SANDBOX (Judge0 CE) ──
+async function verifyGameRushOutput(index, button) {
+  const q = currentGameCatalog?.questions?.[index];
+  if (!q || currentGameType !== 'rush') return;
+  const pill = $(`gameVerify_${index}`);
+  if (button) { button.disabled = true; button.textContent = 'Đang chạy…'; }
+  try {
+    const res = await apiRequest('/api/compile/run', {
+      method: 'POST',
+      body: JSON.stringify({ language: currentGameLang, code: q.code, stdin: '' })
+    });
+    const actual = String(res.stdout || '').trim();
+    const expected = String(q.answer || '').trim();
+    const ok = res.success && actual === expected;
+    if (pill) {
+      pill.hidden = false;
+      pill.className = `game-verify-pill ${ok ? 'ok' : 'bad'}`;
+      pill.textContent = ok
+        ? '✓ Khớp stdout'
+        : res.success
+          ? `✗ Thực tế: "${actual.slice(0, 30)}"`
+          : `✗ ${res.status || 'Lỗi chạy'}`;
+    }
+    showToast(ok ? `Câu ${q.id}: khớp stdout thật.` : `Câu ${q.id}: lệch kết quả (${res.success ? `thực tế "${actual}"` : res.status}).`, ok ? '' : 'warning');
+  } catch (err) {
+    showToast(`Không chạy thử được: ${err.message}`, 'error');
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Chạy thử'; }
+  }
+}
+
+// ── TẠO CÂU HỎI TRÒ CHƠI BẰNG AI ──
+let gameAiDraftQuestions = [];
+let isGameAiGenerating = false;
+let gameAiAbortRequested = false;
+
+function openGameAiModal() {
+  if (!currentGameCatalog) return showToast('Vui lòng chờ tải dữ liệu trò chơi xong.', 'warning');
+  const gameName = currentGameType === 'rush' ? 'Đoán nhanh Output' : 'Săn lỗi Code';
+  $('gameAiModalTitle').textContent = `Tạo câu hỏi ${gameName} bằng AI`;
+  $('gameAiModalDesc').textContent = `Ngôn ngữ: ${currentGameLang.toUpperCase()} · Duyệt nhanh trước khi đưa vào danh sách.`;
+  $('gameAiError').hidden = true;
+  $('gameAiProgressBox').hidden = true;
+  gameAiDraftQuestions = [];
+  renderGameAiPreview();
+  $('gameAiModal').showModal();
+}
+function closeGameAiModal() {
+  if (isGameAiGenerating) gameAiAbortRequested = true;
+  $('gameAiModal').close();
+}
+function handleGameAiCountInput(input) {
+  if (!input || input.value.trim() === '') return;
+  const n = parseInt(input.value, 10);
+  if (!Number.isFinite(n) || n < 1) { input.value = '1'; $('gameAiCountHint').textContent = 'Tối thiểu 1 câu.'; }
+  else if (n > 20) { input.value = '20'; $('gameAiCountHint').textContent = 'Đã tự giới hạn tối đa 20 câu mỗi lần.'; }
+  else $('gameAiCountHint').textContent = n > 5 ? `Sẽ tự chia thành ${Math.ceil(n / 5)} lô (≤5 câu/lần).` : 'Chạy trong 1 lô.';
+}
+function finalizeGameAiCountInput(input) {
+  if (!input) return;
+  const n = parseInt(input.value, 10);
+  input.value = String(!Number.isFinite(n) || n < 1 ? 1 : Math.min(20, n));
+}
+function stopGameAiGeneration() {
+  gameAiAbortRequested = true;
+  if ($('btnStopGameAi')) { $('btnStopGameAi').disabled = true; $('btnStopGameAi').textContent = 'Đang dừng…'; }
+}
+function setGameAiProgress(done, total, label) {
+  const fill = $('gameAiProgressBarFill');
+  const pctEl = $('gameAiProgressPercent');
+  const isWaitingFirst = done <= 0;
+  const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+  $('gameAiProgressBox').hidden = false;
+  $('gameAiProgressText').textContent = label;
+  if (pctEl) pctEl.textContent = isWaitingFirst ? 'Đang chạy…' : `${pct}%`;
+  if (fill) {
+    fill.classList.toggle('indeterminate', isWaitingFirst);
+    fill.classList.toggle('working', !isWaitingFirst && pct < 100);
+    fill.style.width = isWaitingFirst ? '38%' : `${pct}%`;
+  }
+}
+function renderGameAiPreview() {
+  const list = $('gameAiPreviewList');
+  if (!list) return;
+  list.replaceChildren();
+  const commitBtn = $('btnCommitGameAi');
+  if (commitBtn) {
+    commitBtn.hidden = !gameAiDraftQuestions.length;
+    commitBtn.textContent = `Thêm ${gameAiDraftQuestions.length} câu vào danh sách`;
+  }
+  gameAiDraftQuestions.forEach((q, idx) => {
+    const item = document.createElement('div');
+    item.className = 'game-ai-preview-item';
+    const meta = currentGameType === 'rush'
+      ? `<div><strong>Đáp án:</strong> <span class="game-q-correct">${escapeHtml(q.answer)}</span> · <strong>Sai:</strong> ${escapeHtml((q.wrongAnswers || []).join(' | '))}</div>`
+      : `<div><strong>${escapeHtml(q.title || '')}</strong> · <span class="game-q-bugline">Dòng ${q.buggyLine}</span>: ${escapeHtml(q.bugName || '')}</div>`;
+    item.innerHTML = `
+      <div class="game-ai-preview-head">
+        <strong>#${idx + 1} · Cấp ${q.level || 1}</strong>
+        <button type="button" class="text-button danger" onclick="removeGameAiPreviewAt(${idx})">Bỏ</button>
+      </div>
+      <pre class="game-q-code" style="max-height:110px;"><code>${escapeHtml(q.code)}</code></pre>
+      ${meta}
+      ${q.explanation ? `<div class="muted">${escapeHtml(q.explanation)}</div>` : ''}
+    `;
+    list.appendChild(item);
+  });
+}
+function removeGameAiPreviewAt(idx) {
+  gameAiDraftQuestions.splice(idx, 1);
+  renderGameAiPreview();
+}
+async function generateGameAiQuestions(event) {
+  event?.preventDefault();
+  if (isGameAiGenerating || !currentGameCatalog) return;
+  const topic = $('gameAiTopic').value.trim();
+  if (!topic) {
+    $('gameAiError').textContent = 'Vui lòng nhập chủ đề cần tạo.';
+    $('gameAiError').hidden = false;
+    return;
+  }
+  const level = parseInt($('gameAiLevel').value, 10) || 1;
+  const total = Math.min(Math.max(parseInt($('gameAiCount').value, 10) || 1, 1), 20);
+  $('gameAiCount').value = String(total);
+
+  const batches = [];
+  let rem = total;
+  while (rem > 0) { const s = Math.min(5, rem); batches.push(s); rem -= s; }
+
+  isGameAiGenerating = true;
+  gameAiAbortRequested = false;
+  gameAiDraftQuestions = [];
+  renderGameAiPreview();
+  $('gameAiError').hidden = true;
+  $('btnRunGameAi').disabled = true;
+  $('btnRunGameAi').textContent = 'Đang sinh…';
+  $('btnStopGameAi').hidden = false;
+  $('btnStopGameAi').disabled = false;
+  $('btnStopGameAi').textContent = 'Dừng';
+
+  let added = 0;
+  try {
+    for (let i = 0; i < batches.length; i++) {
+      if (gameAiAbortRequested) {
+        showToast(`Đã dừng. Giữ lại ${added} câu vừa tạo.`, 'warning');
+        break;
+      }
+      const batchSize = batches[i];
+      setGameAiProgress(added, total, `Đang tạo lô ${i + 1}/${batches.length} (${added}/${total} câu)…`);
+      const excludeCodes = [
+        ...(currentGameCatalog.questions || []).slice(-10).map(q => q.code),
+        ...gameAiDraftQuestions.slice(-10).map(q => q.code)
+      ].map(c => String(c || '').slice(0, 140)).filter(Boolean);
+
+      const res = await apiRequest('/api/ai/generate-game-questions', {
+        method: 'POST',
+        body: JSON.stringify({ gameType: currentGameType, language: currentGameLang, topic, level, count: batchSize, excludeCodes })
+      });
+      const qs = Array.isArray(res.questions) ? res.questions : [];
+      gameAiDraftQuestions = gameAiDraftQuestions.concat(qs);
+      added += qs.length;
+      setGameAiProgress(added, total, `Đã tạo ${added}/${total} câu (xong lô ${i + 1}/${batches.length})`);
+      renderGameAiPreview();
+    }
+    if (!gameAiAbortRequested) showToast(`Đã sinh ${added} câu hỏi. Kiểm tra rồi bấm “Thêm vào danh sách”.`);
+  } catch (err) {
+    $('gameAiError').textContent = gameAiDraftQuestions.length
+      ? `Lô sau bị lỗi (${err.message}). Đã giữ lại ${gameAiDraftQuestions.length} câu đã tạo.`
+      : err.message;
+    $('gameAiError').hidden = false;
+  } finally {
+    isGameAiGenerating = false;
+    gameAiAbortRequested = false;
+    $('gameAiProgressBox').hidden = true;
+    $('btnRunGameAi').disabled = false;
+    $('btnRunGameAi').textContent = '✦ Sinh câu hỏi';
+    $('btnStopGameAi').hidden = true;
+  }
+}
+function commitGameAiQuestions() {
+  if (!currentGameCatalog || !gameAiDraftQuestions.length) return;
+  const existingIds = new Set((currentGameCatalog.questions || []).map(q => q.id));
+  const added = gameAiDraftQuestions.map(q => {
+    let id = String(q.id || newId(currentGameType + '_ai'));
+    while (existingIds.has(id)) id = `${id}_${Math.floor(Math.random() * 1000)}`;
+    existingIds.add(id);
+    return { ...q, id, language: currentGameLang };
+  });
+  currentGameCatalog.questions.push(...added);
+  gameAiDraftQuestions = [];
+  markGameUnsaved();
+  renderGameQuestions();
+  $('gameAiModal').close();
+  showToast(`Đã thêm ${added.length} câu hỏi AI vào bản nháp. Bấm “Xuất bản” để lưu.`);
+}
+
+// ── NHẬP CÂU HỎI HÀNG LOẠT TỪ JSON (DÙNG CHUNG GIÁO TRÌNH & TRÒ CHƠI) ──
+let jsonImportMode = 'curriculum';
+let jsonImportValidItems = [];
+
+function openJsonImportModal(mode) {
+  jsonImportMode = mode === 'game' ? 'game' : 'curriculum';
+  if (jsonImportMode === 'curriculum' && !getActiveLesson()) {
+    return showToast('Chọn một bài học trước khi nhập JSON.', 'warning');
+  }
+  if (jsonImportMode === 'game' && !currentGameCatalog) {
+    return showToast('Vui lòng chờ tải dữ liệu trò chơi xong.', 'warning');
+  }
+  const title = jsonImportMode === 'curriculum'
+    ? `Nhập câu hỏi giáo trình (${getActiveLesson().title})`
+    : `Nhập câu hỏi ${currentGameType === 'rush' ? 'Đoán nhanh Output' : 'Săn lỗi Code'} (${currentGameLang.toUpperCase()})`;
+  $('jsonImportTitle').textContent = title;
+  $('jsonImportDesc').textContent = 'Dán mảng JSON [...] hoặc chọn file .json. Hệ thống tự kiểm tra lỗi từng câu trước khi thêm.';
+  $('jsonImportFile').value = '';
+  $('jsonImportTextarea').value = '';
+  $('jsonImportErrors').hidden = true;
+  $('jsonImportSummary').textContent = 'Chưa có dữ liệu để kiểm tra.';
+  $('btnCommitJsonImport').disabled = true;
+  $('btnCommitJsonImport').textContent = 'Thêm vào danh sách';
+  jsonImportValidItems = [];
+  $('jsonImportModal').showModal();
+}
+function closeJsonImportModal() {
+  $('jsonImportModal').close();
+}
+function fillJsonImportSample() {
+  let sample;
+  if (jsonImportMode === 'curriculum') {
+    sample = [
+      {
+        questionType: 'MULTIPLE_CHOICE',
+        questionText: 'Hàm nào dùng để xuất dữ liệu ra màn hình trong Python?',
+        codeSnippet: 'print("Xin chào")',
+        options: ['print()', 'echo()', 'printf()', 'console.log()'],
+        correctAnswerIdx: 0,
+        explanation: 'print() là hàm dựng sẵn để in dữ liệu ra stdout trong Python.'
+      },
+      {
+        questionType: 'FILL_BLANK',
+        questionText: 'Từ khóa khai báo hàm trong Python là gì?',
+        codeSnippet: '___ hello():\n    print("hi")',
+        options: ['def'],
+        correctAnswerIdx: -1,
+        explanation: 'Python dùng từ khóa def để định nghĩa hàm.'
+      }
+    ];
+  } else if (currentGameType === 'rush') {
+    sample = [
+      {
+        level: 1,
+        code: currentGameLang === 'c' ? '#include <stdio.h>\nint main() {\n    printf("%d", 2 + 3 * 2);\n    return 0;\n}' : 'print(2 + 3 * 2)',
+        answer: '8',
+        wrongAnswers: ['10', '7', '12'],
+        explanation: 'Phép nhân ưu tiên hơn phép cộng: 3 * 2 = 6, 2 + 6 = 8.'
+      }
+    ];
+  } else {
+    sample = [
+      {
+        level: 1,
+        title: 'Thiếu dấu câu',
+        code: currentGameLang === 'c' ? '#include <stdio.h>\nint main() {\n    printf("Hi")\n    return 0;\n}' : 'for i in range(3)\n    print(i)',
+        buggyLine: currentGameLang === 'c' ? 3 : 1,
+        bugName: currentGameLang === 'c' ? 'Thiếu dấu chấm phẩy ;' : 'Thiếu dấu hai chấm :',
+        explanation: currentGameLang === 'c' ? 'Câu lệnh printf cần kết thúc bằng dấu ;.' : 'Dòng tiêu đề vòng lặp for cần kết thúc bằng dấu :.'
+      }
+    ];
+  }
+  $('jsonImportTextarea').value = JSON.stringify(sample, null, 2);
+  previewJsonImport();
+}
+function handleJsonImportFile(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    $('jsonImportTextarea').value = String(e.target?.result || '');
+    previewJsonImport();
+  };
+  reader.onerror = () => showToast('Không đọc được file JSON.', 'error');
+  reader.readAsText(file, 'UTF-8');
+}
+function validateImportPayload(rawList) {
+  const valid = [];
+  const errors = [];
+  const usedIds = new Set(
+    jsonImportMode === 'curriculum'
+      ? (currentCurriculum.chapters || []).flatMap(ch => [ch.id, ...(ch.lessons || []).flatMap(l => [l.id, ...(l.questions || []).map(q => q.id)])])
+      : (currentGameCatalog?.questions || []).map(q => q.id)
+  );
+  const ensureId = (rawId, prefix) => {
+    let id = typeof rawId === 'string' && /^[a-zA-Z0-9_-]{1,50}$/.test(rawId.trim()) ? rawId.trim() : newId(prefix);
+    while (usedIds.has(id)) id = newId(prefix);
+    usedIds.add(id);
+    return id;
+  };
+
+  rawList.forEach((raw, idx) => {
+    const tag = `Mục #${idx + 1}`;
+    if (!raw || typeof raw !== 'object') { errors.push(`${tag}: không phải đối tượng JSON hợp lệ.`); return; }
+
+    if (jsonImportMode === 'curriculum') {
+      const lesson = getActiveLesson();
+      const qText = String(raw.questionText || '').trim();
+      const rawType = raw.questionType || (Number(raw.correctAnswerIdx) === -1 ? 'FILL_BLANK' : 'MULTIPLE_CHOICE');
+      if (!qText) { errors.push(`${tag}: thiếu questionText.`); return; }
+      if (!['MULTIPLE_CHOICE', 'FILL_BLANK'].includes(rawType)) { errors.push(`${tag}: questionType "${rawType}" không hỗ trợ.`); return; }
+      const options = Array.isArray(raw.options) ? raw.options.map(o => String(o ?? '')) : [];
+      if (rawType === 'FILL_BLANK') {
+        if (!options[0]?.trim()) { errors.push(`${tag}: câu điền đáp án thiếu options[0].`); return; }
+        valid.push({
+          id: ensureId(raw.id, lesson.id + '_q'),
+          questionType: 'FILL_BLANK',
+          questionText: qText,
+          codeSnippet: String(raw.codeSnippet || ''),
+          options: [options[0].trim()],
+          correctAnswerIdx: -1,
+          explanation: String(raw.explanation || ''),
+          ...(Array.isArray(raw.sources) && raw.sources.length ? { sources: raw.sources } : {})
+        });
+      } else {
+        const correctIdx = Number(raw.correctAnswerIdx);
+        if (options.length < 2 || options.some(o => !o.trim())) { errors.push(`${tag}: trắc nghiệm thiếu lựa chọn trong options.`); return; }
+        if (!Number.isInteger(correctIdx) || correctIdx < 0 || correctIdx >= options.length) { errors.push(`${tag}: correctAnswerIdx không hợp lệ.`); return; }
+        valid.push({
+          id: ensureId(raw.id, lesson.id + '_q'),
+          questionType: 'MULTIPLE_CHOICE',
+          questionText: qText,
+          codeSnippet: String(raw.codeSnippet || ''),
+          options,
+          correctAnswerIdx: correctIdx,
+          explanation: String(raw.explanation || ''),
+          ...(Array.isArray(raw.sources) && raw.sources.length ? { sources: raw.sources } : {})
+        });
+      }
+    } else {
+      const code = String(raw.code || '').replace(/\r\n/g, '\n');
+      if (!code.trim()) { errors.push(`${tag}: thiếu code.`); return; }
+      const level = Math.min(Math.max(parseInt(raw.level, 10) || 1, 1), 3);
+      const explanation = String(raw.explanation || '').trim();
+      const prefix = currentGameType === 'rush' ? `${currentGameLang}_imp` : `bh_${currentGameLang}_imp`;
+      if (currentGameType === 'rush') {
+        const answer = String(raw.answer ?? '').trim();
+        const wrongs = Array.isArray(raw.wrongAnswers) ? raw.wrongAnswers.map(w => String(w ?? '').trim()) : [];
+        if (!answer) { errors.push(`${tag}: thiếu answer.`); return; }
+        if (wrongs.length < 2 || wrongs.some(w => !w)) { errors.push(`${tag}: cần ít nhất 2 wrongAnswers khác rỗng.`); return; }
+        if (new Set([answer, ...wrongs]).size !== 1 + wrongs.length) { errors.push(`${tag}: answer và wrongAnswers bị trùng lặp.`); return; }
+        valid.push({ id: ensureId(raw.id, prefix), language: currentGameLang, level, code, answer, wrongAnswers: wrongs, explanation });
+      } else {
+        const lineCount = code.split('\n').length;
+        const buggyLine = parseInt(raw.buggyLine, 10);
+        const bugName = String(raw.bugName || '').trim();
+        const title = String(raw.title || 'Tìm lỗi').trim();
+        if (!Number.isInteger(buggyLine) || buggyLine < 1 || buggyLine > lineCount) { errors.push(`${tag}: buggyLine (${raw.buggyLine}) ngoài phạm vi ${lineCount} dòng.`); return; }
+        if (!bugName) { errors.push(`${tag}: thiếu bugName.`); return; }
+        valid.push({ id: ensureId(raw.id, prefix), language: currentGameLang, level, code, title, buggyLine, bugName, explanation });
+      }
+    }
+  });
+  return { valid, errors };
+}
+function previewJsonImport() {
+  const raw = ($('jsonImportTextarea').value || '').trim();
+  const summary = $('jsonImportSummary');
+  const errBox = $('jsonImportErrors');
+  const submitBtn = $('btnCommitJsonImport');
+  jsonImportValidItems = [];
+  if (!raw) {
+    summary.className = 'field-hint';
+    summary.textContent = 'Chưa có dữ liệu để kiểm tra.';
+    errBox.hidden = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Thêm vào danh sách';
+    return;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    summary.className = 'field-hint error-text';
+    summary.textContent = 'JSON sai cú pháp.';
+    errBox.hidden = false;
+    errBox.textContent = `Lỗi cú pháp JSON: ${err.message}`;
+    submitBtn.disabled = true;
+    return;
+  }
+  const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.questions) ? parsed.questions : null);
+  if (!list || !list.length) {
+    summary.className = 'field-hint error-text';
+    summary.textContent = 'Cần là một mảng JSON [...] chứa ít nhất 1 câu hỏi.';
+    errBox.hidden = true;
+    submitBtn.disabled = true;
+    return;
+  }
+  const { valid, errors } = validateImportPayload(list);
+  jsonImportValidItems = valid;
+  summary.className = `field-hint${errors.length ? ' warn-text' : ''}`;
+  summary.textContent = `Hợp lệ: ${valid.length} / ${list.length} câu hỏi${errors.length ? ` (${errors.length} câu bị bỏ qua)` : ''}.`;
+  if (errors.length) {
+    errBox.hidden = false;
+    errBox.textContent = errors.slice(0, 6).join('\n') + (errors.length > 6 ? `\n… và ${errors.length - 6} lỗi khác.` : '');
+  } else {
+    errBox.hidden = true;
+  }
+  submitBtn.disabled = valid.length === 0;
+  submitBtn.textContent = valid.length ? `Thêm ${valid.length} câu vào danh sách` : 'Thêm vào danh sách';
+}
+function commitJsonImport(event) {
+  event?.preventDefault();
+  if (!jsonImportValidItems.length) return;
+  const count = jsonImportValidItems.length;
+  if (jsonImportMode === 'curriculum') {
+    const lesson = getActiveLesson();
+    if (!lesson) return;
+    lesson.questions.push(...jsonImportValidItems);
+    selectedQuestionIndex = lesson.questions.length - count;
+    markModified();
+    renderTree();
+    renderQuestions();
+    showToast(`Đã nhập ${count} câu hỏi vào bài “${lesson.title}”. Bấm “Lưu và xuất bản” để phát hành.`);
+  } else {
+    if (!currentGameCatalog) return;
+    currentGameCatalog.questions.push(...jsonImportValidItems);
+    markGameUnsaved();
+    renderGameQuestions();
+    showToast(`Đã nhập ${count} câu hỏi trò chơi. Bấm “Xuất bản” để lưu.`);
+  }
+  jsonImportValidItems = [];
+  $('jsonImportModal').close();
 }

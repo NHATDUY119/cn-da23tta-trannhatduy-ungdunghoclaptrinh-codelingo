@@ -504,6 +504,103 @@ test('Soạn AI chặn nhập vượt 20 câu và hỗ trợ ma trận phối h�
   assert.match(get('aiPreviewContent').textContent, /Nội dung câu hỏi đã sửa tay/);
 });
 
+test('Nhập JSON hàng loạt cho Giáo trình kiểm tra lỗi từng câu và thêm câu hợp lệ', async t => {
+  const { w, get } = await createUI(t);
+  const initialCount = w.getActiveLesson().questions.length;
+  w.openJsonImportModal('curriculum');
+  get('jsonImportTextarea').value = JSON.stringify([
+    {
+      questionType: 'MULTIPLE_CHOICE',
+      questionText: 'Câu JSON trắc nghiệm',
+      options: ['A', 'B', 'C', 'D'],
+      correctAnswerIdx: 1,
+      explanation: 'Đáp án B'
+    },
+    {
+      questionType: 'FILL_BLANK',
+      questionText: 'Câu JSON điền từ',
+      options: ['len'],
+      correctAnswerIdx: -1
+    },
+    {
+      questionType: 'MULTIPLE_CHOICE',
+      questionText: 'Câu lỗi đáp án',
+      options: ['A', ''],
+      correctAnswerIdx: 0
+    }
+  ]);
+  w.previewJsonImport();
+  assert.match(get('jsonImportSummary').textContent, /Hợp lệ: 2 \/ 3/);
+  assert.equal(get('jsonImportErrors').hidden, false);
+  assert.equal(get('btnCommitJsonImport').disabled, false);
+
+  w.commitJsonImport();
+  assert.equal(w.getActiveLesson().questions.length, initialCount + 2);
+  assert.equal(get('unsavedIndicator').textContent, 'Chưa lưu');
+});
+
+test('Trò chơi trực tuyến hỗ trợ Nhập JSON và Tạo bằng AI chia lô <=5 câu', async t => {
+  const { w, get, requests } = await createUI(t, (url, options) => {
+    if (url.startsWith('/api/admin/games/catalog')) {
+      return reply({
+        success: true,
+        data: {
+          gameType: 'rush',
+          language: 'python',
+          revision: 1,
+          roundSeconds: 75,
+          maxLives: 3,
+          maxAnswers: 30,
+          tiers: [{ rank: 1, label: 'Đồng', minCorrect: 4, xp: 10, gems: 2 }],
+          questions: [
+            { id: 'py_1', language: 'python', level: 1, code: 'print(1)', answer: '1', wrongAnswers: ['0', '2', '3'], explanation: '' }
+          ]
+        }
+      });
+    }
+    if (url === '/api/ai/generate-game-questions') {
+      const body = JSON.parse(options.body);
+      const questions = Array.from({ length: body.count }, (_, idx) => ({
+        id: `py_ai_${Date.now()}_${idx}`,
+        language: 'python',
+        level: body.level,
+        code: `print(${idx + 10})`,
+        answer: String(idx + 10),
+        wrongAnswers: ['1', '2', '3'],
+        explanation: ''
+      }));
+      return reply({ success: true, questions, skippedCount: 0 });
+    }
+  });
+
+  w.switchMainView('games');
+  for (let i = 0; i < 10 && !w.eval('currentGameCatalog'); i++) await settle();
+
+  // Nhập JSON: 1 câu hợp lệ, 1 câu trùng đáp án sai bị lọc
+  w.openJsonImportModal('game');
+  get('jsonImportTextarea').value = JSON.stringify([
+    { level: 1, code: 'print(9)', answer: '9', wrongAnswers: ['8', '7', '6'], explanation: '' },
+    { level: 1, code: 'print(2)', answer: '2', wrongAnswers: ['2', '3', '4'], explanation: '' }
+  ]);
+  w.previewJsonImport();
+  assert.match(get('jsonImportSummary').textContent, /Hợp lệ: 1 \/ 2/);
+  w.commitJsonImport();
+  assert.equal(w.eval('currentGameCatalog.questions.length'), 2);
+
+  // Tạo bằng AI 7 câu -> chia lô [5, 2]
+  w.openGameAiModal();
+  get('gameAiTopic').value = 'Phép tính số nguyên';
+  get('gameAiCount').value = '7';
+  await w.generateGameAiQuestions();
+  const gameAiReqs = requests.filter(r => r.url === '/api/ai/generate-game-questions').map(r => JSON.parse(r.body));
+  assert.deepEqual(gameAiReqs.map(r => r.count), [5, 2]);
+  assert.equal(get('btnCommitGameAi').hidden, false);
+
+  w.commitGameAiQuestions();
+  assert.equal(w.eval('currentGameCatalog.questions.length'), 9);
+  assert.match(get('btnPublishGameOta').textContent, /Chưa lưu/);
+});
+
 
 
 

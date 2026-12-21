@@ -15,6 +15,214 @@ const router = express.Router();
 // MÔ TẢ: Tích hợp Google Gemini AI - Trợ lý Soạn câu hỏi & Luyện tập thông minh
 // ============================================================================
 
+const CANDIDATE_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-2.5-flash-lite'
+];
+
+function parseAiJsonPayload(rawText) {
+  const cleanJson = String(rawText || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+  try {
+    return JSON.parse(cleanJson);
+  } catch (parseErr) {
+    const arrStart = cleanJson.indexOf('[');
+    const arrEnd = cleanJson.lastIndexOf(']');
+    const objStart = cleanJson.indexOf('{');
+    const objEnd = cleanJson.lastIndexOf('}');
+    if (arrStart !== -1 && arrEnd > arrStart) {
+      return JSON.parse(cleanJson.slice(arrStart, arrEnd + 1));
+    }
+    if (objStart !== -1 && objEnd > objStart) {
+      return JSON.parse(cleanJson.slice(objStart, objEnd + 1));
+    }
+    throw parseErr;
+  }
+}
+
+async function callGeminiJson(apiKey, systemPrompt, maxOutputTokens = 4000) {
+  const aiDeadline = Date.now() + 8500;
+  let rawText = null;
+  let lastFinishReason = null;
+  for (const model of CANDIDATE_MODELS) {
+    const remaining = aiDeadline - Date.now();
+    if (remaining < 1500) break;
+    try {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: systemPrompt }] }],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens,
+            responseMimeType: 'application/json'
+          }
+        }),
+        signal: AbortSignal.timeout(Math.min(4500, remaining))
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        console.warn(`[Gemini Warn] Model ${model} trả về lỗi ${response.status}: ${data.error?.message}. Đang thử model tiếp theo...`);
+        continue;
+      }
+      const candidate = data.candidates?.[0];
+      lastFinishReason = candidate?.finishReason || null;
+      const parts = candidate?.content?.parts || [];
+      rawText = parts.filter(p => p.text && !p.thought).map(p => p.text).join('\n').trim();
+      if (rawText) {
+        console.log(`[Gemini Success] Đã sinh đề thành công qua model: ${model}`);
+        break;
+      }
+    } catch (err) {
+      console.warn(`[Gemini Error] Lỗi khi gọi model ${model}: ${err.message}. Đang thử model tiếp theo...`);
+    }
+  }
+  return { rawText, lastFinishReason };
+}
+
+/**
+ * SINH CÂU HỎI TRÒ CHƠI (Đoán nhanh Output / Săn lỗi Code) BẰNG AI (POST /api/ai/generate-game-questions)
+ * Yêu cầu quyền ADMIN
+ */
+router.post('/generate-game-questions', verifyToken, requireRole('ADMIN'), async (req, res) => {
+  const {
+    gameType: rawGameType = 'rush',
+    language: rawLanguage = 'python',
+    topic = '',
+    level: rawLevel = 1,
+    count: rawCount = 3,
+    excludeCodes = []
+  } = req.body || {};
+
+  const gameType = String(rawGameType).toLowerCase().replace(/[-_]/g, '');
+  const normGame = gameType === 'rush' || gameType === 'outputrush' ? 'rush' : gameType === 'bughunt' ? 'bughunt' : null;
+  const normLang = ['python', 'c'].includes(String(rawLanguage).toLowerCase()) ? String(rawLanguage).toLowerCase() : null;
+  if (!normGame || !normLang) {
+    return res.status(400).json({ success: false, error: 'Loại trò chơi hoặc ngôn ngữ không hợp lệ.' });
+  }
+
+  const count = Math.min(Math.max(parseInt(rawCount, 10) || 1, 1), 10);
+  const level = Math.min(Math.max(parseInt(rawLevel, 10) || 1, 1), 3);
+  const cleanTopic = typeof topic === 'string' && topic.trim() ? topic.trim().slice(0, 500) : (normLang === 'c' ? 'Cú pháp cơ bản ngôn ngữ C' : 'Cú pháp cơ bản Python');
+  const langLabel = normLang === 'c' ? 'C (chuẩn C11, có #include <stdio.h> và int main())' : 'Python 3';
+  const cleanExclude = Array.isArray(excludeCodes)
+    ? excludeCodes.filter(c => typeof c === 'string' && c.trim()).map(c => c.trim().slice(0, 140)).slice(0, 20)
+    : [];
+
+  const apiKey = require('../config').geminiKey;
+  if (!apiKey) return res.status(503).json({ success: false, error: 'Chưa cấu hình dịch vụ AI.' });
+
+  const schemaPrompt = normGame === 'rush'
+    ? `[
+  {
+    "code": "Đoạn mã ngắn gọn 2-8 dòng (dùng \\n xuống dòng) in ra kết quả rõ ràng",
+    "answer": "Chuỗi output chính xác duy nhất mà đoạn code in ra (không thêm dấu ngoặc kép thừa)",
+    "wrongAnswers": ["Đáp án nhiễu 1", "Đáp án nhiễu 2", "Đáp án nhiễu 3"],
+    "level": ${level},
+    "explanation": "Giải thích ngắn gọn bằng tiếng Việt vì sao ra kết quả này"
+  }
+]
+Lưu ý bắt buộc cho Đoán nhanh Output:
+- Code PHẢI biên dịch/chạy được không lỗi, không dùng input() / scanf() / số ngẫu nhiên.
+- "wrongAnswers" PHẢI có đúng 3 chuỗi khác rỗng, khác nhau đôi một và KHÁC "answer".
+- "answer" và "wrongAnswers" là chuỗi ngắn (1 dòng), đúng sát output thực tế.`
+    : `[
+  {
+    "title": "Chủ đề ngắn gọn (2-5 từ)",
+    "code": "Đoạn mã 3-8 dòng (dùng \\n xuống dòng) chứa ĐÚNG 1 dòng lỗi rõ ràng",
+    "buggyLine": 2,
+    "bugName": "Tên lỗi ngắn gọn bằng tiếng Việt",
+    "level": ${level},
+    "explanation": "Giải thích ngắn gọn vì sao dòng đó sai và cách sửa"
+  }
+]
+Lưu ý bắt buộc cho Săn lỗi Code:
+- Mỗi đoạn mã chỉ chứa ĐÚNG 1 lỗi cú pháp hoặc lỗi logic rõ ràng (dễ chỉ ra duy nhất 1 dòng gây lỗi).
+- "buggyLine" là số nguyên đếm từ 1 (dòng đầu tiên của "code" là dòng 1) và không vượt quá tổng số dòng của "code".
+- Các dòng khác trong code phải hợp lệ hoàn toàn.`;
+
+  const levelDesc = level === 1 ? 'Cấp 1 (Dễ — cú pháp cơ bản)' : level === 2 ? 'Cấp 2 (Vừa — vòng lặp, hàm, chuỗi/mảng)' : 'Cấp 3 (Khó — bẫy logic, phạm vi biến, con trỏ/list)';
+  const systemPrompt = `
+Bạn là Giảng viên CNTT thiết kế ngân hàng câu hỏi minigame lập trình CodeLingo.
+Hãy sinh đúng ${count} câu hỏi KHÁC NHAU cho trò chơi "${normGame === 'rush' ? 'Đoán nhanh Output' : 'Săn lỗi Code'}" bằng ${langLabel}.
+- Chủ đề trọng tâm: ${cleanTopic}
+- Độ khó: ${levelDesc}
+
+Trả về duy nhất một mảng JSON hợp lệ (không kèm markdown hay lời dẫn) theo đúng cấu trúc:
+${schemaPrompt}
+${cleanExclude.length ? `
+KHÔNG tạo đoạn mã trùng lặp hoặc quá giống với các mẫu đã có sau:
+${cleanExclude.map((c, idx) => `${idx + 1}. ${c.replace(/\n/g, ' | ')}`).join('\n')}
+` : ''}
+`;
+
+  const { rawText, lastFinishReason } = await callGeminiJson(apiKey, systemPrompt, 4000);
+  if (!rawText) {
+    return res.status(503).json({
+      success: false,
+      error: 'Hệ thống AI tạm thời chưa phản hồi kịp. Vui lòng thử lại sau ít giây.'
+    });
+  }
+
+  try {
+    const parsed = parseAiJsonPayload(rawText);
+    const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.questions) ? parsed.questions : (parsed && typeof parsed === 'object' ? [parsed] : []));
+    const valid = [];
+    const prefix = normGame === 'rush' ? (normLang === 'c' ? 'c_ai_' : 'py_ai_') : (normLang === 'c' ? 'bh_c_ai_' : 'bh_py_ai_');
+    const stamp = Date.now().toString(36);
+
+    list.forEach((raw, idx) => {
+      if (!raw || typeof raw !== 'object') return;
+      const code = typeof raw.code === 'string' ? raw.code.replace(/\r\n/g, '\n').trim() : '';
+      if (!code) return;
+      const itemLevel = Math.min(Math.max(parseInt(raw.level, 10) || level, 1), 3);
+      const explanation = typeof raw.explanation === 'string' ? raw.explanation.trim() : '';
+      const id = `${prefix}${stamp}_${idx}`;
+
+      if (normGame === 'rush') {
+        const answer = raw.answer !== undefined && raw.answer !== null ? String(raw.answer).trim() : '';
+        const wrongAnswers = Array.isArray(raw.wrongAnswers)
+          ? raw.wrongAnswers.map(w => String(w ?? '').trim()).filter(Boolean)
+          : [];
+        if (!answer || wrongAnswers.length < 3) return;
+        const uniqueWrongs = [];
+        for (const w of wrongAnswers) {
+          if (w !== answer && !uniqueWrongs.includes(w)) uniqueWrongs.push(w);
+          if (uniqueWrongs.length === 3) break;
+        }
+        if (uniqueWrongs.length < 3) return;
+        valid.push({ id, language: normLang, level: itemLevel, code, answer, wrongAnswers: uniqueWrongs, explanation });
+      } else {
+        const lineCount = code.split('\n').length;
+        const buggyLine = parseInt(raw.buggyLine, 10);
+        const title = typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : 'Tìm dòng lỗi';
+        const bugName = typeof raw.bugName === 'string' ? raw.bugName.trim() : '';
+        if (!Number.isInteger(buggyLine) || buggyLine < 1 || buggyLine > lineCount || !bugName) return;
+        valid.push({ id, language: normLang, level: itemLevel, code, title, buggyLine, bugName, explanation });
+      }
+    });
+
+    if (!valid.length) {
+      throw new Error('Không câu hỏi nào đạt chuẩn cấu trúc trò chơi.');
+    }
+
+    res.json({
+      success: true,
+      questions: valid,
+      skippedCount: Math.max(0, list.length - valid.length)
+    });
+  } catch (err) {
+    console.error('[AI Game Parse Error]:', err.message, 'finishReason:', lastFinishReason);
+    if (lastFinishReason === 'MAX_TOKENS') {
+      return res.status(500).json({ success: false, error: 'Phản hồi AI bị cắt ngắn do quá dài. Hãy giảm số câu mỗi lần tạo.' });
+    }
+    res.status(500).json({ success: false, error: 'Câu hỏi trò chơi AI trả về chưa đúng định dạng yêu cầu. Vui lòng thử lại.' });
+  }
+});
+
 /**
  * SINH CÂU HỎI TỰ ĐỘNG BẰNG GOOGLE GEMINI AI (POST /api/ai/generate-question)
  * Yêu cầu quyền ADMIN
@@ -137,62 +345,7 @@ ${cleanExclude.map((text, idx) => `${idx + 1}. ${text}`).join('\n')}
   // Dịch vụ AI chỉ hoạt động khi có cấu hình hợp lệ.
   if (!apiKey) return res.status(503).json({ success: false, error: 'Chưa cấu hình dịch vụ AI.' });
 
-  // Các model dự phòng với ngân sách tổng 8.5s (tránh vượt giới hạn timeout Vercel Serverless)
-  const CANDIDATE_MODELS = [
-    'gemini-3.5-flash-lite',
-    'gemini-3.1-flash-lite',
-    'gemini-flash-lite-latest',
-    'gemini-2.5-flash-lite'
-  ];
-
-  const aiDeadline = Date.now() + 8500;
-  let rawText = null;
-  let lastFinishReason = null;
-  let lastError = null;
-
-  for (const model of CANDIDATE_MODELS) {
-    const remaining = aiDeadline - Date.now();
-    if (remaining < 1500) break;
-    try {
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key':apiKey },
-        body: JSON.stringify({
-          contents: [
-            { role: 'user', parts: [{ text: systemPrompt }] }
-          ],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 4000,
-            responseMimeType: 'application/json'
-          }
-        }),
-        signal: AbortSignal.timeout(Math.min(4500, remaining))
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        console.warn(`[Gemini Warn] Model ${model} trả về lỗi ${response.status}: ${data.error?.message}. Đang thử model tiếp theo...`);
-        lastError = data.error?.message || `Lỗi HTTP ${response.status}`;
-        continue;
-      }
-
-      const candidate = data.candidates?.[0];
-      lastFinishReason = candidate?.finishReason || null;
-      const parts = candidate?.content?.parts || [];
-      const textList = parts.filter(p => p.text && !p.thought).map(p => p.text);
-      rawText = textList.join('\n').trim();
-      if (rawText) {
-        console.log(`[Gemini Success] Đã sinh đề thành công qua model: ${model}`);
-        break;
-      }
-    } catch (err) {
-      console.warn(`[Gemini Error] Lỗi khi gọi model ${model}: ${err.message}. Đang thử model tiếp theo...`);
-      lastError = err.message;
-    }
-  }
+  const { rawText, lastFinishReason } = await callGeminiJson(apiKey, systemPrompt, 4000);
 
   if (!rawText) {
     return res.status(503).json({
@@ -202,24 +355,7 @@ ${cleanExclude.map((text, idx) => `${idx + 1}. ${text}`).join('\n')}
   }
 
   try {
-    let cleanJson = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
-    let parsed;
-    try {
-      parsed = JSON.parse(cleanJson);
-    } catch (parseErr) {
-      // Thử tách riêng khối mảng [...] hoặc đối tượng {...} nếu AI lỡ kèm lời dẫn
-      const arrStart = cleanJson.indexOf('[');
-      const arrEnd = cleanJson.lastIndexOf(']');
-      const objStart = cleanJson.indexOf('{');
-      const objEnd = cleanJson.lastIndexOf('}');
-      if (arrStart !== -1 && arrEnd > arrStart) {
-        parsed = JSON.parse(cleanJson.slice(arrStart, arrEnd + 1));
-      } else if (objStart !== -1 && objEnd > objStart) {
-        parsed = JSON.parse(cleanJson.slice(objStart, objEnd + 1));
-      } else {
-        throw parseErr;
-      }
-    }
+    const parsed = parseAiJsonPayload(rawText);
     let questionList = [];
     if (Array.isArray(parsed)) {
       questionList = parsed;
