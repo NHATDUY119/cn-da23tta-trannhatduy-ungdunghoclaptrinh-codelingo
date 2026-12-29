@@ -4,6 +4,6 @@
 //        Chuyển tiếp mọi yêu cầu HTTP tới ứng dụng Express trung tâm
 // ============================================================================
 
-const app = require('../server/server');
+const app = require('../src/server/server');
 
 module.exports = app;

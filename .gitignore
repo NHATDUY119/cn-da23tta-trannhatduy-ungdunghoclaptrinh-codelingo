@@ -1,7 +1,10 @@
 *.iml
 .gradle
 .kotlin
+src/.gradle
+src/.kotlin
 /local.properties
+src/local.properties
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
@@ -10,12 +13,16 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+src/build
+src/app/build
 /captures
 .externalNativeBuild
 .cxx
 local.properties
 .env
 server/.env
+src/server/.env
 server/node_modules/
+src/server/node_modules/
 debug.keystore
 *.log

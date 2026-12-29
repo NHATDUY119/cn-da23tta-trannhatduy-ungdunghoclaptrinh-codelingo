@@ -4,9 +4,9 @@
   "description": "CodeLingo REST API & Web Admin for Vercel Serverless",
   "main": "api/index.js",
   "scripts": {
-    "start": "node server/server.js",
-    "dev": "node --watch server/server.js",
-    "test": "npm --prefix server test"
+    "start": "node src/server/server.js",
+    "dev": "node --watch src/server/server.js",
+    "test": "npm --prefix src/server test"
   },
   "keywords": [
     "codelingo",
@@ -14,7 +14,7 @@
     "serverless",
     "vercel"
   ],
-  "author": "CodeLingo Team",
+  "author": "Trần Nhật Duy",
   "license": "MIT",
   "dependencies": {
     "bcryptjs": "^3.0.3",
