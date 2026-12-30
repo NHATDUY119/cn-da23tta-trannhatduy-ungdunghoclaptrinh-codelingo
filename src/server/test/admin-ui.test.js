@@ -32,8 +32,11 @@ async function createUI(t, override = () => undefined) {
   w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event('close')); };
   w.structuredClone = structuredClone;
-  w.localStorage.setItem('codelingo_admin_token', 'isolated-ui-test-token');
+  // Giả lập token cũ còn sót trong localStorage để kiểm tra app tự dọn khi khởi động
+  w.localStorage.setItem('codelingo_admin_token', 'legacy-local-token');
   w.localStorage.setItem('codelingo_admin_user', JSON.stringify(admin));
+  w.sessionStorage.setItem('codelingo_admin_token', 'isolated-ui-test-token');
+  w.sessionStorage.setItem('codelingo_admin_user', JSON.stringify(admin));
   const requests = [];
   w.fetch = async (url, options = {}) => {
     requests.push({ url, ...options });
@@ -53,6 +56,8 @@ async function createUI(t, override = () => undefined) {
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   for (let i = 0; i < 10 && w.eval('isLoading'); i++) await settle();
   assert.equal(w.eval('isLoading'), false);
+  assert.equal(w.localStorage.getItem('codelingo_admin_token'), null);
+  assert.equal(w.localStorage.getItem('codelingo_admin_user'), null);
   return { w, requests, get: id => w.document.getElementById(id) };
 }
 
@@ -599,6 +604,33 @@ test('Trò chơi trực tuyến hỗ trợ Nhập JSON và Tạo bằng AI chia 
   w.commitGameAiQuestions();
   assert.equal(w.eval('currentGameCatalog.questions.length'), 9);
   assert.match(get('btnPublishGameOta').textContent, /Chưa lưu/);
+});
+
+test('Form đăng nhập admin hỗ trợ nút hiện/ẩn mật khẩu và reset sau khi đăng nhập', async t => {
+  const { w, get } = await createUI(t);
+  const input = get('loginPassword');
+  const btn = get('btnTogglePassword');
+  assert.equal(input.type, 'password');
+  assert.equal(btn.getAttribute('aria-pressed'), 'false');
+
+  btn.click();
+  assert.equal(input.type, 'text');
+  assert.equal(btn.getAttribute('aria-pressed'), 'true');
+  assert.equal(btn.getAttribute('aria-label'), 'Ẩn mật khẩu');
+  assert.equal(btn.querySelector('.eye-open').hidden, true);
+  assert.equal(btn.querySelector('.eye-closed').hidden, false);
+
+  btn.click();
+  assert.equal(input.type, 'password');
+  assert.equal(btn.getAttribute('aria-pressed'), 'false');
+  assert.equal(btn.querySelector('.eye-open').hidden, false);
+  assert.equal(btn.querySelector('.eye-closed').hidden, true);
+
+  btn.click();
+  assert.equal(input.type, 'text');
+  w.resetPasswordVisibility();
+  assert.equal(input.type, 'password');
+  assert.equal(btn.getAttribute('aria-pressed'), 'false');
 });
 
 

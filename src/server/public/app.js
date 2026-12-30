@@ -13,8 +13,13 @@ let currentAiGeneratedQuestions = [], currentAiPreviewIndex = 0;
 let isAiGenerating = false, aiAbortRequested = false;
 const MAX_AI_BATCH_SIZE = 5, MAX_AI_TOTAL_PER_RUN = 20, MAX_AI_DRAFT_QUESTIONS = 50;
 const collapsedChapters = new Set();
-let adminToken = localStorage.getItem('codelingo_admin_token'), adminUser;
-try { adminUser = JSON.parse(localStorage.getItem('codelingo_admin_user') || 'null'); } catch { adminUser = null; }
+// Dọn token cũ từng lưu ở localStorage (chuyển sang sessionStorage để tự đăng xuất khi đóng tab/trình duyệt)
+try {
+  localStorage.removeItem('codelingo_admin_token');
+  localStorage.removeItem('codelingo_admin_user');
+} catch {}
+let adminToken = sessionStorage.getItem('codelingo_admin_token'), adminUser;
+try { adminUser = JSON.parse(sessionStorage.getItem('codelingo_admin_user') || 'null'); } catch { adminUser = null; }
 let draftOwner = adminUser?.id;
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -66,8 +71,8 @@ async function handleAdminLogin(event) {
     if (data.user?.role !== 'ADMIN') throw new Error('Tài khoản này chưa được cấp quyền ADMIN.');
     if (draftOwner !== data.user.id) clearWorkspace();
     draftOwner = data.user.id; adminToken = data.token; adminUser = data.user;
-    localStorage.setItem('codelingo_admin_token',adminToken); localStorage.setItem('codelingo_admin_user',JSON.stringify(adminUser));
-    $('loginPassword').value = ''; checkAdminAuth();
+    sessionStorage.setItem('codelingo_admin_token',adminToken); sessionStorage.setItem('codelingo_admin_user',JSON.stringify(adminUser));
+    $('loginPassword').value = ''; resetPasswordVisibility(); checkAdminAuth();
   } catch (error) { $('loginErrorBox').textContent = error.message; $('loginErrorBox').hidden = false; }
   finally { button.disabled = false; button.textContent = 'Đăng nhập'; }
 }
@@ -95,15 +100,46 @@ async function handleAdminLogout() {
   if (isPublishing) return showToast('Chờ xuất bản hoàn tất trước khi đăng xuất.','warning');
   if ((hasUnsavedChanges || hasGameUnsavedChanges) && !await askConfirmation('Đăng xuất và bỏ thay đổi?','Các thay đổi chưa xuất bản sẽ bị bỏ. Bạn có thể hủy để lưu trước.','Đăng xuất')) return;
   adminToken = adminUser = draftOwner = null;
+  sessionStorage.removeItem('codelingo_admin_token'); sessionStorage.removeItem('codelingo_admin_user');
   localStorage.removeItem('codelingo_admin_token'); localStorage.removeItem('codelingo_admin_user');
   clearWorkspace(); checkAdminAuth();
 }
 function handleAuthExpired() {
   adminToken = adminUser = null;
+  sessionStorage.removeItem('codelingo_admin_token'); sessionStorage.removeItem('codelingo_admin_user');
   localStorage.removeItem('codelingo_admin_token'); localStorage.removeItem('codelingo_admin_user');
   if ($('contentModal')?.open) $('contentModal').close();
   if ($('gameQuestionModal')?.open) $('gameQuestionModal').close();
   checkAdminAuth();
+}
+function togglePasswordVisibility() {
+  const input = $('loginPassword');
+  const btn = $('btnTogglePassword');
+  if (!input || !btn) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', String(show));
+  const label = show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  const openIcon = btn.querySelector('.eye-open');
+  const closedIcon = btn.querySelector('.eye-closed');
+  if (openIcon) openIcon.hidden = show;
+  if (closedIcon) closedIcon.hidden = !show;
+}
+function resetPasswordVisibility() {
+  const input = $('loginPassword');
+  const btn = $('btnTogglePassword');
+  if (input && input.type !== 'password') togglePasswordVisibility();
+  else if (btn) {
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', 'Hiện mật khẩu');
+    btn.title = 'Hiện mật khẩu';
+    const openIcon = btn.querySelector('.eye-open');
+    const closedIcon = btn.querySelector('.eye-closed');
+    if (openIcon) openIcon.hidden = false;
+    if (closedIcon) closedIcon.hidden = true;
+  }
 }
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';

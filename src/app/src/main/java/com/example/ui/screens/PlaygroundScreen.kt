@@ -138,6 +138,7 @@ fun PlaygroundScreen(
             val initLang = viewModel.playgroundInitialLanguage ?: "Python"
             selectedLanguage = if (initLang.equals("c", ignoreCase = true)) "C" else "Python"
             currentCode = initCode
+            viewModel.clearCodeRunOutput()
             viewModel.clearPlaygroundInitialData()
         }
     }
@@ -241,6 +242,7 @@ fun PlaygroundScreen(
                             if (selectedLanguage != langKey) {
                                 selectedLanguage = langKey
                                 currentCode = if (langKey == "C") cSnippets[0].code else pythonSnippets[0].code
+                                viewModel.clearCodeRunOutput()
                             }
                         },
                         modifier = Modifier

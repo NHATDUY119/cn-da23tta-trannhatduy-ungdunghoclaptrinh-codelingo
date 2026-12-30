@@ -81,6 +81,15 @@ label { display: block; font-size: 12px; font-weight: 600; color: var(--text-sec
 .login-card { width: min(100%, 420px); background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 20px; padding: 36px; box-shadow: 0 12px 45px #0f172a0b; }
 .login-card h1 { margin: 30px 0 6px; font-size: 24px; }
 .login-card > .muted { font-size: 13px; }
+.password-field { position: relative; display: flex; align-items: center; }
+.password-field input { padding-right: 44px; }
+.password-toggle {
+  position: absolute; right: 6px; width: 32px; height: 32px;
+  display: grid; place-items: center; border: 0; border-radius: 8px;
+  background: transparent; color: var(--text-secondary);
+  transition: background-color .14s ease, color .14s ease;
+}
+.password-toggle:hover { background: var(--bg-hover); color: var(--text-main); }
 .login-submit { width: 100%; margin-top: 22px; min-height: 44px; }
 .login-footnote { color: var(--text-secondary); font-size: 12px; padding-top: 20px; margin-top: 22px; border-top: 1px solid var(--border-card); }
 .notice { padding: 12px 14px; border-radius: 10px; margin-top: 14px; font-size: 13px; }
