@@ -510,6 +510,10 @@ class AppViewModel @JvmOverloads constructor(application: Application, private v
     val openedChestReward: ChestReward?
         get() = shopModel.openedChestReward
 
+    /** Trạng thái đang chạy hiệu ứng quay ngẫu nhiên Rương May Mắn */
+    val isOpeningChest: Boolean
+        get() = shopModel.isOpeningChest
+
     fun clearChestReward() = shopModel.clearChestReward()
 
     // ╔══════════════════════════════════════════════════════════════════════╗

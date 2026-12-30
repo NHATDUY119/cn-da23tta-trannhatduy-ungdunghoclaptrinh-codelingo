@@ -25,6 +25,8 @@ class ShopViewModel(
         private set
     var openedChestReward by mutableStateOf<ChestReward?>(null)
         internal set
+    var isOpeningChest by mutableStateOf(false)
+        internal set
 
     fun clearMessage() { message = null }
     fun clearChestReward() { openedChestReward = null }
@@ -62,26 +64,55 @@ class ShopViewModel(
                     }
                 }
 
-                SoundPlayer.playCorrect()
-                if (product == "chest" && !guestMode) {
-                    val flushResult = repository.flushPendingEvents(owner)
-                    val serverReward = repository.takeChestReward(eventId)
-                    if (serverReward != null) {
-                        openedChestReward = serverReward
-                        message = "Bạn mở được: ${serverReward.description}"
-                        if (serverReward.type == "hearts") onHeartsRecovered()
-                    } else if (flushResult.isSuccess) {
-                        message = "Đã mở Rương may mắn thành công!"
+                if (product == "chest") {
+                    val minSpinMs = 700L
+                    val spinStart = System.currentTimeMillis()
+                    isOpeningChest = true
+                    openedChestReward = null
+
+                    if (!guestMode) {
+                        val flushResult = repository.flushSingleEvent(owner, eventId)
+                        val serverReward = repository.takeChestReward(eventId)
+                        if (serverReward != null) {
+                            val remaining = minSpinMs - (System.currentTimeMillis() - spinStart)
+                            if (remaining > 0) kotlinx.coroutines.delay(remaining)
+                            isOpeningChest = false
+                            openedChestReward = serverReward
+                            SoundPlayer.playCorrect()
+                            message = "Bạn mở được: ${serverReward.description}"
+                            if (serverReward.type == "hearts") onHeartsRecovered()
+                        } else if (flushResult.isSuccess) {
+                            val remaining = minSpinMs - (System.currentTimeMillis() - spinStart)
+                            if (remaining > 0) kotlinx.coroutines.delay(remaining)
+                            isOpeningChest = false
+                            SoundPlayer.playCorrect()
+                            message = "Đã mở Rương may mắn thành công!"
+                        } else {
+                            val errMsg = flushResult.exceptionOrNull()?.message.orEmpty()
+                            isOpeningChest = false
+                            if (errMsg.contains("Không đủ") || errMsg.contains("từ chối") || errMsg.contains("hợp lệ")) {
+                                SoundPlayer.playIncorrect()
+                                message = errMsg
+                            } else {
+                                SoundPlayer.playCorrect()
+                                message = "Đã mở Rương may mắn! Phần thưởng sẽ cập nhật khi có mạng."
+                            }
+                        }
                     } else {
-                        message = "Đã mở Rương may mắn! Phần thưởng sẽ cập nhật khi có mạng."
+                        kotlinx.coroutines.delay(minSpinMs)
+                        isOpeningChest = false
+                        openedChestReward = localChestReward
+                        SoundPlayer.playCorrect()
+                        message = resultMsg
+                        if (updatedHearts > 0) {
+                            onHeartsRecovered()
+                        }
                     }
                 } else {
+                    SoundPlayer.playCorrect()
                     message = resultMsg
                     if (updatedHearts > 0) {
                         onHeartsRecovered()
-                    }
-                    if (localChestReward != null) {
-                        openedChestReward = localChestReward
                     }
                 }
                 if (guestMode) backup()
@@ -91,6 +122,7 @@ class ShopViewModel(
                 SoundPlayer.playIncorrect()
                 message = e.localizedMessage ?: "Không thể mua vật phẩm."
             } finally {
+                isOpeningChest = false
                 isPurchasing = false
                 purchasingProduct = null
             }

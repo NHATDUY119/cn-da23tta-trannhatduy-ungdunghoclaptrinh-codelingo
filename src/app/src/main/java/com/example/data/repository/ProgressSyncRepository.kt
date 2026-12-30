@@ -98,6 +98,89 @@ class ProgressSyncRepository(private val context: Context, private val database:
     }
 
     /**
+     * Gửi ưu tiên DUY NHẤT 1 event độc lập (như mở Rương may mắn) qua POST /api/progress/events
+     * mà không phải chờ toàn bộ hàng đợi cũ (lesson/answer) hay tải lại summary/mistakes.
+     * Nếu server báo 409 (ví dụ thiếu kim cương do event cộng thưởng cũ chưa lên server),
+     * hàm tự fallback đẩy các event cũ trước rồi thử lại đúng event đó.
+     */
+    suspend fun flushSingleEvent(userId: String, eventId: String): Result<Unit> = mutex.withLock {
+        try {
+            if (userId.startsWith("guest_") || userId == "legacy_unassigned") return@withLock Result.success(Unit)
+            check(database.syncDao().activeUserId() == userId) { "Phiên làm việc đã thay đổi." }
+            val session = context.getSharedPreferences("auth_session_prefs", Context.MODE_PRIVATE)
+            check(session.getString("user_uid", null) == userId) { "Phiên làm việc đã thay đổi." }
+            val token = ApiClient.getAuthToken(context) ?: throw SessionExpiredException()
+            val api = apiProvider(token)
+
+            val allPending = database.syncDao().pending(userId).filter { it.error.isEmpty() }
+            val target = allPending.find { it.eventId == eventId } ?: return@withLock Result.success(Unit)
+
+            suspend fun sendOne(action: PendingAction): Pair<Int, String> {
+                val request = ProgressEventRequest(action.eventId, action.kind, jsonMap(JSONObject(action.payload)), action.occurredAt)
+                val response = api.submitEvent(request)
+                val body = response.body()
+                return if (response.isSuccessful && body?.success == true && body.user?.id == userId) {
+                    extractChestReward(action, body.data)?.let { reward ->
+                        synchronized(chestRewardsByEvent) { chestRewardsByEvent[action.eventId] = reward }
+                    }
+                    database.withTransaction {
+                        database.syncDao().acknowledge(action.eventId, userId)
+                        database.userProgressDao().saveUserProgress(project(confirmedBase(body.user), database.syncDao().pending(userId)))
+                    }
+                    200 to ""
+                } else {
+                    val errMsg = runCatching { JSONObject(response.errorBody()?.string() ?: "{}").optString("error") }.getOrNull().orEmpty()
+                    response.code() to errMsg
+                }
+            }
+
+            val (code, errMsg) = sendOne(target)
+            if (code == 200) {
+                if (allPending.size > 1) schedule(context)
+                return@withLock Result.success(Unit)
+            }
+            if (code == 401 || code == 403) throw SessionExpiredException()
+
+            // Nếu server chưa đủ số dư (409) và đang còn event cũ chờ đồng bộ: đẩy FIFO event cũ trước rồi thử lại target
+            if (code == 409 && allPending.any { it.eventId != eventId }) {
+                for (action in allPending.filter { it.eventId != eventId }) {
+                    val (prevCode, prevMsg) = sendOne(action)
+                    if (prevCode == 200) continue
+                    if (prevCode in listOf(400, 404, 409, 422)) {
+                        database.syncDao().reject(action.eventId, userId, prevMsg.ifBlank { "Thao tác bị từ chối ($prevCode)." })
+                    } else {
+                        if (prevCode == 401 || prevCode == 403) throw SessionExpiredException()
+                        schedule(context)
+                        error("Chưa đồng bộ được dữ liệu (HTTP $prevCode).")
+                    }
+                }
+                val (retryCode, retryMsg) = sendOne(target)
+                if (retryCode == 200) return@withLock Result.success(Unit)
+                if (retryCode in listOf(400, 404, 409, 422)) {
+                    database.syncDao().reject(target.eventId, userId, retryMsg.ifBlank { "Thao tác bị từ chối ($retryCode)." })
+                    error(retryMsg.ifBlank { "Thao tác bị từ chối ($retryCode)." })
+                }
+                schedule(context)
+                error("Chưa đồng bộ được dữ liệu (HTTP $retryCode).")
+            }
+
+            if (code in listOf(400, 404, 409, 422)) {
+                database.syncDao().reject(target.eventId, userId, errMsg.ifBlank { "Thao tác bị từ chối ($code)." })
+                error(errMsg.ifBlank { "Thao tác bị từ chối ($code)." })
+            }
+            schedule(context)
+            error("Chưa đồng bộ được dữ liệu (HTTP $code).")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e !is SessionExpiredException && !userId.startsWith("guest_") && userId != "legacy_unassigned") {
+                schedule(context)
+            }
+            Result.failure(e)
+        }
+    }
+
+    /**
      * Đẩy nhanh các event đang chờ theo thứ tự FIFO qua POST /api/progress/events
      * mà không kéo lại summary + mistakes (giúp mở Rương may mắn nhanh hơn 3-4x).
      * Khi lỗi mạng/server tạm thời sẽ lên lịch SyncWorker để tự retry.

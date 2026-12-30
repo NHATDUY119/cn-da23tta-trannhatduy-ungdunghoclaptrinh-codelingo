@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import com.example.ui.theme.JetBrainsMonoFont
 import androidx.compose.ui.text.font.FontWeight
@@ -280,11 +281,60 @@ fun ShopScreen(
             }
         }
 
-        // Hộp thoại chúc mừng khi mở Rương May Mắn
+        // Hộp thoại quay ngẫu nhiên và chúc mừng khi mở Rương May Mắn
+        val isOpeningChest = viewModel.isOpeningChest
         val openedChest = viewModel.openedChestReward
-        if (openedChest != null) {
+        if (isOpeningChest || openedChest != null) {
+            val previewRewards = listOf(
+                Triple(Icons.Default.Bolt, CyberYellow, "+15 ~ +60 XP ⚡"),
+                Triple(Icons.Default.Diamond, CyberPrimary, "+20 ~ +50 Kim cương 💎"),
+                Triple(Icons.Default.Favorite, StatusError, "+1 ~ +3 Tim ❤️")
+            )
+            var spinIndex by remember { mutableIntStateOf(0) }
+            LaunchedEffect(isOpeningChest) {
+                if (isOpeningChest) {
+                    while (true) {
+                        kotlinx.coroutines.delay(85L)
+                        spinIndex = (spinIndex + 1) % previewRewards.size
+                    }
+                }
+            }
+
+            val infiniteTransition = rememberInfiniteTransition(label = "chest_spin")
+            val shakeAngle by infiniteTransition.animateFloat(
+                initialValue = -10f,
+                targetValue = 10f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 140, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "chest_shake"
+            )
+            val pulseScale by infiniteTransition.animateFloat(
+                initialValue = 0.94f,
+                targetValue = 1.10f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "chest_pulse"
+            )
+
+            val revealScale = remember(openedChest) { Animatable(if (openedChest != null) 0.78f else 1f) }
+            LaunchedEffect(openedChest) {
+                if (openedChest != null) {
+                    revealScale.animateTo(
+                        targetValue = 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        )
+                    )
+                }
+            }
+
             AlertDialog(
-                onDismissRequest = { viewModel.clearChestReward() },
+                onDismissRequest = { if (!isOpeningChest) viewModel.clearChestReward() },
                 shape = RoundedCornerShape(26.dp),
                 containerColor = CyberSurface,
                 title = {
@@ -296,10 +346,18 @@ fun ShopScreen(
                             imageVector = Icons.Default.CardGiftcard,
                             contentDescription = null,
                             tint = CyberYellow,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier
+                                .size(28.dp)
+                                .graphicsLayer {
+                                    if (isOpeningChest) {
+                                        rotationZ = shakeAngle
+                                        scaleX = pulseScale
+                                        scaleY = pulseScale
+                                    }
+                                }
                         )
                         Text(
-                            text = "Rương May Mắn!",
+                            text = if (isOpeningChest) "Đang mở Rương..." else "Rương May Mắn!",
                             fontWeight = FontWeight.ExtraBold,
                             color = CyberText,
                             style = MaterialTheme.typography.titleLarge
@@ -314,65 +372,140 @@ fun ShopScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text(
-                            text = "Chúc mừng bạn đã mở rương và nhận được phần thưởng:",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = CyberMuted,
-                            textAlign = TextAlign.Center
-                        )
+                        if (isOpeningChest) {
+                            Text(
+                                text = "Đang quay ngẫu nhiên phần thưởng cho bạn...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = CyberMuted,
+                                textAlign = TextAlign.Center
+                            )
 
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = IceBlueContainer,
-                            border = BorderStroke(1.dp, CyberSurfaceLight),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = IceBlueContainer,
+                                border = BorderStroke(1.5.dp, CyberYellow.copy(alpha = 0.7f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(74.dp)
                             ) {
-                                val (icon, tint) = when (openedChest.type) {
-                                    "xp" -> Icons.Default.Bolt to CyberYellow
-                                    "gems" -> Icons.Default.Diamond to CyberPrimary
-                                    "hearts" -> Icons.Default.Favorite to StatusError
-                                    else -> Icons.Default.CardGiftcard to CyberYellow
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    AnimatedContent(
+                                        targetState = spinIndex,
+                                        transitionSpec = {
+                                            (slideInVertically { it } + fadeIn(tween(60))) togetherWith
+                                                (slideOutVertically { -it } + fadeOut(tween(60)))
+                                        },
+                                        label = "chest_slot"
+                                    ) { idx ->
+                                        val (slotIcon, slotTint, slotLabel) = previewRewards[idx]
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 16.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = slotIcon,
+                                                contentDescription = null,
+                                                tint = slotTint,
+                                                modifier = Modifier.size(30.dp)
+                                            )
+                                            Spacer(Modifier.width(10.dp))
+                                            Text(
+                                                text = slotLabel,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = CyberText,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
                                 }
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(36.dp)
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    text = openedChest.description,
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = CyberText
-                                )
                             }
-                        }
 
-                        Text(
-                            text = "Phần thưởng đã được cộng ngay vào tài khoản của bạn!",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = NavyHeroMuted,
-                            textAlign = TextAlign.Center
-                        )
+                            LinearProgressIndicator(
+                                color = CyberYellow,
+                                trackColor = CyberSurfaceLight,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(99.dp))
+                            )
+                        } else if (openedChest != null) {
+                            val (icon, tint) = when (openedChest.type) {
+                                "xp" -> Icons.Default.Bolt to CyberYellow
+                                "gems" -> Icons.Default.Diamond to CyberPrimary
+                                "hearts" -> Icons.Default.Favorite to StatusError
+                                else -> Icons.Default.CardGiftcard to CyberYellow
+                            }
+
+                            Text(
+                                text = "Chúc mừng bạn đã mở rương và nhận được phần thưởng:",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = CyberMuted,
+                                textAlign = TextAlign.Center
+                            )
+
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = IceBlueContainer,
+                                border = BorderStroke(1.5.dp, tint.copy(alpha = 0.55f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .graphicsLayer {
+                                        scaleX = revealScale.value
+                                        scaleY = revealScale.value
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = tint,
+                                        modifier = Modifier.size(36.dp)
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        text = openedChest.description,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = CyberText
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "Phần thưởng đã được cộng ngay vào tài khoản của bạn!",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NavyHeroMuted,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 },
                 confirmButton = {
                     Button(
                         onClick = { viewModel.clearChestReward() },
+                        enabled = !isOpeningChest,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = NavyHeroBg,
-                            contentColor = NavyHeroText
+                            contentColor = NavyHeroText,
+                            disabledContainerColor = IceBlueContainer,
+                            disabledContentColor = CyberMuted
                         ),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Tuyệt vời 🎉", fontWeight = FontWeight.ExtraBold)
+                        Text(
+                            text = if (isOpeningChest) "Đang quay thưởng..." else "Tuyệt vời 🎉",
+                            fontWeight = FontWeight.ExtraBold
+                        )
                     }
                 }
             )
