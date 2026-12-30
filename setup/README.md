@@ -3,7 +3,7 @@
 Thư mục này chứa kịch bản khởi tạo cơ sở dữ liệu (`schema.sql`), hướng dẫn cài đặt và nơi đặt tệp cài đặt `.apk` phát hành của ứng dụng Android CodeLingo.
 
 ## 1. Cài đặt ứng dụng Android (APK)
-- Nếu có sẵn tệp `CodeLingo.apk` trong thư mục `setup/`, chép tệp sang thiết bị Android (Android 8.0+ / `minSdk 24`), bật quyền cài đặt từ nguồn tin cậy và tiến hành cài đặt.
+- Nếu có sẵn tệp `CodeLingo.apk` trong thư mục `setup/`, chép tệp sang thiết bị Android (Android 7.0+ / `minSdk 24`), bật quyền cài đặt từ nguồn tin cậy và tiến hành cài đặt.
 - Ứng dụng mặc định kết nối tới máy chủ triển khai trực tuyến tại `https://codelingo-server.vercel.app` (có thể chuyển sang máy chủ cục bộ trong mục **Cài đặt** nếu chạy local).
 - Hoặc tự biên dịch từ mã nguồn tại thư mục `src/`:
   ```powershell
