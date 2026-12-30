@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const { executeCode } = require('../services/compilerService');
+const { executeCode, resetCompilerState } = require('../services/compilerService');
 const { validateCurriculum, publishCurriculum } = require('../services/curriculumService');
 const { applyEvent, grade, lessonReward, dayOf, recover, validateRush, validateBugHunt } = require('../services/progressService');
 
@@ -72,10 +72,29 @@ test('Terminal phân biệt compile/runtime/timeout',async()=>{
   assert.equal((await executeCode({language:'python',code:'1/0'},async()=>reply({status:'1',program_error:'division'}))).status,'RUNTIME_ERROR');
   assert.equal((await executeCode({language:'python',code:'1/0'},async()=>{throw Object.assign(Error(),{name:'TimeoutError'});})).status,'TIMEOUT');
 });
-test('Terminal ưu tiên Judge0 CE (Base64 UTF-8/Emoji) và tự động dự phòng sang Wandbox khi Judge0 lỗi hoặc Wandbox lỗi container 126',async()=>{
+test('Terminal ưu tiên Godbolt (lọc mã ANSI), dự phòng Judge0 CE rồi Wandbox khi lỗi',async()=>{
+  const gbPy = await executeCode({language:'python',code:'print(input())',stdin:'Duy'},async(url,options)=>{
+    assert.ok(url.includes('godbolt.org/api/compiler/python312/compile'));
+    const body = JSON.parse(options.body);
+    assert.equal(body.source,'print(input())');
+    assert.equal(body.options.executeParameters.stdin,'Duy');
+    return reply({code:0,didExecute:true,timedOut:false,stdout:[{text:'line1'},{text:'line2'}],stderr:[]});
+  });
+  assert.equal(gbPy.success,true);assert.equal(gbPy.stdout,'line1\nline2');assert.equal(gbPy.engine,'Godbolt Cloud Sandbox');
+
+  const gbCompile = await executeCode({language:'c',code:'bad'},async()=>reply({
+    code:-1,didExecute:false,timedOut:false,
+    buildResult:{code:1,timedOut:false,stderr:[{text:'\u001b[01;31merror:\u001b[m missing semicolon'}]}
+  }));
+  assert.equal(gbCompile.status,'COMPILE_ERROR');assert.equal(gbCompile.stderr,'error: missing semicolon');
+
+  const gbTimeout = await executeCode({language:'python',code:'while True: pass'},async()=>reply({timedOut:true,didExecute:false}));
+  assert.equal(gbTimeout.status,'TIMEOUT');
+
   const utf8Code = 'print("Xin chào 🚀")';
   const expectedOut = 'Xin chào 🚀\n';
   const j0 = await executeCode({language:'python',code:utf8Code,stdin:'đầu vào'},async(url,options)=>{
+    if(url.includes('godbolt.org')) return {ok:false,status:502};
     assert.ok(url.includes('ce.judge0.com'));
     assert.ok(url.includes('base64_encoded=true'));
     const body = JSON.parse(options.body);
@@ -86,24 +105,104 @@ test('Terminal ưu tiên Judge0 CE (Base64 UTF-8/Emoji) và tự động dự ph
   });
   assert.equal(j0.success,true);assert.equal(j0.status,'COMPLETED');assert.equal(j0.stdout,expectedOut);assert.equal(j0.engine,'Judge0 Cloud Sandbox');
 
-  const j0Compile = await executeCode({language:'c',code:'bad'},async()=>reply({status:{id:6,description:'Compilation Error'},compile_output:Buffer.from('lỗi cú pháp','utf8').toString('base64')}));
+  const j0Compile = await executeCode({language:'c',code:'bad'},async(url)=>url.includes('godbolt.org')?{ok:false,status:502}:reply({status:{id:6,description:'Compilation Error'},compile_output:Buffer.from('lỗi cú pháp','utf8').toString('base64')}));
   assert.equal(j0Compile.status,'COMPILE_ERROR');assert.equal(j0Compile.stderr,'lỗi cú pháp');
-  const j0Timeout = await executeCode({language:'python',code:'while True: pass'},async()=>reply({status:{id:5,description:'Time Limit Exceeded'}}));
+  const j0Timeout = await executeCode({language:'python',code:'while True: pass'},async(url)=>url.includes('godbolt.org')?{ok:false,status:502}:reply({status:{id:5,description:'Time Limit Exceeded'}}));
   assert.equal(j0Timeout.status,'TIMEOUT');
 
   const calls=[];
   const fallback = await executeCode({language:'python',code:'print(1)'},async(url,options)=>{
     calls.push(url);
+    if(url.includes('godbolt.org')) return {ok:false,status:502};
     if(url.includes('ce.judge0.com')) return {ok:false,status:503};
     const body = JSON.parse(options.body);
     if(body.compiler==='cpython-3.14.10') return reply({status:'126',compiler_error:'Error: OCI runtime error: crun: clone: Resource temporarily unavailable'});
     return reply({status:'0',program_output:'1\n'});
   });
   assert.equal(fallback.success,true);assert.equal(fallback.stdout,'1\n');assert.equal(fallback.engine,'Wandbox Cloud Sandbox');
-  assert.equal(calls.length,3);
+  assert.equal(calls.length,4);
 });
 test('Terminal từ chối ngôn ngữ và kiểu input sai',async()=>{
   for(const value of [{language:'ruby',code:'1'},{language:'python',code:12},{language:'python',code:'1',stdin:{}},{language:'python',code:'x'.repeat(50001)}])await assert.rejects(executeCode(value),e=>e.statusCode===400);
+});
+test('Terminal cache ngắn hạn (bỏ qua code random/time), circuit breaker lỗi hạ tầng và cắt sớm timeout',async()=>{
+  resetCompilerState();
+  let t = 1_000_000;
+  let calls = [];
+  const opts = () => ({ useCache: true, useBreaker: true, now: () => t });
+
+  // Cache hit cho code tất định; hết TTL sau 5 phút
+  const first = await executeCode({ language: 'python', code: 'print(42)' }, async url => {
+    calls.push(url);
+    return reply({ code: 0, didExecute: true, timedOut: false, stdout: [{ text: '42' }], stderr: [] });
+  }, opts());
+  const second = await executeCode({ language: 'python', code: 'print(42)' }, async url => {
+    calls.push(url);
+    throw new Error('should use cache');
+  }, opts());
+  assert.equal(first.cached, undefined);
+  assert.equal(second.cached, true);
+  assert.equal(second.stdout, '42');
+  assert.equal(calls.length, 1);
+
+  t += 5 * 60 * 1000 + 1;
+  await executeCode({ language: 'python', code: 'print(42)' }, async url => {
+    calls.push(url);
+    return reply({ code: 0, didExecute: true, timedOut: false, stdout: [{ text: '42' }], stderr: [] });
+  }, opts());
+  assert.equal(calls.length, 2);
+
+  // Code có random/time không được cache
+  calls = [];
+  for (let i = 0; i < 2; i++) {
+    await executeCode({ language: 'python', code: 'import random\nprint(random.randint(1,9))' }, async url => {
+      calls.push(url);
+      return reply({ code: 0, didExecute: true, timedOut: false, stdout: [{ text: String(i) }], stderr: [] });
+    }, opts());
+  }
+  assert.equal(calls.length, 2);
+
+  // Timeout ở Godbolt cắt sớm, KHÔNG mở circuit breaker cho Godbolt
+  calls = [];
+  const timeoutRes = await executeCode({ language: 'python', code: 'while True: pass' }, async url => {
+    calls.push(url);
+    throw Object.assign(new Error('timeout'), { name: 'TimeoutError' });
+  }, opts());
+  assert.equal(timeoutRes.status, 'TIMEOUT');
+  assert.equal(calls.length, 1);
+
+  // Godbolt vẫn được gọi ở lần kế tiếp; lỗi 502 mở breaker 60s
+  calls = [];
+  const fb1 = await executeCode({ language: 'python', code: 'print(7)' }, async url => {
+    calls.push(url);
+    if (url.includes('godbolt.org')) return { ok: false, status: 502 };
+    return reply({ status: { id: 3, description: 'Accepted' }, stdout: Buffer.from('7\n').toString('base64') });
+  }, opts());
+  assert.equal(fb1.engine, 'Judge0 Cloud Sandbox');
+  assert.equal(calls.length, 2);
+
+  // Trong 60s, bỏ qua Godbolt đi thẳng sang Judge0
+  calls = [];
+  const fb2 = await executeCode({ language: 'python', code: 'print(8)' }, async url => {
+    calls.push(url);
+    return reply({ status: { id: 3, description: 'Accepted' }, stdout: Buffer.from('8\n').toString('base64') });
+  }, opts());
+  assert.equal(fb2.engine, 'Judge0 Cloud Sandbox');
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].includes('ce.judge0.com'));
+
+  // Khi cả 3 tầng đều bị mở breaker -> vẫn bỏ qua breaker để thử lại, không tự khóa cứng
+  resetCompilerState();
+  await executeCode({ language: 'python', code: 'print(9)' }, async () => ({ ok: false, status: 503 }), opts());
+  calls = [];
+  const recover = await executeCode({ language: 'python', code: 'print(9)' }, async url => {
+    calls.push(url);
+    return reply({ code: 0, didExecute: true, timedOut: false, stdout: [{ text: '9' }], stderr: [] });
+  }, opts());
+  assert.equal(recover.success, true);
+  assert.equal(recover.engine, 'Godbolt Cloud Sandbox');
+  assert.equal(calls.length, 1);
+  resetCompilerState();
 });
 test('CMS kiểm tra ID, đáp án và chặn CODE_RUN chưa hỗ trợ',()=>{
   assert.equal(validateCurriculum(curriculum),curriculum);
