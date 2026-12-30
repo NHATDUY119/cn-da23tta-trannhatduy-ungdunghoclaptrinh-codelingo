@@ -12,8 +12,8 @@ CodeLingo là hệ thống hỗ trợ người mới bắt đầu tự học hai
 - **MSSV:** `110123008`
 - **Lớp:** `DA23TTA`
 - **Giảng viên hướng dẫn:** ThS. Nguyễn Hoàng Duy Thiện
-- **Email liên hệ:** `<dien-email-cua-ban@email.com>` *(cập nhật trước khi nộp)*
-- **Số điện thoại:** `<dien-so-dien-thoai>` *(cập nhật trước khi nộp)*
+- **Email liên hệ:** `nhatduy110905@gmail.com` 
+
 
 ---
 

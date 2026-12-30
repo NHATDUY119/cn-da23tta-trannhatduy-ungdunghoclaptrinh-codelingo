@@ -11,6 +11,7 @@ src/local.properties
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+src/.idea/
 .DS_Store
 /build
 src/build
